@@ -55,6 +55,14 @@ function buildFees(
 ): QuotePdfFee[] | undefined {
   const fees: QuotePdfFee[] = [];
 
+  // Items are sent at their gross subtotal and the PDF service totals items plus fees.
+  if (quoteRow.discountAmount > 0) {
+    fees.push({
+      description: 'Discount',
+      amount: -quoteRow.discountAmount / 100,
+    });
+  }
+
   for (const { taxRate, taxAmount } of summarizeLineTaxes(lines, quoteRow.taxAmount)) {
     if (taxRate === null) {
       if (taxAmount !== 0) fees.push({ description: 'Tax', amount: taxAmount / 100 });

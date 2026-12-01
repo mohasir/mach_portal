@@ -115,12 +115,20 @@ const quoteMutationFields = {
 const clientXor = (data: { clientId?: string; newClient?: unknown }) =>
   !!data.clientId !== !!data.newClient;
 
-export const createQuoteSchema = z
+// discountValue is a rate for percent discounts and cents for fixed ones.
+const percentDiscountInRange = (data: { discountType?: DiscountType; discountValue?: number }) =>
+  data.discountType !== 'percent' || (data.discountValue ?? 0) <= 1;
+
+const quoteMutationSchema = z
   .object({ ...quoteMutationFields, isDraft: z.boolean() })
-  .refine(clientXor, { message: 'quotes:validation.clientRequired', path: ['clientId'] });
-export const updateQuoteSchema = z
-  .object({ ...quoteMutationFields, isDraft: z.boolean() })
-  .refine(clientXor, { message: 'quotes:validation.clientRequired', path: ['clientId'] });
+  .refine(clientXor, { message: 'quotes:validation.clientRequired', path: ['clientId'] })
+  .refine(percentDiscountInRange, {
+    message: 'quotes:validation.discountPercentTooHigh',
+    path: ['discountValue'],
+  });
+
+export const createQuoteSchema = quoteMutationSchema;
+export const updateQuoteSchema = quoteMutationSchema;
 
 export type CreateQuoteInput = z.infer<typeof createQuoteSchema>;
 export type UpdateQuoteInput = z.infer<typeof updateQuoteSchema>;
