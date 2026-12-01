@@ -28,7 +28,8 @@
     "blockedContent": "El evento de esta cotización ya tiene pagos registrados. Cancelá la cotización en su lugar."
   },
   "validation": {
-    "clientRequired": "El cliente es obligatorio"
+    "clientRequired": "El cliente es obligatorio",
+    "discountPercentTooHigh": "El descuento no puede superar el 100%"
   },
   "form": {
     "save": "Guardar"

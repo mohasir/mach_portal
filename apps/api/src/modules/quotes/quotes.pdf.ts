@@ -168,6 +168,14 @@ function buildItems(lines: QuoteLineDetail[], catalog: ProductWithGroups[]): Quo
 function buildFees(quoteRow: QuoteDetailRow): QuotePdfFee[] | undefined {
   const fees: QuotePdfFee[] = [];
 
+  // Items are sent at their gross subtotal and the PDF service totals items plus fees.
+  if (quoteRow.discountAmount > 0) {
+    fees.push({
+      description: 'Discount',
+      amount: -quoteRow.discountAmount / 100,
+    });
+  }
+
   if (quoteRow.longDistanceAmount > 0) {
     fees.push({
       description: 'Long Distance Travel Fee',
