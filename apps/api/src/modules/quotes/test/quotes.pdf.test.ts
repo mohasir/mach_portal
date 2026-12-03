@@ -1,3 +1,4 @@
+import { computeQuoteTotals, type QuoteTotalsCharge, type QuoteTotalsInput } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { ProductWithGroups } from '../../products/products.resource';
 import { buildQuotePdfPayload } from '../quotes.pdf';
@@ -171,6 +172,97 @@ describe('buildQuotePdfPayload fees', () => {
       { description: 'Flete', amount: 25 },
       { description: 'Recargo por tarjeta (4.5%)', amount: 4.95 },
     ]);
+  });
+});
+
+type DiscountCase = Pick<QuoteTotalsInput, 'discountType' | 'discountValue'>;
+
+interface PricingCase {
+  lines: QuoteTotalsInput['lines'];
+  charges?: QuoteTotalsCharge[];
+}
+
+const priced = ({ lines: totalsLines, charges = [] }: PricingCase, discount: DiscountCase) => {
+  const totals = computeQuoteTotals({
+    ...discount,
+    lines: totalsLines,
+    charges,
+    depositRate: 0.5,
+  });
+  const savedLines = totalsLines.map((line, i) => ({
+    ...line,
+    productId: 'p1',
+    quantity: 1,
+    taxAmount: totals.lines[i]!.taxAmount,
+  })) as unknown as QuoteLineDetail[];
+  const savedCharges = charges.map((charge, i) => ({
+    ...charge,
+    name: `Charge ${i + 1}`,
+    amount: totals.charges[i]!.amount,
+  })) as unknown as QuoteChargeDetail[];
+  const row = { ...quoteRow, ...totals } as unknown as QuoteDetailRow;
+  return {
+    totals,
+    payload: buildQuotePdfPayload(row, savedLines, savedCharges, [product([])], undefined),
+  };
+};
+
+const toCents = (amount: number) => Math.round(amount * 100);
+
+const printedTotalCents = ({ items, fees = [] }: ReturnType<typeof buildQuotePdfPayload>) =>
+  [...items.map((i) => i.total), ...fees.map((f) => f.amount)].reduce(
+    (sum, amount) => sum + toCents(amount),
+    0,
+  );
+
+describe('buildQuotePdfPayload discount', () => {
+  const untaxed = [{ subtotal: 100000, taxRate: 0 }];
+  const taxed = [{ subtotal: 100000, taxRate: 0.0825 }];
+  const mixed = [
+    { subtotal: 60000, taxRate: 0.0825 },
+    { subtotal: 40000, taxRate: 0 },
+  ];
+  const charges: QuoteTotalsCharge[] = [
+    { kind: 'fixed', value: 5000 },
+    { kind: 'percent', value: 0.03 },
+  ];
+  const discounts: [string, DiscountCase][] = [
+    ['no discount', {}],
+    ['a fixed discount', { discountType: 'fixed', discountValue: 10000 }],
+    ['a percent discount', { discountType: 'percent', discountValue: 0.15 }],
+    ['a 100% discount', { discountType: 'percent', discountValue: 1 }],
+    ['a fixed discount above the subtotal', { discountType: 'fixed', discountValue: 120000 }],
+  ];
+  const pricings: [string, PricingCase][] = [
+    ['no extras', { lines: untaxed }],
+    ['tax', { lines: taxed }],
+    ['charges', { lines: untaxed, charges }],
+    ['tax and charges', { lines: taxed, charges }],
+    ['mixed rates, an exempt line and charges', { lines: mixed, charges }],
+  ];
+
+  describe.each(pricings)('with %s', (_, pricing) => {
+    it.each(discounts)('adds up to the quote total with %s', (_name, discount) => {
+      const { totals, payload } = priced(pricing, discount);
+      expect(printedTotalCents(payload)).toBe(totals.total);
+    });
+  });
+
+  it('lists the discount as a negative fee ahead of the other fees', () => {
+    const { payload } = priced(
+      { lines: mixed, charges },
+      { discountType: 'fixed', discountValue: 10000 },
+    );
+    expect(payload.fees).toEqual([
+      { description: 'Discount', amount: -100 },
+      { description: 'Tax (8.25%)', amount: 44.55 },
+      { description: 'Charge 1', amount: 50 },
+      { description: 'Charge 2 (3%)', amount: 28.34 },
+    ]);
+  });
+
+  it('omits the discount fee when there is no discount', () => {
+    expect(priced({ lines: untaxed }, {}).payload.fees).toBeUndefined();
   });
 });
 

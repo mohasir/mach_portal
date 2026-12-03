@@ -164,6 +164,18 @@ describe('computeQuoteTotals per line', () => {
     expect(result.total).toBe(0);
   });
 
+  it.each([
+    ['a percent discount above 100%', 'percent', 1.5, 1000],
+    ['a negative discount', 'fixed', -100, 0],
+  ] as const)('keeps %s between zero and the subtotal', (_, type, value, discountAmount) => {
+    const result = totals({
+      lines: [{ subtotal: 1000, taxRate: 0.1 }],
+      discountType: type,
+      discountValue: value,
+    });
+    expect(result.discountAmount).toBe(discountAmount);
+  });
+
   it('groups base and tax by rate', () => {
     const result = totals({
       lines: [

@@ -29,7 +29,8 @@
   "validation": {
     "clientRequired": "Client is required",
     "chargeValueInvalid": "The charge value is not valid",
-    "chargeDuplicated": "A charge cannot appear twice on a quote"
+    "chargeDuplicated": "A charge cannot appear twice on a quote",
+    "discountPercentTooHigh": "The discount cannot exceed 100%"
   },
   "form": {
     "save": "Save"
