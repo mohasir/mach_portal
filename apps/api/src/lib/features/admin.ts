@@ -12,6 +12,7 @@ import {
 import type { Executor, Tx } from '../../db';
 import { organization, tenantFeatureEvents, tenantFeatures } from '../../db/schema';
 import { AppError, ErrorCodes } from '../errors';
+import { insertSystemUnits } from '../tenancy/baseData';
 import { normalizeSlug } from '../tenancy/slug';
 
 export const BILLING_PERIODS = ['monthly', 'yearly'] as const;
@@ -146,6 +147,7 @@ export async function setFeature(
           .insert(tenantFeatures)
           .values({ tenantId, featureKey: key, ...values })
           .returning();
+    if (key === 'unitsOfMeasure') await insertSystemUnits(tenantId, tx);
 
     await tx.insert(tenantFeatureEvents).values({
       tenantId,

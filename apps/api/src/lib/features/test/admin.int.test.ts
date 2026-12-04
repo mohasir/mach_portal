@@ -1,12 +1,13 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { TRPCError } from '@trpc/server';
+import { NEUTRAL_UNIT_CODE, SYSTEM_UNITS } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as schema from '../../../db/schema';
-import { tenantFeatureEvents, tenantFeatures } from '../../../db/schema';
+import { tenantFeatureEvents, tenantFeatures, unitsOfMeasure } from '../../../db/schema';
 import type { Database } from '../../../db';
-import { createTestTenant, resetDb } from '../../../test/db';
+import { createTestTenant, resetDb, testDb } from '../../../test/db';
 import { testPlatformDatabaseUrl } from '../../../test/roles';
 import { AppError, ErrorCodes } from '../../errors';
 import { listFeatures, setFeature, unsetFeature } from '../admin';
@@ -54,6 +55,62 @@ const eventsOf = () =>
     .orderBy(asc(tenantFeatureEvents.createdAt));
 
 describe('setFeature', () => {
+  describe('unitsOfMeasure', () => {
+    const unitCodes = async () =>
+      (
+        await platform
+          .select({ code: unitsOfMeasure.code })
+          .from(unitsOfMeasure)
+          .where(eq(unitsOfMeasure.tenantId, tenantId))
+      ).map((u) => u.code);
+
+    beforeEach(async () => {
+      tenantId = (await createTestTenant('units-org', undefined, { features: [], units: false }))
+        .id;
+      await testDb.insert(unitsOfMeasure).values({
+        tenantId,
+        code: NEUTRAL_UNIT_CODE,
+        name: 'Renamed',
+        pluralName: 'Renamed',
+        dimension: 'quantity',
+        factor: '1',
+        isBase: true,
+        isSystem: true,
+      });
+    });
+
+    const enable = () =>
+      setFeature(platform, { tenantSlug: 'units-org', key: 'unitsOfMeasure', actor: ACTOR });
+
+    it('adds the system units, leaving the existing ones as edited', async () => {
+      await enable();
+      expect((await unitCodes()).sort()).toEqual(SYSTEM_UNITS.map((u) => u.code).sort());
+      const [neutral] = await platform
+        .select({ name: unitsOfMeasure.name })
+        .from(unitsOfMeasure)
+        .where(
+          and(eq(unitsOfMeasure.tenantId, tenantId), eq(unitsOfMeasure.code, NEUTRAL_UNIT_CODE)),
+        );
+      expect(neutral!.name).toBe('Renamed');
+    });
+
+    it('does not duplicate them when enabled again', async () => {
+      await enable();
+      await unsetFeature(platform, {
+        tenantSlug: 'units-org',
+        key: 'unitsOfMeasure',
+        actor: ACTOR,
+      });
+      await enable();
+      expect(await unitCodes()).toHaveLength(SYSTEM_UNITS.length);
+    });
+
+    it('adds none when another feature is enabled', async () => {
+      await setFeature(platform, { tenantSlug: 'units-org', key: 'quotes', actor: ACTOR });
+      expect(await unitCodes()).toEqual([NEUTRAL_UNIT_CODE]);
+    });
+  });
+
   it('enables a feature and records an enabled event with the actor', async () => {
     const row = await setFeature(platform, { tenantSlug: 'acme', key: 'quotes', actor: ACTOR });
     expect(row).toMatchObject({ featureKey: 'quotes', enabled: true, expiresAt: null });

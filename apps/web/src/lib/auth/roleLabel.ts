@@ -14,7 +14,6 @@ export interface RoleDescription {
 const SYSTEM_COLORS: Partial<Record<RoleType, string>> = {
   [ROLES.ADMIN]: 'geekblue',
   [ROLES.OPERATOR]: 'purple',
-  [ROLES.MEMBER]: 'cyan',
 };
 
 // Roles carry no template key once seeded, so a seeded role is recognised by its untouched seeded

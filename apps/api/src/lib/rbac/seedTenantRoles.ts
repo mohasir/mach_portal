@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { ROLE_TEMPLATES, ROLES, type RoleType } from '@repo/guards';
+import { ROLE_TEMPLATES, ROLES, type BaseRoleKey, type RoleType } from '@repo/guards';
 import { db, type Executor } from '../../db';
 import { role, rolePermission } from '../../db/schema';
 
@@ -25,7 +25,7 @@ export function legacyMemberRoleOf(r: { name: string; isOwner: boolean }): strin
 export async function seedTenantRoles(
   tenantId: string,
   x: Executor = db,
-): Promise<Record<RoleType, string>> {
+): Promise<Record<BaseRoleKey, string>> {
   return x.transaction(async (tx) => {
     const existing = await tx
       .select({ id: role.id, name: role.name, isOwner: role.isOwner })
@@ -34,7 +34,7 @@ export async function seedTenantRoles(
     const findExisting = (tpl: (typeof ROLE_TEMPLATES)[number]) =>
       tpl.isOwner ? existing.find((r) => r.isOwner) : existing.find((r) => r.name === tpl.name);
 
-    const ids = {} as Record<RoleType, string>;
+    const ids = {} as Record<BaseRoleKey, string>;
     const missing = ROLE_TEMPLATES.filter((tpl) => {
       const found = findExisting(tpl);
       if (found) ids[tpl.key] = found.id;

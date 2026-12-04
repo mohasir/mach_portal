@@ -121,13 +121,7 @@ describe('roles service', () => {
 
     const list = await rolesModule(ownerCtx).list();
     const byName = Object.fromEntries(list.map((r) => [r.name, r]));
-    expect(Object.keys(byName).sort()).toEqual([
-      'Admin',
-      'Member',
-      'Operator',
-      'Sales',
-      'Superadmin',
-    ]);
+    expect(Object.keys(byName).sort()).toEqual(['Admin', 'Operator', 'Sales', 'Superadmin']);
     expect(byName.Sales!.memberCount).toBe(2);
     expect(byName.Superadmin).toMatchObject({ isOwner: true, memberCount: 1 });
     expect(byName.Admin!.memberCount).toBe(0);

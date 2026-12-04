@@ -178,7 +178,7 @@ describe('db:seed --demo=local', () => {
         .selectDistinct({ role: member.role })
         .from(member)
         .where(eq(member.organizationId, tenantId));
-      expect(rows.map((r) => r.role).sort()).toEqual(['admin', 'member', 'operator', 'superadmin']);
+      expect(rows.map((r) => r.role).sort()).toEqual(['admin', 'operator', 'superadmin']);
     }
     const withoutCredential = await testDb.execute<{ n: string }>(sql`
       select count(*) as n from ${user} u
@@ -190,7 +190,7 @@ describe('db:seed --demo=local', () => {
   it('seeds the base roles and their permissions for each demo tenant', async () => {
     for (const tenantId of [norte, sur]) {
       const roles = await testDb.select().from(role).where(eq(role.tenantId, tenantId));
-      expect(roles).toHaveLength(4);
+      expect(roles).toHaveLength(3);
       expect(roles.filter((r) => r.isOwner)).toHaveLength(1);
       expect((await rowsByTenant('role_permission')).get(tenantId) ?? 0).toBeGreaterThan(0);
     }
@@ -257,7 +257,7 @@ describe('db:seed --demo=local', () => {
     expect(others.map((u) => u.email)).toEqual([DEMO_PLATFORM_ADMIN_EMAIL]);
   });
 
-  it('the shared user is a member of both tenants with different roles', async () => {
+  it('the shared user is a member of both tenants, with a role of each', async () => {
     const [shared] = await testDb.select().from(user).where(eq(user.email, DEMO_SHARED_USER_EMAIL));
     const rows = await testDb
       .select({ org: member.organizationId, role: member.role })
@@ -265,7 +265,6 @@ describe('db:seed --demo=local', () => {
       .where(eq(member.userId, shared!.id));
     expect(rows).toHaveLength(2);
     expect(rows.map((r) => r.org).sort()).toEqual([norte, sur].sort());
-    expect(rows[0]!.role).not.toBe(rows[1]!.role);
     const roleIds = await testDb
       .select({ org: member.organizationId, roleId: member.roleId })
       .from(member)

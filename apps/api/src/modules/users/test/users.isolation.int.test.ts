@@ -16,7 +16,6 @@ import { env } from '../../../env';
 import { auth } from '../../../lib/auth';
 import { AppError, ErrorCodes } from '../../../lib/errors';
 import { OWNER_ACCESS, resolveAccess, type ResolvedAccess } from '../../../lib/rbac/access';
-import { seedTenantRoles } from '../../../lib/rbac/seedTenantRoles';
 import { createUserWithPassword } from '../../../test/authHelpers';
 import {
   addMember,
@@ -27,6 +26,7 @@ import {
   seedTwoTenants,
   testDb,
   type TestTenant,
+  seedTestRoles,
 } from '../../../test/db';
 import { callerFor } from '../../../test/trpcCaller';
 import { UsersRepository } from '../users.repository';
@@ -140,8 +140,8 @@ describe('users tenant isolation (membership scope)', () => {
   beforeEach(async () => {
     await resetDb();
     ({ a, b } = await seedTwoTenants());
-    rolesA = await seedTenantRoles(a.id, testDb);
-    rolesB = await seedTenantRoles(b.id, testDb);
+    rolesA = await seedTestRoles(a.id);
+    rolesB = await seedTestRoles(b.id);
     onlyA = (await createTestUser({ email: 'only-a@test.local', role: 'admin' })).id;
     await addMember(onlyA, a.id, 'admin');
     onlyB = (await createTestUser({ email: 'only-b@test.local', role: 'operator' })).id;

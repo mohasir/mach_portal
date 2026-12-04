@@ -124,10 +124,27 @@ export async function addMember(
   roleKey: RoleType = 'member',
 ): Promise<void> {
   const roleIds = await seedTenantRoles(tenantId, testDb);
+  const roleId = roleKey === 'member' ? await permissionlessRole(tenantId) : roleIds[roleKey];
   await testDb.execute(sql`
     INSERT INTO "member" ("id", "organization_id", "user_id", "role", "role_id", "created_at")
-    VALUES (${randomUUID()}, ${tenantId}, ${userId}, ${legacyMemberRole(roleKey)}, ${roleIds[roleKey]}, now())
+    VALUES (${randomUUID()}, ${tenantId}, ${userId}, ${legacyMemberRole(roleKey)}, ${roleId}, now())
   `);
+}
+
+export async function seedTestRoles(tenantId: string): Promise<Record<RoleType, string>> {
+  const roleIds = await seedTenantRoles(tenantId, testDb);
+  return { ...roleIds, member: await permissionlessRole(tenantId) };
+}
+
+// `member` is not a base role; tests use it for a membership that is granted nothing.
+async function permissionlessRole(tenantId: string): Promise<string> {
+  await testDb.execute(sql`
+    INSERT INTO "role" ("tenant_id", "name") VALUES (${tenantId}, 'Member') ON CONFLICT DO NOTHING
+  `);
+  const [row] = await testDb.execute<{ id: string }>(sql`
+    SELECT id FROM "role" WHERE tenant_id = ${tenantId} AND name = 'Member'
+  `);
+  return row!.id;
 }
 
 // member.role_id cannot be null, so the broken link left to test is a role of another organization

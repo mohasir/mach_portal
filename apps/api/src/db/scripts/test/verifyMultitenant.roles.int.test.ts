@@ -51,7 +51,7 @@ describe('verifyMultitenant role checks', () => {
     await addMember((await createTestUser()).id, a.id, 'superadmin');
     await addMember((await createTestUser()).id, b.id, 'superadmin');
     await testDb.execute(sql`
-      UPDATE "member" SET role_id = (SELECT id FROM "role" WHERE tenant_id = ${b.id} AND name = 'Member')
+      UPDATE "member" SET role_id = (SELECT id FROM "role" WHERE tenant_id = ${b.id} AND name = 'Operator')
       WHERE organization_id = ${a.id}`);
     expect(await problemsOf()).toEqual([
       'member: 1 row(s) whose role belongs to another organization',

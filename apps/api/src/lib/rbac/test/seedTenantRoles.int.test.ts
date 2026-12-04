@@ -10,12 +10,12 @@ describe('seedTenantRoles', () => {
     await resetDb();
   });
 
-  it('creates the four base roles with a single owner', async () => {
+  it('creates the three base roles with a single owner', async () => {
     const t = await createTestTenant('t1');
     const ids = await seedTenantRoles(t.id);
-    expect(Object.keys(ids).sort()).toEqual(['admin', 'member', 'operator', 'superadmin']);
+    expect(Object.keys(ids).sort()).toEqual(['admin', 'operator', 'superadmin']);
     const rows = await testDb.select().from(role).where(eq(role.tenantId, t.id));
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(3);
     expect(rows.filter((r) => r.isOwner).map((r) => r.id)).toEqual([ids.superadmin]);
   });
 
@@ -24,7 +24,7 @@ describe('seedTenantRoles', () => {
     const first = await seedTenantRoles(t.id);
     const second = await seedTenantRoles(t.id);
     expect(second).toEqual(first);
-    expect(await testDb.select().from(role).where(eq(role.tenantId, t.id))).toHaveLength(4);
+    expect(await testDb.select().from(role).where(eq(role.tenantId, t.id))).toHaveLength(3);
   });
 
   it('stores permission rows equal to ROLE_TEMPLATES', async () => {
@@ -65,7 +65,7 @@ describe('seedTenantRoles', () => {
     const ids = await seedTenantRoles(t.id);
     expect(ids.superadmin).toBe(owner!.id);
     const rows = await testDb.select().from(role).where(eq(role.tenantId, t.id));
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(3);
     expect(rows.filter((r) => r.isOwner)).toHaveLength(1);
   });
 
@@ -89,7 +89,7 @@ describe('seedTenantRoles', () => {
     await testDb.transaction(async (tx) => {
       await seedTenantRoles(t.id, tx);
     });
-    expect(await testDb.select().from(role).where(eq(role.tenantId, t.id))).toHaveLength(4);
+    expect(await testDb.select().from(role).where(eq(role.tenantId, t.id))).toHaveLength(3);
   });
 
   it('maps a role key to the legacy member.role text', () => {

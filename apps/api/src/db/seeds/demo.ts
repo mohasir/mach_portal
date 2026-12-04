@@ -61,8 +61,8 @@ const demoUsers = (domain: string, label: string): SeedUser[] => [
   { name: `Super ${label}`, email: `superadmin@${domain}`, role: 'superadmin' },
   { name: `Admin ${label}`, email: `admin@${domain}`, role: 'admin' },
   { name: `Operador ${label}`, email: `operator@${domain}`, role: 'operator' },
-  { name: `Miembro Uno ${label}`, email: `member1@${domain}`, role: 'member' },
-  { name: `Miembro Dos ${label}`, email: `member2@${domain}`, role: 'member' },
+  { name: `Operador Dos ${label}`, email: `operator2@${domain}`, role: 'operator' },
+  { name: `Operador Tres ${label}`, email: `operator3@${domain}`, role: 'operator' },
 ];
 
 const SUR_CLIENTS: SeedClient[] = [
@@ -226,7 +226,7 @@ export const DEMO_TENANTS: DemoProfile[] = [
     slug: 'demo-sur',
     name: 'Demo Sur',
     users: demoUsers('sur.demo', 'Sur'),
-    sharedUserRole: 'member',
+    sharedUserRole: 'operator',
     clients: SUR_CLIENTS,
     staff: SUR_STAFF,
     catalogKind: 'services',
