@@ -23,6 +23,7 @@ const schema = z.object({
   R2_PUBLIC_URL: z.url(),
   PDF_SERVICE_URL: z.url(),
   PDF_SERVICE_API_KEY: z.string().min(1),
+  PDF_BRAND_LOGO_URL: z.url().optional(),
 });
 
 export const env = schema.parse(process.env);

@@ -88,3 +88,46 @@ describe('buildQuotePdfPayload menu', () => {
     expect(items[0]?.details).toEqual([expect.objectContaining({ options: ['Chicken'] })]);
   });
 });
+
+describe('buildQuotePdfPayload Mach brand', () => {
+  const build = (row: Partial<QuoteDetailRow> = {}, logoUrl?: string) =>
+    buildQuotePdfPayload({ ...quoteRow, ...row }, lines, [], undefined, logoUrl);
+
+  it('sends the quote template with the Mach identity', () => {
+    const payload = build({}, 'https://r2.test/machLogo.webp');
+    expect(payload).toMatchObject({
+      template: 'quote',
+      tenant_id: 'mach',
+      client: { name: 'Client' },
+      organization: { name: 'Mach Snack Bar & Drinks' },
+      locale: 'en',
+      currency: 'USD',
+    });
+    expect(payload.brand).toEqual({
+      logo_url: 'https://r2.test/machLogo.webp',
+      colors: {
+        primary: '#91922A',
+        on_primary: '#FFFFFF',
+        table_row_band: '#F3F3F1',
+        muted_text: '#787878',
+      },
+      title: 'SERVICE QUOTATION',
+    });
+    expect(payload.footer).toEqual({
+      title: 'MAKE YOUR EVENT UNFORGETTABLE',
+      subtitle: 'MACH BAR & DRINKS CORP.',
+    });
+    expect(payload).not.toHaveProperty('client_name');
+    expect(payload).not.toHaveProperty('issue_date');
+    expect(payload).not.toHaveProperty('totals');
+  });
+
+  it('omits the logo when the environment configures none', () => {
+    expect(build().brand).not.toHaveProperty('logo_url');
+  });
+
+  it('cuts a long client name by characters, not by code units', () => {
+    const { name } = build({ clientName: '😀'.repeat(130) }).client;
+    expect(name).toBe('😀'.repeat(120));
+  });
+});
