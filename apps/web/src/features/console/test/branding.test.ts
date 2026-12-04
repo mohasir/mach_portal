@@ -59,7 +59,8 @@ describe('branding form values', () => {
       footerTitle: 'Gracias',
       footerContact: ['Uno'],
     };
-    const { logoUrl: _logoUrl, ...fields } = stored;
+    const fields: Partial<ConsoleBranding> = { ...stored };
+    delete fields.logoUrl;
     expect(toBrandingInput('org', toBrandingFormValues(stored))).toEqual({
       organizationId: 'org',
       ...fields,
