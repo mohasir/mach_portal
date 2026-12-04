@@ -28,7 +28,8 @@
     "blockedContent": "This quote's event already has payments recorded. Cancel the quote instead."
   },
   "validation": {
-    "clientRequired": "Client is required"
+    "clientRequired": "Client is required",
+    "discountPercentTooHigh": "The discount cannot exceed 100%"
   },
   "form": {
     "save": "Save"
