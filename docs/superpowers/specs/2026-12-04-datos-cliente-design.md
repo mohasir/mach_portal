@@ -5,14 +5,15 @@ aprobada.
 
 ## 1. Intención
 
-La ficha del cliente debe distinguir personas naturales y jurídicas y guardar su documento y sus
-datos personales. Es la entrega previa a la facturación, que copiará estos datos, y permite que la
-cotización muestre el número de documento.
+La ficha del cliente debe guardar sus datos personales y, en las organizaciones que lo usen, sus
+datos fiscales: si es persona natural o jurídica y su documento. Es la entrega previa a la
+facturación, que copiará estos datos.
 
 ## 2. Alcance
 
 **Incluye**
-- Campos nuevos en el cliente, en la API, el formulario y el detalle.
+- Datos personales nuevos en el cliente, para todas las organizaciones.
+- Add-on **Datos fiscales de clientes** (`clientTaxData`): tipo de cliente y documento.
 - Nombre completo del cliente en todo el portal y en el PDF.
 - Número de documento en el PDF de cotización.
 
@@ -22,21 +23,22 @@ cotización muestre el número de documento.
 - Facturación.
 - Cambios en docgen o en el portal de `main`.
 
-Está disponible para todas las organizaciones; no es un add-on. Los permisos de clientes no cambian.
+El add-on lo activa la plataforma por organización, nace apagado en todas y no depende de otras
+funciones. Los permisos de clientes no cambian.
 
 ## 3. Datos
 
-| Campo | Natural | Jurídico | Regla |
-|---|---|---|---|
-| Tipo de cliente | ✓ | ✓ | `natural` o `legal`. Natural por defecto al crear |
-| Nombre | ✓ (Nombre) | ✓ (Razón social) | **Obligatorio**, máx. 120 |
-| Apellido | ✓ | — | Máx. 120 |
-| Tipo de documento | cédula, pasaporte | registro fiscal | |
-| Número de documento | ✓ | ✓ | Texto libre, máx. 40 |
-| Fecha de nacimiento | ✓ | — | No puede ser futura |
-| Género | ✓ | — | femenino, masculino, otro |
-| Tipo de teléfono | ✓ | ✓ | móvil, casa, trabajo |
-| Correo, teléfono, dirección, notas | ✓ | ✓ | Como hoy |
+| Campo | Disponible | Natural | Jurídico | Regla |
+|---|---|---|---|---|
+| Nombre | Todas | ✓ (Nombre) | ✓ (Razón social) | **Obligatorio**, máx. 120 |
+| Apellido | Todas | ✓ | — | Máx. 120 |
+| Correo, teléfono, dirección, notas | Todas | ✓ | ✓ | Como hoy |
+| Tipo de teléfono | Todas | ✓ | ✓ | móvil, casa, trabajo |
+| Fecha de nacimiento | Todas | ✓ | — | No puede ser futura |
+| Género | Todas | ✓ | — | femenino, masculino, otro |
+| Tipo de cliente | Add-on | ✓ | ✓ | `natural` o `legal`. Natural por defecto |
+| Tipo de documento | Add-on | cédula, pasaporte | registro fiscal | |
+| Número de documento | Add-on | ✓ | ✓ | Texto libre, máx. 40 |
 
 Todo es opcional salvo el nombre (el tipo de cliente siempre tiene valor).
 
@@ -53,29 +55,44 @@ registrarlo como jurídico hay que crear uno nuevo, y su historial permanece en 
 En un cliente natural es el nombre más el apellido; en uno jurídico, la razón social. Los clientes
 existentes conservan en el nombre lo que ya tenían.
 
+### 3.3 Con el add-on apagado
+
+- Todo cliente se crea como natural y, por 3.1, así se queda aunque el add-on se active después.
+- Los datos fiscales ya guardados se conservan: no se muestran ni se editan, y vuelven al reactivar.
+- Un cliente jurídico sigue mostrando su razón social y el resto de sus datos se edita.
+- El PDF no lleva número de documento y la búsqueda no lo considera.
+
 ## 4. API
 
 - Crear recibe el tipo de cliente. Actualizar no lo cambia: un valor distinto del guardado se
   rechaza.
 - Los campos que no corresponden al tipo se rechazan, igual que un tipo de documento ajeno a él.
-- Donde hoy se devuelve el nombre del cliente (clientes, cotizaciones, eventos, pagos, tablero) se
-  devuelve el nombre completo. La ficha además devuelve nombre y apellido por separado.
-- La búsqueda de clientes encuentra por nombre completo, correo, teléfono y número de documento. El
-  orden por nombre usa el nombre completo.
+- Sin el add-on, crear un cliente jurídico o escribir tipo o número de documento responde
+  `FEATURE_NOT_ENABLED`, también al crear el cliente desde una cotización. Las lecturas no se
+  bloquean.
+- Cotizaciones, eventos, pagos y tablero devuelven el nombre completo como nombre del cliente. La
+  ficha y la lista de clientes devuelven además nombre y apellido por separado.
+- La búsqueda de clientes encuentra por nombre completo, correo, teléfono y, con el add-on, número
+  de documento. El orden por nombre usa el nombre completo.
 
 ## 5. Web
 
 Todo se diseña primero para móvil. Textos en `es` y `en`.
 
-- **Formulario:** el tipo de cliente arriba; según el tipo aparecen sus campos y la etiqueta del
-  nombre. Al editar, el tipo se muestra bloqueado.
-- **Detalle del cliente:** muestra los datos cargados.
+- **Formulario:** datos personales para todas las organizaciones. Con el add-on, el tipo de cliente
+  arriba; según el tipo aparecen sus campos y la etiqueta del nombre. Al editar, el tipo se muestra
+  bloqueado.
+- **Alta rápida desde la cotización:** nombre, apellido, teléfono y correo. Con el add-on pide
+  primero el tipo de cliente; un jurídico pide razón social y no apellido. El resto se completa en
+  la ficha.
+- **Detalle del cliente:** muestra los datos cargados; los fiscales solo con el add-on.
 - **Listas:** muestran el nombre completo.
 
 ## 6. PDF de cotización
 
-`client.name` lleva el nombre completo y `client.document_number` el número de documento, si lo hay.
-docgen ya lo admite y lo imprime junto al nombre. Los PDF ya emitidos no se regeneran.
+`client.name` lleva el nombre completo y, con el add-on, `client.document_number` el número de
+documento, si lo hay. docgen ya lo admite y lo imprime junto al nombre. Los PDF ya emitidos no se
+regeneran.
 
 ## 7. Errores
 
@@ -85,12 +102,14 @@ docgen ya lo admite y lo imprime junto al nombre. Los PDF ya emitidos no se rege
 | Intento de cambiar el tipo | La API lo rechaza con error propio |
 | Campo o documento ajeno al tipo | La API lo rechaza |
 | Fecha de nacimiento futura | Validación en web y API |
+| Datos fiscales sin el add-on | `FEATURE_NOT_ENABLED` |
 
 ## 8. Pruebas
 
-Reglas por tipo; tipo inmutable; aislamiento entre organizaciones; migración de los clientes
+Reglas por tipo; tipo inmutable; add-on activo y apagado; aislamiento entre organizaciones; migración de los clientes
 existentes; nombre completo en listas, búsqueda y orden; datos enviados al PDF.
 
 ## 9. Despliegue
 
-Portal multitenant: migración y despliegue. Los datos demo incluyen clientes de ambos tipos.
+Portal multitenant: migración, despliegue y activación del add-on en las organizaciones que lo usen.
+Los datos demo lo tienen activo e incluyen clientes de ambos tipos.
