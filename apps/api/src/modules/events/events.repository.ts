@@ -149,7 +149,7 @@ export class EventsRepository {
     return this.db
       .select({
         ...publicEventColumns,
-        clientName: clients.name,
+        clientName: clients.fullName,
         eventTypeName: eventTypes.name,
         eventTypeColor: eventTypes.color,
         quoteNumber: quotes.number,
@@ -180,7 +180,7 @@ export class EventsRepository {
     const where = and(
       tenantEq(events, this.tenantId),
       isNull(quotes.archivedAt),
-      search ? ilike(clients.name, containsPattern(search)) : undefined,
+      search ? ilike(clients.fullName, containsPattern(search)) : undefined,
       clientId ? eq(events.clientId, clientId) : undefined,
       segmentWhere,
       this.ownerFilter(ownerId),
@@ -670,7 +670,7 @@ export class EventsRepository {
         completedAt: events.completedAt,
         quoteCancelled: sql<boolean>`${quotes.stageId} = ${QUOTE_STAGE.CANCELLED}`,
         quoteNumber: quotes.number,
-        clientName: clients.name,
+        clientName: clients.fullName,
       })
       .from(events)
       .innerJoin(quotes, this.quoteJoin())
@@ -813,7 +813,7 @@ export class EventsRepository {
         id: events.id,
         eventDate: events.eventDate,
         quoteNumber: quotes.number,
-        clientName: clients.name,
+        clientName: clients.fullName,
       })
       .from(events)
       .innerJoin(quotes, this.quoteJoin())

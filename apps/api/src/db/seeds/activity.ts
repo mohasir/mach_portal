@@ -82,7 +82,7 @@ export async function seedEventActivity(
       eventDate: events.eventDate,
       eventTime: events.eventTime,
       quoteNumber: quotes.number,
-      clientName: clients.name,
+      clientName: clients.fullName,
     })
     .from(events)
     .innerJoin(quotes, and(eq(quotes.id, events.quoteId), eq(quotes.tenantId, tenantId)))

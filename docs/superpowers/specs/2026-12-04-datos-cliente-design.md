@@ -79,6 +79,8 @@ existentes conservan en el nombre lo que ya tenían.
 
 Todo se diseña primero para móvil. Textos en `es` y `en`.
 
+- **Pantallas:** crear (`/admin/clients/new`) y editar (`/admin/clients/[id]/edit`) usan la misma
+  pantalla, sin modal. Al guardar se abre el detalle del cliente.
 - **Formulario:** datos personales para todas las organizaciones. Con el add-on, el tipo de cliente
   arriba; según el tipo aparecen sus campos y la etiqueta del nombre. Al editar, el tipo se muestra
   bloqueado.

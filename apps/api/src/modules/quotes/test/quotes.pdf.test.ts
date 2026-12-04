@@ -91,7 +91,7 @@ const context: QuotePdfContext = {
   organizationName: 'Acme',
   currency: 'USD',
   branding,
-  client: { name: 'Client', address: null, phone: null, email: null },
+  client: { name: 'Client', address: null, phone: null, email: null, documentNumber: null },
 };
 
 const lines = [{ productId: 'p1', quantity: 20, subtotal: 100000 }] as unknown as QuoteLineDetail[];
@@ -456,20 +456,22 @@ describe('buildQuotePdfPayload client', () => {
       address: 'Calle 1',
       phone: '555',
       email: 'ana@example.com',
+      documentNumber: 'V-1',
     });
     expect(payload.client).toStrictEqual({
       name: 'Ana',
       address: 'Calle 1',
       phone: '555',
       email: 'ana@example.com',
+      document_number: 'V-1',
     });
     expect(payload).not.toHaveProperty('client_name');
   });
 
   it('omits the details the client does not have', () => {
-    expect(build({ name: 'Ana', address: null, phone: '', email: null }).client).toStrictEqual({
-      name: 'Ana',
-    });
+    expect(
+      build({ name: 'Ana', address: null, phone: '', email: null, documentNumber: null }).client,
+    ).toStrictEqual({ name: 'Ana' });
   });
 
   it('cuts every value to what the contract allows without splitting a character', () => {
@@ -478,6 +480,7 @@ describe('buildQuotePdfPayload client', () => {
       address: 'a'.repeat(240),
       phone: null,
       email: null,
+      documentNumber: null,
     });
     expect(client.name).toBe('n'.repeat(119) + '🎉');
     expect(client.address).toHaveLength(120);

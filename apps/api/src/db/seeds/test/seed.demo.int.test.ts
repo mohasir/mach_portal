@@ -238,6 +238,18 @@ describe('db:seed --demo=local', () => {
     }
   });
 
+  it('seeds legal clients and natural clients with a document in each demo tenant', async () => {
+    for (const tenant of [norte, sur]) {
+      const rows = await testDb.select().from(clients).where(eq(clients.tenantId, tenant));
+      const legal = rows.filter((c) => c.clientType === 'legal');
+      expect(legal.length).toBeGreaterThan(0);
+      expect(legal.every((c) => c.documentType === 'tax_id' && c.documentNumber)).toBe(true);
+      expect(rows.some((c) => c.clientType === 'natural' && c.lastName && c.documentNumber)).toBe(
+        true,
+      );
+    }
+  });
+
   it('assigns the catalog kind and a unit and category to every product of each demo tenant', async () => {
     const kinds = await testDb.select().from(tenantProfile);
     expect(Object.fromEntries(kinds.map((k) => [k.tenantId, k.catalogKind]))).toEqual({

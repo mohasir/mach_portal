@@ -16,7 +16,7 @@
   },
   "form": {
     "name": "Nombre",
-    "namePlaceholder": "Nombre y apellido",
+    "namePlaceholder": "Nombre",
     "email": "Email",
     "emailPlaceholder": "correo@ejemplo.com",
     "phone": "Teléfono",
@@ -25,7 +25,17 @@
     "addressPlaceholder": "Calle, número, apto",
     "notes": "Notas",
     "notesPlaceholder": "Notas internas sobre el cliente",
-    "save": "Guardar"
+    "save": "Guardar",
+    "clientType": "Tipo de cliente",
+    "businessName": "Razón social",
+    "businessNamePlaceholder": "Nombre de la empresa",
+    "lastName": "Apellido",
+    "lastNamePlaceholder": "Apellido",
+    "documentType": "Tipo de documento",
+    "documentNumber": "Número de documento",
+    "birthDate": "Fecha de nacimiento",
+    "gender": "Género",
+    "phoneType": "Tipo de teléfono"
   },
   "create": {
     "title": "Nuevo cliente"
@@ -40,7 +50,8 @@
   "empty": "No hay clientes",
   "validation": {
     "nameRequired": "Nombre requerido",
-    "emailInvalid": "Email inválido"
+    "emailInvalid": "Email inválido",
+    "birthDateFuture": "La fecha de nacimiento no puede ser futura"
   },
   "detail": {
     "edit": "Editar",
@@ -49,5 +60,24 @@
       "events": "Eventos"
     },
     "newQuote": "Nueva cotización"
+  },
+  "clientTypes": {
+    "natural": "Natural",
+    "legal": "Jurídico"
+  },
+  "documentTypes": {
+    "national_id": "Cédula",
+    "passport": "Pasaporte",
+    "tax_id": "Registro fiscal"
+  },
+  "genders": {
+    "female": "Femenino",
+    "male": "Masculino",
+    "other": "Otro"
+  },
+  "phoneTypes": {
+    "mobile": "Móvil",
+    "home": "Casa",
+    "work": "Trabajo"
   }
 }

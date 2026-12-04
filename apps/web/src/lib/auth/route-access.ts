@@ -23,6 +23,11 @@ const ROUTE_PATTERNS: { pattern: RegExp; guard?: PermissionCheck; feature?: Feat
     pattern: /^\/admin\/products\/[^/]+\/edit\/?$/,
     guard: { [RESOURCES.PRODUCT]: [ACTIONS.UPDATE] },
   },
+  { pattern: /^\/admin\/clients\/new\/?$/, guard: { [RESOURCES.CLIENT]: [ACTIONS.CREATE] } },
+  {
+    pattern: /^\/admin\/clients\/[^/]+\/edit\/?$/,
+    guard: { [RESOURCES.CLIENT]: [ACTIONS.UPDATE] },
+  },
   // No nav item: the notifications center is reached from the topbar bell.
   { pattern: /^\/admin\/notifications(\/.*)?$/, feature: 'notifications' },
 ];

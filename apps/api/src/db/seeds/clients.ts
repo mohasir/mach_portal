@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import type { ClientDocumentType, ClientGender, ClientType, PhoneType } from '@repo/schemas';
 import { db } from '../index';
 import { clients } from '../schema';
 import type { Executor } from '../index';
@@ -13,11 +14,24 @@ export interface SeedClient {
   locality: string;
   address?: string;
   notes?: string;
+  clientType?: ClientType;
+  lastName?: string;
+  documentType?: ClientDocumentType;
+  documentNumber?: string;
+  birthDate?: string;
+  gender?: ClientGender;
+  phoneType?: PhoneType;
 }
 
 export const SEED_CLIENTS: SeedClient[] = [
   {
-    name: 'Laura Jiménez',
+    name: 'Laura',
+    lastName: 'Jiménez',
+    documentType: 'national_id',
+    documentNumber: '40128765',
+    birthDate: '1991-04-18',
+    gender: 'female',
+    phoneType: 'mobile',
     email: 'laura.jimenez@example.com',
     phone: '+12125550134',
     region: 'NY',
@@ -26,7 +40,10 @@ export const SEED_CLIENTS: SeedClient[] = [
     notes: 'Referida por Instagram. Interesada en boda 2026.',
   },
   {
-    name: 'Marcus Bennett',
+    name: 'Marcus',
+    lastName: 'Bennett',
+    documentType: 'passport',
+    documentNumber: 'X4821937',
     email: 'marcus.bennett@example.com',
     phone: '+12015550198',
     region: 'NJ',
@@ -95,6 +112,18 @@ export const SEED_CLIENTS: SeedClient[] = [
     region: 'NY',
     locality: 'New York',
     notes: 'Corporativo trimestral recurrente.',
+  },
+  {
+    name: 'Northwind Events LLC',
+    clientType: 'legal',
+    documentType: 'tax_id',
+    documentNumber: '84-2917365',
+    email: 'billing@northwind.example.com',
+    phone: '+12125550190',
+    phoneType: 'work',
+    region: 'NY',
+    locality: 'New York',
+    address: '350 5th Ave',
   },
 ];
 

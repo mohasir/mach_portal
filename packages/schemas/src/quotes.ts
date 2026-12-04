@@ -89,6 +89,8 @@ export const quoteNewClientSchema = createClientSchema.pick({
   name: true,
   phone: true,
   email: true,
+  clientType: true,
+  lastName: true,
 });
 
 const quoteMutationFields = {

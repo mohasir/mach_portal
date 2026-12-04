@@ -40,6 +40,8 @@ export const ErrorCodes = {
   client: {
     NOT_FOUND: 'CLIENT_NOT_FOUND',
     IN_USE: 'CLIENT_IN_USE',
+    TYPE_IMMUTABLE: 'CLIENT_TYPE_IMMUTABLE',
+    FIELD_NOT_ALLOWED: 'CLIENT_FIELD_NOT_ALLOWED',
   },
   staff: {
     NOT_FOUND: 'STAFF_NOT_FOUND',

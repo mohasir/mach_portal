@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button, Card, Flex, Tag, Typography } from 'antd';
 import { Mail, MapPin, Pencil, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import { AvatarUser } from '@/components/shared/AvatarUser';
 import { FormattedPhone } from '@/components/shared/Inputs/PhoneInput';
 import { useCan } from '@/lib/auth/useCan';
 import { CLIENT_STATUS_COLORS } from '../../helpers';
-import { EditClientModal } from '../EditClientModal';
+import { ClientDataLines } from './ClientDataLines';
 import type { ClientDetail } from '../../types';
 
 interface ClientInfoCardProps {
@@ -19,15 +19,18 @@ interface ClientInfoCardProps {
 export function ClientInfoCard({ client }: ClientInfoCardProps) {
   const { t } = useTranslation('clients');
   const can = useCan();
-  const [isEditing, setEditing] = useState(false);
+  const router = useRouter();
 
   return (
     <Card>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <AvatarUser name={client.name} size={48} />
+        <AvatarUser name={client.fullName} size={48} />
 
         {can({ [RESOURCES.CLIENT]: [ACTIONS.UPDATE] }) && (
-          <Button icon={<Pencil size={14} />} onClick={() => setEditing(true)}>
+          <Button
+            icon={<Pencil size={14} />}
+            onClick={() => router.push(`/admin/clients/${client.id}/edit`)}
+          >
             {t('detail.edit')}
           </Button>
         )}
@@ -40,6 +43,7 @@ export function ClientInfoCard({ client }: ClientInfoCardProps) {
       </Flex>
 
       <div className="mt-3 flex flex-col gap-1">
+        <ClientDataLines client={client} />
         {client.email && (
           <Typography.Text type="secondary" className="flex items-center gap-2 text-base">
             <Mail size={14} /> {client.email}
@@ -48,6 +52,7 @@ export function ClientInfoCard({ client }: ClientInfoCardProps) {
         {client.phone && (
           <Typography.Text type="secondary" className="flex items-center gap-2 text-base">
             <Phone size={14} /> <FormattedPhone value={client.phone} />
+            {client.phoneType && ` · ${t(`phoneTypes.${client.phoneType}`)}`}
           </Typography.Text>
         )}
         {client.address && (
@@ -63,8 +68,6 @@ export function ClientInfoCard({ client }: ClientInfoCardProps) {
           {client.notes}
         </Typography.Text>
       )}
-
-      <EditClientModal client={client} open={isEditing} onClose={() => setEditing(false)} />
     </Card>
   );
 }

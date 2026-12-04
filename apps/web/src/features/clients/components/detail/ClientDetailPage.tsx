@@ -20,7 +20,7 @@ export function ClientDetailPage({ clientId }: ClientDetailPageProps) {
   const { data: client, isLoading } = useClient(clientId);
   const tabKeys = visibleClientTabs({ quotes: useFeature('quotes'), events: useFeature('events') });
 
-  const title = client?.name ?? t('title');
+  const title = client?.fullName ?? t('title');
   const onBack = () => router.push('/admin/clients');
 
   if (isLoading || !client) {

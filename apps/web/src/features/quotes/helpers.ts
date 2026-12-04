@@ -11,7 +11,7 @@ import {
 } from '@/components/shared/LocationFields/helpers';
 import { isPastDate, type DateInput } from '@/lib/date';
 import { chargesToSend } from './chargeHelpers';
-import type { LineDraft, QuoteBuilderState } from './hooks/useQuoteBuilder';
+import type { LineDraft, NewClientDraft, QuoteBuilderState } from './hooks/useQuoteBuilder';
 import type { QuoteDetail } from './types';
 
 interface QuoteTimeline {
@@ -57,6 +57,30 @@ export function toQuoteLineInputs(lines: LineDraft[]): QuoteLineInput[] {
   }));
 }
 
+export function toNewClientPayload(
+  draft: NewClientDraft,
+): NonNullable<CreateQuoteInput['newClient']> {
+  const legal = draft.clientType === 'legal';
+  const lastName = legal ? '' : draft.lastName.trim();
+  return {
+    // Natural is the default, so only a legal client states its type.
+    ...(legal && { clientType: draft.clientType }),
+    name: draft.name.trim(),
+    ...(lastName && { lastName }),
+    phone: draft.phone.trim() || undefined,
+    email: draft.email.trim() || undefined,
+  } as NonNullable<CreateQuoteInput['newClient']>;
+}
+
+export function newClientName(draft: NewClientDraft | null): string {
+  if (!draft) return '';
+  const lastName = draft.clientType === 'legal' ? '' : draft.lastName;
+  return [draft.name, lastName]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
 // A place saved under another country is not resent: the API would validate it against the
 // current country, and a code shared between countries would silently change meaning.
 export function toCreateInput(
@@ -68,13 +92,7 @@ export function toCreateInput(
   return {
     isDraft,
     clientId: state.newClient ? undefined : (state.clientId ?? undefined),
-    newClient: state.newClient
-      ? {
-          name: state.newClient.name.trim(),
-          phone: state.newClient.phone.trim() || undefined,
-          email: state.newClient.email.trim() || undefined,
-        }
-      : undefined,
+    newClient: state.newClient ? toNewClientPayload(state.newClient) : undefined,
     eventTypeId: state.eventTypeId ?? undefined,
     eventDate: state.eventDate ?? undefined,
     eventTime: state.eventTime ?? undefined,

@@ -29,7 +29,7 @@ export function useClientsColumns({
     {
       title: t('columns.name'),
       key: 'name',
-      render: (_, client) => <AvatarUser name={client.name} email={client.email} />,
+      render: (_, client) => <AvatarUser name={client.fullName} email={client.email} />,
     },
     {
       title: t('columns.phone'),

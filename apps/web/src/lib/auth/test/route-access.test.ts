@@ -33,6 +33,18 @@ describe('resolveRouteAccess', () => {
     });
   });
 
+  it('requires CLIENT:CREATE on the new client page', () => {
+    expect(resolveRouteAccess('/admin/clients/new')).toEqual({
+      [RESOURCES.CLIENT]: [ACTIONS.CREATE],
+    });
+  });
+
+  it('requires CLIENT:UPDATE on the edit client page', () => {
+    expect(resolveRouteAccess('/admin/clients/abc-123/edit')).toEqual({
+      [RESOURCES.CLIENT]: [ACTIONS.UPDATE],
+    });
+  });
+
   it('requires RESCHEDULE_REASON:VIEW on the reasons catalog', () => {
     expect(resolveRouteAccess('/admin/reschedule-reasons')).toEqual({
       [RESOURCES.RESCHEDULE_REASON]: [ACTIONS.VIEW],

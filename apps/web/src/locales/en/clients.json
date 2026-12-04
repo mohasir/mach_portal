@@ -16,7 +16,7 @@
   },
   "form": {
     "name": "Name",
-    "namePlaceholder": "Full name",
+    "namePlaceholder": "First name",
     "email": "Email",
     "emailPlaceholder": "you@example.com",
     "phone": "Phone",
@@ -25,7 +25,17 @@
     "addressPlaceholder": "Street, number, apt",
     "notes": "Notes",
     "notesPlaceholder": "Internal notes about the client",
-    "save": "Save"
+    "save": "Save",
+    "clientType": "Client type",
+    "businessName": "Business name",
+    "businessNamePlaceholder": "Company name",
+    "lastName": "Last name",
+    "lastNamePlaceholder": "Last name",
+    "documentType": "Document type",
+    "documentNumber": "Document number",
+    "birthDate": "Date of birth",
+    "gender": "Gender",
+    "phoneType": "Phone type"
   },
   "create": {
     "title": "New client"
@@ -40,7 +50,8 @@
   "empty": "No clients",
   "validation": {
     "nameRequired": "Name is required",
-    "emailInvalid": "Invalid email"
+    "emailInvalid": "Invalid email",
+    "birthDateFuture": "The date of birth cannot be in the future"
   },
   "detail": {
     "edit": "Edit",
@@ -49,5 +60,24 @@
       "events": "Events"
     },
     "newQuote": "New quote"
+  },
+  "clientTypes": {
+    "natural": "Individual",
+    "legal": "Company"
+  },
+  "documentTypes": {
+    "national_id": "National ID",
+    "passport": "Passport",
+    "tax_id": "Tax registration"
+  },
+  "genders": {
+    "female": "Female",
+    "male": "Male",
+    "other": "Other"
+  },
+  "phoneTypes": {
+    "mobile": "Mobile",
+    "home": "Home",
+    "work": "Work"
   }
 }

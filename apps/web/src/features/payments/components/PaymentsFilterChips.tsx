@@ -47,7 +47,10 @@ export function PaymentsFilterChips({ filters, onChange }: PaymentsFilterChipsPr
       <FilterChipSelect
         label={t('filters.client')}
         searchable
-        options={(clients?.items ?? []).map((client) => ({ value: client.id, label: client.name }))}
+        options={(clients?.items ?? []).map((client) => ({
+          value: client.id,
+          label: client.fullName,
+        }))}
         value={filters.clientIds ?? []}
         onChange={(ids) => onChange({ clientIds: toFilter(ids) })}
       />

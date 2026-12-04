@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import * as schema from '../../../db/schema';
 import { quotes, tenantBranding } from '../../../db/schema';
 import type { QuotePdfRequest } from '../../../lib/pdfService/types';
 import { settleBackgroundTasks } from '../../../lib/background';
+import { clearFeatureCache } from '../../../lib/features/cache';
 import { addMember, createTestTenant, createTestUser, resetDb, testDb } from '../../../test/db';
 import { seedEventsTenant, seedQuoteStages, type EventsSeed } from '../../../test/fixtures/events';
 import { TEST_APP_ROLE, testAppDatabaseUrl } from '../../../test/roles';
@@ -126,6 +127,31 @@ describe('quote PDF generation outside the request transaction (app role)', () =
       client: { address: 'Calle A', phone: '555', email: 'a@example.com' },
     });
     expect(idleInTxDuringPdf).toEqual([0]);
+  });
+
+  it('sends the full name and document number, the latter only with the tax data add-on', async () => {
+    await testDb
+      .update(schema.clients)
+      .set({ name: 'Ana', lastName: 'Pérez', documentNumber: 'V-1' })
+      .where(eq(schema.clients.id, a.seed.clientId));
+    const regenerate = async () => {
+      await callerFor(a.tenant, { id: a.tenant.userId }, appDb).quotes.regeneratePdf({
+        id: a.seed.quoteId,
+      });
+      return (pdfService.generateQuotePdf.mock.lastCall![0] as unknown as QuotePdfRequest).client;
+    };
+
+    expect(await regenerate()).toMatchObject({ name: 'Ana Pérez', document_number: 'V-1' });
+    await testDb
+      .delete(schema.tenantFeatures)
+      .where(
+        and(
+          eq(schema.tenantFeatures.tenantId, a.tenant.id),
+          eq(schema.tenantFeatures.featureKey, 'clientTaxData'),
+        ),
+      );
+    clearFeatureCache(a.tenant.id);
+    expect(await regenerate()).not.toHaveProperty('document_number');
   });
 
   it('regeneratePdf holds no transaction during the PDF call', async () => {

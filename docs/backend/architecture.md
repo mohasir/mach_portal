@@ -725,7 +725,7 @@ Spec: `docs/superpowers/specs/2026-11-13-multitenant-fase4a-features-design.md`.
 ### 13.1 Catálogo (`@repo/guards`)
 
 - `packages/guards/src/features/registry.ts`: `FEATURES` (`Record<FeatureKey, { kind, requires }>`), con `kind` `core` | `module` | `add-on` (`'addon'` en el código). `FEATURE_KEYS`, `isFeatureKey(value)` e `isToggleable(key)` (`false` para las `core`).
-- Claves: `core` = `auth`, `users`, `roles`, `settings`, `clients`, `catalog`, `dashboard`, `support`; `module` = `quotes`, `events`, `notifications`; `addon` = `priceTiers`, `configurableOptions`, `productGallery`, `unitsOfMeasure`, `extraCharges`. **`events` requiere `quotes`** (un evento nace de una cotización aceptada: `events.quote_id` es `NOT NULL`).
+- Claves: `core` = `auth`, `users`, `roles`, `settings`, `clients`, `catalog`, `dashboard`, `support`; `module` = `quotes`, `events`, `notifications`; `addon` = `priceTiers`, `configurableOptions`, `productGallery`, `unitsOfMeasure`, `extraCharges`, `clientTaxData`. **`events` requiere `quotes`** (un evento nace de una cotización aceptada: `events.quote_id` es `NOT NULL`).
 - Las `core` están siempre activas, no tienen fila en la base y no se pueden modificar.
 - `resolveFeatures(rows, now)` (`resolve.ts`, pura): una feature está activa si `enabled`, no venció (`expires_at` `NULL` o posterior a `now`) y todas las que requiere están activas. Devuelve el conjunto de `FeatureKey` activas, núcleo incluido.
 - `resourceModules.ts`: `RESOURCE_MODULE` asocia recursos de permisos a un módulo (`quote`, `pipeline`, `charge_type` y los de configuración de cotizaciones → `quotes`; `event`, `payment`, `staff`, `event_type`, `reschedule_reason` → `events`) y `moduleOfResource(resource)` lo consulta. Es lo que hace automático el guard de módulos (§13.4).
@@ -891,6 +891,18 @@ Spec: `docs/superpowers/specs/2026-12-04-metodos-de-pago-design.md`. Disponible 
 - **Campos por tipo:** `PAYMENT_METHOD_FIELDS` y la unión discriminada de `@repo/schemas` (`paymentMethods.ts`) validan `details` y descartan claves ajenas al tipo; la base no valida su contenido.
 - **Permisos:** recurso `payment_method` (`create`, `read`, `update`, `disable`, `enable`). `options` también lo puede llamar quien tiene `payment.create` o `payment.read`.
 - **Pagos de eventos** (migración `0020_event_payment_methods.sql`): registrar recibe `paymentMethodId`, resuelto dentro de la transacción (`PAYMENT_METHOD_NOT_FOUND`, `PAYMENT_METHOD_INACTIVE`). `event_payments` copia `method_name` y `method_type`, así el historial no cambia al renombrar. `payment_method_id` es nulo en los pagos anteriores al catálogo; el listado los filtra por `methodTypes`, y combinado con `methodIds` basta con que coincida uno.
+
+### 14.10 Datos del cliente (`modules/clients`, add-on `clientTaxData`)
+
+Spec: `docs/superpowers/specs/2026-12-04-datos-cliente-design.md`.
+
+- **Datos personales** (toda organización): `last_name`, `birth_date`, `gender`, `phone_type`. Solo `name` es obligatorio; en un cliente jurídico es la razón social y no admite apellido, fecha de nacimiento ni género.
+- **Datos fiscales** (add-on `clientTaxData`): `client_type` (`natural`, `legal`), `document_type` (`national_id` o `passport` en natural; `tax_id` en jurídico) y `document_number` (texto libre). La base refuerza las combinaciones con `clients_legal_fields_check` y `clients_document_type_check` (migración `0021_client_data.sql`, que deja como naturales a los clientes anteriores).
+- **El tipo de cliente no cambia** después de crear (`CLIENT_TYPE_IMMUTABLE`).
+- **Reglas de escritura:** `assertClientWrite` (`clients.rules.ts`) las aplica al crear, al editar y al crear el cliente desde una cotización. Sin el add-on, escribir datos fiscales responde `FEATURE_NOT_ENABLED`; lo guardado se conserva y un cliente jurídico se sigue editando.
+- **Con el add-on apagado** la búsqueda de clientes no considera el documento y el PDF de cotización no envía `client.document_number`.
+- **Nombre completo:** `clients.full_name` es una columna generada (`name` más `last_name`). Toda consulta que muestre el nombre de un cliente usa `clients.fullName`; `name` queda para la ficha y los formularios.
+- **Actualizar:** un campo omitido conserva su valor; vacío o `null` lo borra (`clearableValue`, `@repo/schemas`).
 
 ---
 

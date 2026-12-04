@@ -69,7 +69,13 @@ const demoUsers = (domain: string, label: string): SeedUser[] => [
 
 const SUR_CLIENTS: SeedClient[] = [
   {
-    name: 'Valentina Ortiz',
+    name: 'Valentina',
+    lastName: 'Ortiz',
+    documentType: 'national_id',
+    documentNumber: '52983104',
+    birthDate: '1988-09-02',
+    gender: 'female',
+    phoneType: 'mobile',
     email: 'valentina.ortiz@example.org',
     phone: '+12125550301',
     region: 'NY',
@@ -77,7 +83,10 @@ const SUR_CLIENTS: SeedClient[] = [
     notes: 'Boda en jardín, 2026.',
   },
   {
-    name: 'Gabriel Moreno',
+    name: 'Gabriel',
+    lastName: 'Moreno',
+    documentType: 'passport',
+    documentNumber: 'P7310462',
     email: 'gabriel.moreno@example.org',
     phone: '+12015550302',
     region: 'NJ',
@@ -146,6 +155,17 @@ const SUR_CLIENTS: SeedClient[] = [
     region: 'NY',
     locality: 'White Plains',
     notes: 'Corporativo mensual.',
+  },
+  {
+    name: 'Austral Producciones S.A.',
+    clientType: 'legal',
+    documentType: 'tax_id',
+    documentNumber: '30-71548290-6',
+    email: 'administracion@austral.example.org',
+    phone: '+12125550390',
+    phoneType: 'work',
+    region: 'NY',
+    locality: 'Albany',
   },
 ];
 

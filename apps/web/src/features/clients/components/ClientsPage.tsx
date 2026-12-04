@@ -1,21 +1,18 @@
 'use client';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useCan } from '@/lib/auth/useCan';
-import { CreateClientModal } from './CreateClientModal';
-import { EditClientModal } from './EditClientModal';
 import { ClientsTable } from './ClientsTable';
-import type { Client } from '../types';
 
 export function ClientsPage() {
   const { t } = useTranslation('clients');
   const can = useCan();
   const canCreate = can({ [RESOURCES.CLIENT]: [ACTIONS.CREATE] });
-  const [isCreateOpen, setCreateOpen] = useState(false);
-  const [editing, setEditing] = useState<Client | null>(null);
+  const router = useRouter();
+  const openCreate = () => router.push('/admin/clients/new');
 
   return (
     <div>
@@ -23,16 +20,12 @@ export function ClientsPage() {
         title={t('title')}
         backHref="/admin/options"
         actionLabel={canCreate ? t('index.add') : undefined}
-        onAction={canCreate ? () => setCreateOpen(true) : undefined}
+        onAction={canCreate ? openCreate : undefined}
         mobileAction={
-          canCreate
-            ? { icon: Plus, onClick: () => setCreateOpen(true), ariaLabel: t('index.add') }
-            : undefined
+          canCreate ? { icon: Plus, onClick: openCreate, ariaLabel: t('index.add') } : undefined
         }
       />
-      <ClientsTable onEdit={setEditing} />
-      <CreateClientModal open={isCreateOpen} onClose={() => setCreateOpen(false)} />
-      <EditClientModal client={editing} open={!!editing} onClose={() => setEditing(null)} />
+      <ClientsTable />
     </div>
   );
 }

@@ -8,11 +8,7 @@ import { useClientsColumns } from './columns';
 import { ClientCard } from './ClientCard';
 import type { Client } from '../types';
 
-interface ClientsTableProps {
-  onEdit: (client: Client) => void;
-}
-
-export function ClientsTable({ onEdit }: ClientsTableProps) {
+export function ClientsTable() {
   const { t } = useTranslation('clients');
   const { t: tc } = useTranslation('common');
   const router = useRouter();
@@ -20,6 +16,7 @@ export function ClientsTable({ onEdit }: ClientsTableProps) {
   const { data, isLoading } = useClientsList(table.query);
   const { deleteClient } = useDeleteClient();
 
+  const onEdit = (client: Client) => router.push(`/admin/clients/${client.id}/edit`);
   const onDelete = (client: Client) => deleteClient(client.id);
   const onRowClick = (client: Client) => router.push(`/admin/clients/${client.id}`);
   const columns = useClientsColumns({ onEdit, onDelete });

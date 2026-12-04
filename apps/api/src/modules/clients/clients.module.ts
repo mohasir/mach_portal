@@ -3,5 +3,8 @@ import { ClientsRepository } from './clients.repository';
 import { ClientsService } from './clients.service';
 
 export function clientsModule(ctx: TenantCtx) {
-  return new ClientsService(new ClientsRepository(ctx.db, ctx.tenantId));
+  return new ClientsService(
+    new ClientsRepository(ctx.db, ctx.tenantId),
+    ctx.features.has('clientTaxData'),
+  );
 }

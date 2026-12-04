@@ -101,7 +101,11 @@ describe('modules on the request transaction (app role)', () => {
 
   it('a module reads through ctx.db: with the RLS tenant set to A, a repository filtering on B sees nothing', async () => {
     // The superuser pool proves B has rows to find.
-    const asSuperuser = { tenantId: b.tenant.id, db: testDb } as unknown as TenantCtx;
+    const asSuperuser = {
+      tenantId: b.tenant.id,
+      db: testDb,
+      features: new Set(),
+    } as unknown as TenantCtx;
     expect(
       (await clientsModule(asSuperuser).list(clientsListQuerySchema.parse({}))).items,
     ).toHaveLength(1);
