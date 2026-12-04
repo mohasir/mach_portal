@@ -30,6 +30,7 @@ import { ConfigRepository } from '../../config/config.repository';
 import type { NotificationsRepository } from '../../notifications/notifications.repository';
 import { ProductsRepository } from '../../products/products.repository';
 import { TemplatesRepository } from '../../templates/templates.repository';
+import { QuotePdfContextRepository } from '../quotes.pdfContext';
 import { QuotesRepository, type PricedQuoteLine } from '../quotes.repository';
 import { QuotePdfGenerator, QuotesService } from '../quotes.service';
 
@@ -688,6 +689,7 @@ describe('quotes tenant isolation', () => {
           quotes: new QuotesRepository(tx, tenant.id),
           products: new ProductsRepository(tx, tenant.id),
           templates: new TemplatesRepository(tx, tenant.id),
+          context: new QuotePdfContextRepository(tx, tenant.id),
         }),
         true,
       );

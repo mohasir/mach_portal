@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { updateBrandingSchema } from './branding';
 import { catalogKindSchema } from './catalogKinds';
 import { featureKeySchema } from './features';
 import { listQuerySchema } from './pagination';
@@ -85,6 +86,11 @@ export interface ConsoleFeature {
   billingPeriod: string | null;
   currency: string | null;
 }
+
+export const consoleUpdateBrandingInputSchema = consoleOrganizationIdSchema.extend(
+  updateBrandingSchema.shape,
+);
+export type ConsoleUpdateBrandingInput = z.infer<typeof consoleUpdateBrandingInputSchema>;
 
 export const consoleHistoryQuerySchema = consoleOrganizationIdSchema.extend({
   limit: z.number().int().min(1).max(100).default(50),

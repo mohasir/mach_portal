@@ -620,7 +620,7 @@ Las FK entre tablas de negocio **no** son compuestas con `tenant_id`, así que l
   - `users.create` con un email que ya existe: si ya es miembro de este tenant, `USER_ALREADY_EXISTS`; si existe globalmente sin membresía aquí, solo un admin de plataforma puede adjuntarlo (los admins de tenant reciben `USER_ALREADY_EXISTS`, para no permitir tomar cuentas ajenas pre-registradas); no se toca su contraseña. Un email nuevo crea la cuenta con enlace de contraseña (`WEB_APP_URL`).
   - Las preferencias (`user_preferences`) son por `(tenant_id, user_id)`.
   - **Columnas heredadas:** `user.role` y `member.role` (texto) no autorizan. `user.role` solo lo escribe el plugin `admin` de Better Auth al registrarse una cuenta (`defaultRole`); `member.role` se sigue escribiendo con la clave del rol base equivalente (`legacyMemberRoleOf`, `member` para roles propios) porque la columna es `NOT NULL` y el plugin `organization` la lee. Se eliminarán en una fase posterior.
-- Subidas a R2 con prefijo por tenant: `t/<tenantId>/event-payments/…` y `t/<tenantId>/products/<productId>/…` (imágenes de producto).
+- Subidas a R2 con prefijo por tenant: `tenant/<tenantId>/event-payments/…` y `tenant/<tenantId>/products/<productId>/…` (imágenes de producto).
 
 ### 11.7 Seeds y alta de tenants
 
@@ -841,7 +841,7 @@ El catálogo no asume un tipo de negocio. Spec: `docs/superpowers/specs/2026-11-
 - Tabla `product_images` (hasta `PRODUCT_IMAGES_MAX` = 5 por producto; una sola destacada, índice único parcial). Las claves de R2 nunca salen del servidor; el recurso expone `{ id, imageUrl, thumbUrl, isFeatured, sortOrder }`.
 - Subida: `POST /api/uploads/products/:productId/images` (`modules/products/products.express.ts`, `guardTenantSession({ product: [update] })`, multer en memoria, 5 MB, jpeg/png/webp). El servicio `ProductImageUploader` usa el patrón de tres fases (§12.4): comprobar en una transacción corta, procesar y subir **sin** transacción, insertar en otra corta; si algo falla tras subir, borra los archivos.
 - `lib/images/processImage.ts` usa **`sharp`** (carga dinámica): valida el formato por contenido, límite de 50 MP, corrige la orientación, quita EXIF y genera WebP de hasta 1600 px y una miniatura de hasta 400 px.
-- Claves en R2: `t/<tenantId>/products/<productId>/<uuid>.webp` y `…-thumb.webp`.
+- Claves en R2: `tenant/<tenantId>/products/<productId>/<uuid>.webp` y `…-thumb.webp`.
 - Mutaciones por tRPC (`products.images.setFeatured`, `reorder`, `delete`) con `product.update`; cada una bloquea la fila del producto (`FOR UPDATE`). Duplicar un producto **no** copia imágenes.
 - Errores: `PRODUCT_IMAGE_NOT_FOUND`, `PRODUCT_IMAGE_LIMIT_REACHED`, `PRODUCT_IMAGE_INVALID_IMAGE`, `PRODUCT_IMAGE_TOO_LARGE`, `PRODUCT_IMAGE_UPLOAD_FAILED`.
 - **Despliegue:** `sharp` es un binario nativo y está como `--external:sharp` en el `build` de esbuild; hay que ejecutar `pnpm install` en la plataforma de destino (no copiar `node_modules` de otra). Si falta, solo fallan las subidas.
@@ -914,7 +914,7 @@ Los procedures de la consola corren con `platformDb()` (`db/platform.ts`): rol `
 | --- | --- |
 | `id` | `uuid`, PK, `gen_random_uuid()` |
 | `user_id` | `text` NOT NULL, FK a `user` sin cascada: borrar un usuario no borra su rastro |
-| `action` | `organization.create` \| `organization.view` \| `feature.set` \| `feature.unset` \| `catalog.set` (`PLATFORM_AUDIT_ACTIONS`) |
+| `action` | `organization.create` \| `organization.view` \| `feature.set` \| `feature.unset` \| `catalog.set` \| `branding.set` \| `branding.logo.set` \| `branding.logo.remove` (`PLATFORM_AUDIT_ACTIONS`) |
 | `tenant_id` | `text` nullable, FK a `organization` sin cascada |
 | `payload` | `jsonb` nullable |
 | `created_at` | `timestamp`, `now()` |
@@ -938,6 +938,7 @@ Los procedures de la consola corren con `platformDb()` (`db/platform.ts`): rol `
 | `console.organizations` | `list`, `get`, `create` | `list` pagina y filtra por `catalogKind`; devuelve `activeFeatureCount` y `nextExpiry`. `get` registra `organization.view`. `create` usa `createTenant` y devuelve el enlace de configuración. |
 | `console.features` | `list`, `set`, `unset` | `list` devuelve solo las features activables (`isToggleable`) con `enabled` y `active`. `set` y `unset` reutilizan `setFeature`/`unsetFeature` de `lib/features/admin.ts` (§13.6) dentro de la transacción de auditoría. |
 | `console.catalog` | `setKind` | `setCatalogKind` (`lib/tenancy/profile.ts`) más auditoría en una transacción. |
+| `console.branding` | `get`, `update` | Marca de la organización (§15.7). El logo va por Express. |
 | `console.history` | `list` | Mezcla tres fuentes de una organización y devuelve las `limit` más recientes (por defecto 50, máximo 100). |
 | `console.summary` | `global`, `organization` | Totales de la plataforma con las features por vencer, y recuentos de una organización. |
 
@@ -964,3 +965,12 @@ Los schemas Zod y los tipos de respuesta están en `packages/schemas/src/console
 - Las suites `*.int.test.ts` necesitan una base **dedicada y local** en `TEST_DATABASE_URL`: el setup global la **vacía y recrea**, así que nunca debe apuntar a una base con datos que importen (el harness rechaza URLs no locales).
 - Correr un archivo: `pnpm --filter api exec vitest run --config vitest.int.config.ts <archivo>`. `pnpm test:int -- <archivo>` **ignora el filtro** y corre toda la suite.
 - Los procedures de consola se llaman con `consoleCallerFor(user, { database, sessionId })` (`src/test/trpcCaller.ts`): contexto sin organización activa y con `platformDatabase` apuntando a la base de prueba. El flag de la sesión que arma ese helper es irrelevante, porque `platformProcedure` lo relee de la base: para probar un usuario sin permisos hay que quitar el flag en la base, no en el helper.
+
+### 15.7 Marca por organización (`tenant_branding`)
+
+Spec: `docs/superpowers/specs/2026-12-03-marca-por-org-design.md`.
+
+- Tabla **platform-managed** como `tenant_profile` (§14.4): la app solo la lee, la escribe el rol `platform` (migración `0018_tenant_branding.sql`). Sin fila, o con una columna nula, rige el valor por defecto del servicio de PDF; `getBranding`/`saveBranding` viven en `lib/tenancy/branding.ts`.
+- **Logo:** `POST` y `DELETE /api/uploads/branding/:organizationId/logo`, detrás de `guardPlatformSession` (mismos chequeos que `platformProcedure`, para rutas multipart). Se convierte a PNG (lado máximo 800) y se rechaza si el resultado supera 2 MB, el tope del servicio de PDF. Cada subida usa una key nueva `tenant/{tenantId}/brand/{uuid}.png` porque ese servicio cachea por URL; la anterior se borra después del commit.
+- **PDF de cotización:** plantilla `quote`. `QuotePdfContextRepository` lee marca, nombre, moneda y contacto del cliente dentro de la transacción de tenant; solo viajan los valores configurados (sin ningún dato de pie no se envía `footer`). Los textos que escribe la API (`quotes.pdfLabels.ts`) siguen el idioma de la marca (`es` por defecto), y `issue_date` es la fecha de creación en la zona horaria del negocio. La llamada tiene un timeout de 30 s.
+- **Despliegue:** primero el servicio de PDF, con el host público de R2 de cada ambiente en su `ASSET_HOSTS` (sin él rechaza cualquier logo); después la API y la web.

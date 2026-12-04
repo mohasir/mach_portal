@@ -16,6 +16,7 @@ export * from './platformAuditLog';
 export * from './roles';
 export * from './features';
 export * from './tenantProfile';
+export * from './tenantBranding';
 export * from './unitsOfMeasure';
 export * from './productCategories';
 export * from './productImages';

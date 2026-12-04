@@ -3,6 +3,7 @@ import { ConfigRepository } from '../config/config.repository';
 import { NotificationsRepository } from '../notifications/notifications.repository';
 import { ProductsRepository } from '../products/products.repository';
 import { TemplatesRepository } from '../templates/templates.repository';
+import { QuotePdfContextRepository } from './quotes.pdfContext';
 import { QuotesRepository } from './quotes.repository';
 import { QuotePdfGenerator, QuotesService } from './quotes.service';
 
@@ -15,6 +16,7 @@ function quotePdfGenerator(ctx: Pick<ShortTxCtx, 'tenantId' | 'runInTenant' | 'f
       quotes: new QuotesRepository(tx, ctx.tenantId),
       products: new ProductsRepository(tx, ctx.tenantId),
       templates: new TemplatesRepository(tx, ctx.tenantId),
+      context: new QuotePdfContextRepository(tx, ctx.tenantId),
     }),
     ctx.features.has('priceTiers'),
   );

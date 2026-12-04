@@ -92,7 +92,7 @@ export async function seedEventPayments(
       .returning({ id: eventPayments.id });
     const depositId = inserted[0]!.id;
     const fileName = `comprobante-${row.quoteNumber}.pdf`;
-    const key = `t/${tenantId}/event-payments/${depositId}/${fileName}`;
+    const key = `tenant/${tenantId}/event-payments/${depositId}/${fileName}`;
     await db.insert(eventPaymentAttachments).values({
       paymentId: depositId,
       key,

@@ -7,6 +7,9 @@ export const PLATFORM_AUDIT_ACTIONS = [
   'feature.set',
   'feature.unset',
   'catalog.set',
+  'branding.set',
+  'branding.logo.set',
+  'branding.logo.remove',
 ] as const;
 export type PlatformAuditAction = (typeof PLATFORM_AUDIT_ACTIONS)[number];
 

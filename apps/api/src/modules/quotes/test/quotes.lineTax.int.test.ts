@@ -21,6 +21,7 @@ import { ConfigRepository } from '../../config/config.repository';
 import type { NotificationsRepository } from '../../notifications/notifications.repository';
 import { ProductsRepository } from '../../products/products.repository';
 import { TemplatesRepository } from '../../templates/templates.repository';
+import { QuotePdfContextRepository } from '../quotes.pdfContext';
 import { QuotesRepository } from '../quotes.repository';
 import { QuotePdfGenerator, QuotesService } from '../quotes.service';
 
@@ -31,6 +32,7 @@ function serviceFor(tenantId: string) {
       quotes: new QuotesRepository(tx, tenantId),
       products: new ProductsRepository(tx, tenantId),
       templates: new TemplatesRepository(tx, tenantId),
+      context: new QuotePdfContextRepository(tx, tenantId),
     }),
     false,
   );

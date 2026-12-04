@@ -86,7 +86,7 @@ describe('product images', () => {
 
       expect(storage.upload).toHaveBeenCalledTimes(2);
       const [main, thumb] = storage.upload.mock.calls.map(([params]) => params);
-      const prefix = `t/${a.id}/products/${productA}/`;
+      const prefix = `tenant/${a.id}/products/${productA}/`;
       expect(main!.key.startsWith(prefix)).toBe(true);
       expect(thumb!.key.startsWith(prefix)).toBe(true);
       for (const params of [main!, thumb!]) {
@@ -245,7 +245,7 @@ describe('product images', () => {
       ]);
       expect(product.images[0]).toEqual({
         id: first,
-        imageUrl: expect.stringMatching(/^http:\/\/r2\/t\//),
+        imageUrl: expect.stringMatching(/^http:\/\/r2\/tenant\//),
         thumbUrl: expect.stringMatching(/-thumb\.webp$/),
         isFeatured: true,
         sortOrder: 0,

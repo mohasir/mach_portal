@@ -42,6 +42,7 @@ import {
 } from './quotes.repository';
 import { resolveQuotePlace } from './quotes.location';
 import { buildQuotePdfPayload } from './quotes.pdf';
+import type { QuotePdfContextRepository } from './quotes.pdfContext';
 import { matchStoredLines, validateLineSelections, type CatalogContext } from './quotes.validation';
 import {
   buildQuoteDetail,
@@ -139,6 +140,7 @@ export type QuotePdfRepositories = {
   quotes: QuotesRepository;
   products: ProductsRepository;
   templates: TemplatesRepository;
+  context: QuotePdfContextRepository;
 };
 
 // Holds no connection while the PDF service works: the reads and the final write each run in a
@@ -184,6 +186,7 @@ export class QuotePdfGenerator {
         buildQuoteChargeDetails(result.chargeRows),
         catalog,
         template,
+        await repos.context.load(result.quoteRow.clientId),
       );
     });
 

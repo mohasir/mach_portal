@@ -22,7 +22,7 @@ export function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const selected = pathname.startsWith(ORGANIZATIONS_ROUTE) ? ORGANIZATIONS_ROUTE : CONSOLE_ROUTE;
 
   return (
-    <Layout className="min-h-dvh bg-background">
+    <Layout className="bg-background h-full overflow-y-auto">
       <Layout.Header className="bg-surface border-line sticky top-0 z-10 flex h-auto flex-col gap-1 border-b px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-0 leading-normal">
         <div className="flex w-full items-center justify-between gap-4">
           <Link href={CONSOLE_ROUTE} className="block h-8 w-36 shrink-0">
@@ -49,7 +49,7 @@ export function ConsoleLayout({ children }: { children: React.ReactNode }) {
           </Button>
         </div>
       </Layout.Header>
-      <Layout.Content className="mx-auto w-full max-w-6xl px-4 py-4 md:py-6">
+      <Layout.Content className="mx-auto w-full max-w-6xl shrink-0 px-4 py-4 md:py-6">
         {children}
       </Layout.Content>
     </Layout>

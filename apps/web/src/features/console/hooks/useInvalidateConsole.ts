@@ -10,5 +10,6 @@ export function useInvalidateConsole() {
       qc.invalidateQueries(trpc.console.features.pathFilter()),
       qc.invalidateQueries(trpc.console.summary.pathFilter()),
       qc.invalidateQueries(trpc.console.history.pathFilter()),
+      qc.invalidateQueries(trpc.console.branding.pathFilter()),
     ]);
 }

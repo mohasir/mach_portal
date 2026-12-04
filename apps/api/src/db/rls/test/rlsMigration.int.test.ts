@@ -100,7 +100,7 @@ describe('RLS migration', () => {
     }
   });
 
-  it('gives tenant_features and tenant_profile a single read policy and tenant_feature_events and platform_audit_log none', async () => {
+  it('gives the readable platform tables a single read policy and tenant_feature_events and platform_audit_log none', async () => {
     const policies = await sql`
       SELECT tablename AS table, policyname AS policy, permissive, roles, cmd,
              qual, with_check AS check
@@ -108,6 +108,15 @@ describe('RLS migration', () => {
       WHERE schemaname = 'public' AND tablename IN ${sql([...PLATFORM_MANAGED_TABLES])}
       ORDER BY tablename`;
     expect(policies).toEqual([
+      {
+        table: 'tenant_branding',
+        policy: tenantReadPolicyName('tenant_branding'),
+        permissive: 'PERMISSIVE',
+        roles: ['public'],
+        cmd: 'SELECT',
+        qual: SAME_TENANT,
+        check: null,
+      },
       {
         table: 'tenant_features',
         policy: tenantReadPolicyName('tenant_features'),

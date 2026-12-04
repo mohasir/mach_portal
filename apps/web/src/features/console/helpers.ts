@@ -1,7 +1,12 @@
 import { FEATURES, FEATURE_KEYS, isToggleable, type FeatureKey } from '@repo/guards';
-import type { SetConsoleFeatureInput } from '@repo/schemas';
+import type {
+  BrandLocale,
+  ConsoleUpdateBrandingInput,
+  SetConsoleFeatureInput,
+} from '@repo/schemas';
 import type { Locale } from '@/lib/i18n/config';
 import { formatMoney, fromMajorUnit, toMajorUnit } from '@/lib/utils/money';
+import type { ConsoleBranding } from './types';
 
 export function resolveConsoleAccess({
   isPending,
@@ -158,3 +163,56 @@ export function activeKeySet(features: readonly { key: FeatureKey; active: boole
 
 export const formatFeaturePrice = (cents: number, currency: string | null, locale: Locale) =>
   currency ? formatMoney(cents, locale, currency) : toMajorUnit(cents).toFixed(2);
+
+const BRANDING_FIELDS = [
+  'colorPrimary',
+  'colorOnPrimary',
+  'colorTableRowBand',
+  'colorMutedText',
+  'title',
+  'displayName',
+  'email',
+  'phone',
+  'address',
+  'legalName',
+  'taxId',
+  'social',
+  'footerTitle',
+  'footerSubtitle',
+] as const;
+
+type BrandingField = (typeof BRANDING_FIELDS)[number];
+
+export type BrandingFormValues = Partial<Record<BrandingField, string>> & {
+  locale: BrandLocale;
+  footerContact?: (string | undefined)[];
+};
+
+export function toBrandingFormValues(branding: ConsoleBranding): BrandingFormValues {
+  const fields = Object.fromEntries(
+    BRANDING_FIELDS.map((key) => [key, branding[key] ?? undefined]),
+  ) as Partial<Record<BrandingField, string>>;
+  return { ...fields, locale: branding.locale, footerContact: branding.footerContact };
+}
+
+export function toBrandingInput(
+  organizationId: string,
+  values: BrandingFormValues,
+): ConsoleUpdateBrandingInput {
+  const fields = Object.fromEntries(
+    BRANDING_FIELDS.map((key) => [key, values[key]?.trim() || null]),
+  ) as Record<BrandingField, string | null>;
+  const footerContact = (values.footerContact ?? [])
+    .map((item) => item?.trim() ?? '')
+    .filter(Boolean);
+  return { organizationId, ...fields, footerContact, locale: values.locale };
+}
+
+// The API replaces the whole record, while each tab edits only part of it.
+export function mergeBrandingInput(
+  organizationId: string,
+  stored: ConsoleBranding,
+  edited: Partial<BrandingFormValues>,
+): ConsoleUpdateBrandingInput {
+  return toBrandingInput(organizationId, { ...toBrandingFormValues(stored), ...edited });
+}

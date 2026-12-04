@@ -63,7 +63,7 @@ export class ProductImageUploader {
     });
 
     // Every read and delete goes through the stored keys, never rebuilt ones.
-    const base = `t/${this.tenantId}/products/${productId}/${randomUUID()}`;
+    const base = `tenant/${this.tenantId}/products/${productId}/${randomUUID()}`;
     // Settled together, so a file whose upload finishes after the other one failed is cleaned too.
     const results = await Promise.allSettled(
       [

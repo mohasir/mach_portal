@@ -292,7 +292,7 @@ También se puede fijar al crear (`tenant:create --catalog-kind <kind>`). Un tip
 
 - Las imágenes de producto se procesan con `sharp` (binario nativo, `--external:sharp` en el `build`). En el host/imagen de la API hay que ejecutar `pnpm install` **en la plataforma de destino**; no copiar un `node_modules` de otro sistema operativo o arquitectura.
 - Si el binario falta, la API arranca y solo fallan las subidas de imágenes (carga dinámica).
-- Las claves en R2 siguen el prefijo `t/{tenantId}/products/{productId}/{uuid}.webp` (y `…-thumb.webp`). El bucket y las credenciales de R2 son los mismos que usan los adjuntos de pagos.
+- Las claves en R2 siguen el prefijo `tenant/{tenantId}/products/{productId}/{uuid}.webp` (y `…-thumb.webp`). El bucket y las credenciales de R2 son los mismos que usan los adjuntos de pagos.
 
 ### 9.4 Orden de despliegue y verificación
 
@@ -312,7 +312,7 @@ También se puede fijar al crear (`tenant:create --catalog-kind <kind>`). Un tip
 
 ### 9.6 Reversión
 
-No hay migraciones inversas. **Recomendado: restaurar el backup previo y desplegar la versión anterior de API y web.** La reversión manual no es trivial: `0010` elimina `app_settings.min_persons_per_line` y `0007` y `0012` renombran columnas que el código anterior usa; deshacerlas implica recrear la columna, devolver los nombres y borrar de `drizzle.__drizzle_migrations` las filas con `created_at` igual al `when` de cada migración en `apps/api/drizzle/meta/_journal.json`. Los archivos ya subidos a R2 bajo `t/{tenantId}/products/` quedan huérfanos si se descarta `product_images`. `0013` agrega `quote_lines.uom_id`: revertirla es quitar esa columna y la fila de su `when` en `drizzle.__drizzle_migrations`; tras eso el código anterior mostraría las líneas viejas en la unidad actual de cada producto.
+No hay migraciones inversas. **Recomendado: restaurar el backup previo y desplegar la versión anterior de API y web.** La reversión manual no es trivial: `0010` elimina `app_settings.min_persons_per_line` y `0007` y `0012` renombran columnas que el código anterior usa; deshacerlas implica recrear la columna, devolver los nombres y borrar de `drizzle.__drizzle_migrations` las filas con `created_at` igual al `when` de cada migración en `apps/api/drizzle/meta/_journal.json`. Los archivos ya subidos a R2 bajo `tenant/{tenantId}/products/` quedan huérfanos si se descarta `product_images`. `0013` agrega `quote_lines.uom_id`: revertirla es quitar esa columna y la fila de su `when` en `drizzle.__drizzle_migrations`; tras eso el código anterior mostraría las líneas viejas en la unidad actual de cada producto.
 
 
 ---
