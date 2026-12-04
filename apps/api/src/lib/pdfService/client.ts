@@ -1,6 +1,8 @@
 import { env } from '../../env';
 import type { QuotePdfRequest, QuotePdfResponse } from './types';
 
+export const PDF_SERVICE_TIMEOUT_MS = 30_000;
+
 export async function generateQuotePdf(payload: QuotePdfRequest): Promise<QuotePdfResponse> {
   let res: Response;
   try {
@@ -8,6 +10,7 @@ export async function generateQuotePdf(payload: QuotePdfRequest): Promise<QuoteP
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Api-Key': env.PDF_SERVICE_API_KEY },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(PDF_SERVICE_TIMEOUT_MS),
     });
   } catch (err) {
     throw new Error(`pdf service request failed: ${(err as Error).message}`);

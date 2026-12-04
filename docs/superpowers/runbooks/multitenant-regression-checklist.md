@@ -30,7 +30,7 @@ Se ejecuta en `staging-mt` (y tras cada ensayo de migración) con la base migrad
 - [ ] Calendario con los eventos del tenant.
 
 ### Pagos y adjuntos
-- [ ] Registrar un pago y subir un adjunto (archivo en R2 bajo `t/<tenantId>/event-payments/…` del bucket del entorno).
+- [ ] Registrar un pago y subir un adjunto (archivo en R2 bajo `tenant/<tenantId>/event-payments/…` del bucket del entorno).
 - [ ] Ver/descargar un adjunto existente (migrado) y uno nuevo.
 - [ ] Eliminar un pago; totales y saldo del evento correctos.
 - [ ] Subir un adjunto sin sesión o con otro tenant activo es rechazado.

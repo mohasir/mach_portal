@@ -1011,7 +1011,7 @@ describe('events tenant isolation', () => {
 
       const created = await uploader.add(sa.paymentId, file, a.userId);
       const key = storage.upload.mock.calls[0]![0].key;
-      expect(key).toMatch(new RegExp(`^t/${a.id}/event-payments/[0-9a-f-]{36}\\.png$`));
+      expect(key).toMatch(new RegExp(`^tenant/${a.id}/event-payments/[0-9a-f-]{36}\\.png$`));
       const [row] = await testDb
         .select()
         .from(eventPaymentAttachments)

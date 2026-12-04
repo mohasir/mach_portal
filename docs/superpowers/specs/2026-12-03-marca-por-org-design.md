@@ -1,10 +1,10 @@
 # Marca por organización en el PDF de cotización
 
-Fecha: 2026-12-03. Rama: `multitenant`. Estado: pendiente de revisión.
+Fecha: 2026-12-03. Rama: `multitenant`. Estado: aprobada.
 
 ## 1. Intención
 
-La cotización de cada organización debe salir con su logo, colores, tipografía, datos y pie. Hoy el
+La cotización de cada organización debe salir con su logo, colores, datos y pie. Hoy el
 portal envía siempre `mach_quote` y docgen aplica la marca de Mach.
 
 Es la primera de tres entregas. Las siguientes son los datos fiscales del cliente y el módulo de
@@ -22,17 +22,14 @@ facturación, cada una con su spec.
 **No incluye**
 - Facturas, método de pago, firma y datos fiscales.
 - Edición de la marca por usuarios de la organización.
+- Elección de tipografía: el documento usa la de docgen.
 - Regeneración masiva de PDFs ya emitidos, ni vista previa.
 - Cambios en el portal de `main`.
 
 ## 3. Dependencia: contrato de docgen
 
 El contrato está en el repo `docgen`,
-`docs/superpowers/specs/2026-12-03-fase2-marca-por-org-design.md`, que a esta fecha figura como
-**pendiente de aprobación**. Si cambia, esta spec se ajusta.
-
-docgen señala como riesgo la carga de fuentes propias: si `rubik` sale de su entrega, aquí se elimina
-la elección de tipografía.
+`docs/superpowers/specs/2026-12-03-fase2-marca-por-org-design.md`, ya aprobado.
 
 ## 4. Datos
 
@@ -44,11 +41,11 @@ Tabla `tenant_branding`, una fila por organización. Una fila ausente o una colu
 | `tenant_id` | PK, referencia a `organization` |
 | `logo_url`, `logo_key` | Ambas o ninguna |
 | `color_primary`, `color_on_primary`, `color_table_row_band`, `color_muted_text` | `#RRGGBB` |
-| `font` | `arial` o `rubik` |
 | `title` | Título del documento, máx. 60 |
 | `display_name` | Máx. 120; por defecto, el nombre de la organización |
-| `email`, `phone`, `address`, `website`, `social` | Máx. 120 cada uno |
-| `footer_lines` | Hasta 2 líneas de 80 |
+| `legal_name`, `tax_id`, `address`, `email`, `phone`, `social` | Máx. 120 cada uno |
+| `footer_title`, `footer_subtitle` | Máx. 80 cada uno |
+| `footer_contact` | Hasta 6 textos de 120, en orden |
 | `locale` | `es` o `en`; por defecto `es` |
 | `updated_at` | |
 
@@ -63,15 +60,15 @@ Tabla `tenant_branding`, una fila por organización. Una fila ausente o una colu
   falta un guard de plataforma con las mismas condiciones que `platformProcedure`.
 - Logo: PNG, JPEG o WebP según el contenido real, hasta 2 MB, con el límite de píxeles antes de
   decodificar. Se guarda como PNG conservando la transparencia, en
-  `t/{tenantId}/brand/{uuid}.png`. Cada cambio genera una URL nueva y borra el archivo anterior.
+  `tenant/{tenantId}/brand/{uuid}.png`. Cada cambio genera una URL nueva y borra el archivo anterior.
 - Cada escritura registra auditoría en la misma transacción: `branding.set`, `branding.logo.set`,
   `branding.logo.remove`.
 
 ## 6. Web
 
-- Pestaña **Marca** en `OrganizationDetailPage`, diseñada primero para móvil.
-- Bloques: logo, colores (`ColorPicker`, cada uno con opción de volver al valor por defecto),
-  tipografía e idioma, datos de la organización y pie.
+- Dos pestañas en `OrganizationDetailPage`, diseñadas primero para móvil: **Marca** (logo y datos de
+  la organización) y **Documento** (idioma, título, colores y pie). Ambas guardan en la misma fila.
+- Los colores usan `ColorPicker`, cada uno con opción de volver al valor por defecto.
 - Textos en `es` y `en`.
 
 ## 7. Envío del PDF
@@ -83,8 +80,10 @@ tenant en la que arma el resto del documento.
 |---|---|
 | `template` | `quote` |
 | `tenant_id` | Organización de la sesión |
-| `brand` | `logo_url`, `colors`, `font`, `title`, `footer_lines`; se omite lo no configurado |
-| `organization` | `name` (nombre visible o el de la organización, recortado a 120) y contacto configurado |
+| `brand` | `logo_url`, `colors`, `title`; se omite lo no configurado |
+| `organization` | `name` (nombre visible o el de la organización, recortado a 120) y lo configurado de `legal_name`, `tax_id`, `address`, `email`, `phone`, `social`. Con logo, docgen no imprime `name` |
+| `footer` | `title`, `subtitle`, `contact`; sin ninguno no se envía y el PDF sale sin pie |
+| `client` | `name`, `address`, `phone` y `email` de la ficha del cliente, recortados a 120; se omite lo vacío. Reemplaza a `client_name`. `document_number` llega con los datos fiscales |
 | `locale` | El de la marca; `es` si no hay |
 | `currency` | `app_settings.currency` |
 | `issue_date` | Fecha de creación de la cotización en la zona horaria del negocio, la misma que usa `todayInBusinessTimezone` |

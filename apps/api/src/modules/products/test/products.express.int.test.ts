@@ -178,7 +178,7 @@ describe('product image upload route', () => {
     expect(r.status).toBe(201);
     const [row] = await imagesOf(productB);
     expect(row).toMatchObject({ tenantId: b.id, isFeatured: true, createdById: b.userId });
-    expect(row!.imageKey.startsWith(`t/${b.id}/products/${productB}/`)).toBe(true);
+    expect(row!.imageKey.startsWith(`tenant/${b.id}/products/${productB}/`)).toBe(true);
     expect(r.body).toEqual({
       id: row!.id,
       imageUrl: row!.imageUrl,

@@ -2,6 +2,7 @@ import { computeQuoteTotals, type QuoteTotalsCharge, type QuoteTotalsInput } fro
 import { describe, expect, it } from 'vitest';
 import type { ProductWithGroups } from '../../products/products.resource';
 import { buildQuotePdfPayload } from '../quotes.pdf';
+import type { QuotePdfContext } from '../quotes.pdfContext';
 import type { QuoteChargeDetail, QuoteDetailRow, QuoteLineDetail } from '../quotes.resource';
 
 const option = (id: string, name: string, isActive = true) => ({
@@ -60,12 +61,43 @@ const quoteRow = {
   clientName: 'Client',
   taxAmount: 0,
   depositAmount: 0,
+  total: 0,
+  createdAt: new Date('2026-03-02T15:00:00Z'),
 } as unknown as QuoteDetailRow;
+
+const branding: QuotePdfContext['branding'] = {
+  logoUrl: null,
+  logoKey: null,
+  colorPrimary: null,
+  colorOnPrimary: null,
+  colorTableRowBand: null,
+  colorMutedText: null,
+  title: null,
+  displayName: null,
+  email: null,
+  phone: null,
+  address: null,
+  legalName: null,
+  taxId: null,
+  social: null,
+  footerTitle: null,
+  footerSubtitle: null,
+  footerContact: [],
+  locale: 'en',
+};
+
+const context: QuotePdfContext = {
+  tenantId: 'org_1',
+  organizationName: 'Acme',
+  currency: 'USD',
+  branding,
+  client: { name: 'Client', address: null, phone: null, email: null },
+};
 
 const lines = [{ productId: 'p1', quantity: 20, subtotal: 100000 }] as unknown as QuoteLineDetail[];
 
 const detailsOf = (catalog: ProductWithGroups[]) =>
-  buildQuotePdfPayload(quoteRow, lines, [], catalog, undefined).items[0]?.details;
+  buildQuotePdfPayload(quoteRow, lines, [], catalog, undefined, context).items[0]?.details;
 
 describe('buildQuotePdfPayload menu', () => {
   it('omits inactive options from a group', () => {
@@ -93,6 +125,7 @@ describe('buildQuotePdfPayload menu', () => {
       [],
       [product([group('g1', 'Proteins', [option('o1', 'Chicken')])], false)],
       undefined,
+      context,
     ).items;
     expect(items).toHaveLength(1);
     expect(items[0]?.details).toEqual([expect.objectContaining({ options: ['Chicken'] })]);
@@ -134,6 +167,7 @@ describe('buildQuotePdfPayload fees', () => {
       [],
       [product([])],
       undefined,
+      context,
     );
     expect(fees).toEqual([
       { description: 'Tax (8.88%)', amount: 10.65 },
@@ -148,6 +182,7 @@ describe('buildQuotePdfPayload fees', () => {
       [],
       [product([])],
       undefined,
+      context,
     );
     expect(fees).toEqual([{ description: 'Tax', amount: 9 }]);
   });
@@ -166,6 +201,7 @@ describe('buildQuotePdfPayload fees', () => {
       charges,
       [product([])],
       undefined,
+      context,
     );
     expect(fees).toEqual([
       { description: 'Tax (10%)', amount: 10 },
@@ -203,7 +239,7 @@ const priced = ({ lines: totalsLines, charges = [] }: PricingCase, discount: Dis
   const row = { ...quoteRow, ...totals } as unknown as QuoteDetailRow;
   return {
     totals,
-    payload: buildQuotePdfPayload(row, savedLines, savedCharges, [product([])], undefined),
+    payload: buildQuotePdfPayload(row, savedLines, savedCharges, [product([])], undefined, context),
   };
 };
 
@@ -268,8 +304,14 @@ describe('buildQuotePdfPayload discount', () => {
 
 describe('buildQuotePdfPayload event location', () => {
   const locationOf = (place: Partial<QuoteDetailRow>) =>
-    buildQuotePdfPayload({ ...quoteRow, ...place } as QuoteDetailRow, lines, [], [], undefined)
-      .event?.location;
+    buildQuotePdfPayload(
+      { ...quoteRow, ...place } as QuoteDetailRow,
+      lines,
+      [],
+      [],
+      undefined,
+      context,
+    ).event?.location;
 
   it('combines the address, the locality and the region name from the dataset', () => {
     expect(
@@ -290,5 +332,154 @@ describe('buildQuotePdfPayload event location', () => {
     expect(
       locationOf({ country: null, region: null, locality: null, address: null }),
     ).toBeUndefined();
+  });
+});
+
+describe('buildQuotePdfPayload organization', () => {
+  const build = (patch: Partial<QuotePdfContext> = {}, row: Partial<QuoteDetailRow> = {}) =>
+    buildQuotePdfPayload({ ...quoteRow, ...row } as QuoteDetailRow, [], [], [], undefined, {
+      ...context,
+      ...patch,
+    });
+
+  it('sends the quote template with the organization name and no brand by default', () => {
+    const payload = build({}, { total: 123456 });
+    expect(payload).toMatchObject({
+      template: 'quote',
+      tenant_id: 'org_1',
+      locale: 'en',
+      currency: 'USD',
+      totals: { total: 1234.56 },
+    });
+    expect(payload.organization).toEqual({ name: 'Acme' });
+    expect(payload).not.toHaveProperty('brand');
+    expect(payload).not.toHaveProperty('footer');
+  });
+
+  it('maps the whole branding', () => {
+    const payload = build({
+      branding: {
+        ...branding,
+        logoUrl: 'https://r2/logo.png',
+        logoKey: 'logo.png',
+        colorPrimary: '#111111',
+        colorOnPrimary: '#222222',
+        colorTableRowBand: '#333333',
+        colorMutedText: '#444444',
+        title: 'Proforma',
+        displayName: 'Acme Studio',
+        email: 'a@acme.test',
+        phone: '555',
+        address: 'Calle 1',
+        legalName: 'Acme S.A.',
+        taxId: 'J031',
+        social: '@acme',
+        footerTitle: 'Gracias',
+        footerSubtitle: 'Hacemos eventos',
+        footerContact: ['acme.test', '555'],
+      },
+    });
+    expect(payload.brand).toEqual({
+      logo_url: 'https://r2/logo.png',
+      colors: {
+        primary: '#111111',
+        on_primary: '#222222',
+        table_row_band: '#333333',
+        muted_text: '#444444',
+      },
+      title: 'Proforma',
+    });
+    expect(payload.organization).toEqual({
+      name: 'Acme Studio',
+      email: 'a@acme.test',
+      phone: '555',
+      address: 'Calle 1',
+      legal_name: 'Acme S.A.',
+      tax_id: 'J031',
+      social: '@acme',
+    });
+    expect(payload.footer).toEqual({
+      title: 'Gracias',
+      subtitle: 'Hacemos eventos',
+      contact: ['acme.test', '555'],
+    });
+  });
+
+  it('sends only what is configured', () => {
+    const payload = build({ branding: { ...branding, colorPrimary: '#111111' } });
+    expect(payload.brand).toStrictEqual({ colors: { primary: '#111111' } });
+    expect(JSON.stringify({ b: payload.brand, o: payload.organization })).not.toMatch(/null|""/);
+  });
+
+  it('cuts an organization name longer than the contract allows', () => {
+    expect(build({ organizationName: 'a'.repeat(150) }).organization.name).toHaveLength(120);
+  });
+
+  it('dates the quote by the day it was created in the business timezone', () => {
+    const payload = build({}, { createdAt: new Date('2026-03-02T02:00:00Z') });
+    expect(payload.issue_date).toBe('2026-03-01');
+  });
+
+  it('writes its own texts in Spanish', () => {
+    const included = { ...group('g1', 'Base', [option('o1', 'A')]), selectionType: 'included' };
+    const choose = { ...group('g2', 'Salsas', [option('o2', 'B')]), maxSelect: 2 };
+    const payload = buildQuotePdfPayload(
+      { ...quoteRow, discountAmount: 1000, taxAmount: 700 } as QuoteDetailRow,
+      [
+        { productId: 'p1', quantity: 1, subtotal: 10000, taxRate: 0.07, taxAmount: 700 },
+      ] as unknown as QuoteLineDetail[],
+      [],
+      [product([included, choose] as ProductWithGroups['optionGroups'])],
+      undefined,
+      { ...context, branding: { ...branding, locale: 'es' } },
+    );
+    expect(payload.items[0]?.details?.map((d) => d.title)).toEqual([
+      'Base (Incluido)',
+      'Salsas (Elige hasta 2)',
+    ]);
+    expect(payload.fees?.map((f) => f.description)).toEqual(['Descuento', 'Impuesto (7%)']);
+  });
+
+  it('writes the tax without a rate in Spanish', () => {
+    const payload = build({ branding: { ...branding, locale: 'es' } }, { taxAmount: 900 });
+    expect(payload.fees).toEqual([{ description: 'Impuesto', amount: 9 }]);
+  });
+});
+
+describe('buildQuotePdfPayload client', () => {
+  const build = (client: QuotePdfContext['client']) =>
+    buildQuotePdfPayload(quoteRow, [], [], [], undefined, { ...context, client });
+
+  it('sends the client as one object with its contact details', () => {
+    const payload = build({
+      name: 'Ana',
+      address: 'Calle 1',
+      phone: '555',
+      email: 'ana@example.com',
+    });
+    expect(payload.client).toStrictEqual({
+      name: 'Ana',
+      address: 'Calle 1',
+      phone: '555',
+      email: 'ana@example.com',
+    });
+    expect(payload).not.toHaveProperty('client_name');
+  });
+
+  it('omits the details the client does not have', () => {
+    expect(build({ name: 'Ana', address: null, phone: '', email: null }).client).toStrictEqual({
+      name: 'Ana',
+    });
+  });
+
+  it('cuts every value to what the contract allows without splitting a character', () => {
+    const { client } = build({
+      name: 'n'.repeat(119) + '🎉x',
+      address: 'a'.repeat(240),
+      phone: null,
+      email: null,
+    });
+    expect(client.name).toBe('n'.repeat(119) + '🎉');
+    expect(client.address).toHaveLength(120);
   });
 });

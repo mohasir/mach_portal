@@ -370,7 +370,7 @@ export class PaymentAttachmentUploader {
     const ext = EXTENSION_BY_MIME[file.mimetype] ?? 'bin';
     // Older attachments keep the unprefixed key they were stored with; every read and delete
     // goes through the stored key, never a rebuilt one.
-    const key = `t/${tenantId}/event-payments/${randomUUID()}.${ext}`;
+    const key = `tenant/${tenantId}/event-payments/${randomUUID()}.${ext}`;
     const { url } = await this.storage.upload({
       key,
       body: file.buffer,

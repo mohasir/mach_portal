@@ -159,7 +159,7 @@ export async function seedEventsTenant(tenant: TestTenant, label: string): Promi
       paidAt: '2030-01-15',
     })
     .returning({ id: eventPayments.id });
-  const attachmentKey = `t/${t}/event-payments/${label}.png`;
+  const attachmentKey = `tenant/${t}/event-payments/${label}.png`;
   const [attachment] = await testDb
     .insert(eventPaymentAttachments)
     .values({

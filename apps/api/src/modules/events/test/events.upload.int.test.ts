@@ -154,7 +154,7 @@ describe('payment attachment upload route', () => {
     expect(r.status).toBe(201);
     expect(storage.upload).toHaveBeenCalledOnce();
     const key = storage.upload.mock.calls[0]![0].key;
-    expect(key).toMatch(new RegExp(`^t/${b.id}/event-payments/[0-9a-f-]{36}\\.png$`));
+    expect(key).toMatch(new RegExp(`^tenant/${b.id}/event-payments/[0-9a-f-]{36}\\.png$`));
     const rows = await attachmentsOf(b.id);
     expect(rows).toHaveLength(2);
     expect(rows.find((row) => row.key === key)).toMatchObject({

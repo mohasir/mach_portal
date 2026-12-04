@@ -10,7 +10,9 @@ import { CONSOLE_ROUTE, DEFAULT_REDIRECT_HOME } from '@/lib/auth/navigation';
 import { getApiErrorCode } from '@/lib/error/apiErrorCode';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useOrganization } from '../hooks/useOrganization';
+import { BrandingTab } from './BrandingTab';
 import { CatalogTab } from './CatalogTab';
+import { DocumentTab } from './DocumentTab';
 import { FeaturesTab } from './FeaturesTab';
 import { HistoryTab } from './HistoryTab';
 import { SummaryTab } from './SummaryTab';
@@ -99,6 +101,16 @@ export function OrganizationDetailPage({ organizationId }: { organizationId: str
             key: 'catalog',
             label: t('detail.tabs.catalog'),
             children: <CatalogTab organizationId={organizationId} catalogKind={data.catalogKind} />,
+          },
+          {
+            key: 'branding',
+            label: t('detail.tabs.branding'),
+            children: <BrandingTab organizationId={organizationId} organizationName={data.name} />,
+          },
+          {
+            key: 'document',
+            label: t('detail.tabs.document'),
+            children: <DocumentTab organizationId={organizationId} />,
           },
           {
             key: 'history',

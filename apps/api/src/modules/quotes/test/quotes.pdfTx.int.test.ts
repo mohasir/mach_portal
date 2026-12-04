@@ -7,7 +7,8 @@ import { createQuoteSchema, updateQuoteSchema } from '@repo/schemas';
 import type { TenantCtx } from '../../../core/trpc/tenantCtx';
 import { withTenantTx, type Database } from '../../../db';
 import * as schema from '../../../db/schema';
-import { quotes } from '../../../db/schema';
+import { quotes, tenantBranding } from '../../../db/schema';
+import type { QuotePdfRequest } from '../../../lib/pdfService/types';
 import { settleBackgroundTasks } from '../../../lib/background';
 import { addMember, createTestTenant, createTestUser, resetDb, testDb } from '../../../test/db';
 import { seedEventsTenant, seedQuoteStages, type EventsSeed } from '../../../test/fixtures/events';
@@ -97,6 +98,34 @@ describe('quote PDF generation outside the request transaction (app role)', () =
       pdfUrl: 'http://pdf/quotes/QUO-000001.pdf',
       pdfKey: 'quotes/QUO-000001.pdf',
     });
+  });
+
+  it('sends the branding and name of the caller organization only', async () => {
+    await testDb.insert(tenantBranding).values([
+      { tenantId: a.tenant.id, title: 'Titulo A', locale: 'en' },
+      { tenantId: b.tenant.id, title: 'Titulo B' },
+    ]);
+    await testDb
+      .update(schema.clients)
+      .set({ address: 'Calle A', phone: '555', email: 'a@example.com' })
+      .where(eq(schema.clients.id, a.seed.clientId));
+    const caller = callerFor(a.tenant, { id: a.tenant.userId }, appDb);
+    await caller.quotes.regeneratePdf({ id: a.seed.quoteId });
+
+    const [payload] = pdfService.generateQuotePdf.mock.calls[0]! as [QuotePdfRequest];
+    const [org] = await testDb
+      .select({ name: schema.organization.name })
+      .from(schema.organization)
+      .where(eq(schema.organization.id, a.tenant.id));
+    expect(payload).toMatchObject({
+      template: 'quote',
+      tenant_id: a.tenant.id,
+      locale: 'en',
+      organization: { name: org!.name },
+      brand: { title: 'Titulo A' },
+      client: { address: 'Calle A', phone: '555', email: 'a@example.com' },
+    });
+    expect(idleInTxDuringPdf).toEqual([0]);
   });
 
   it('regeneratePdf holds no transaction during the PDF call', async () => {

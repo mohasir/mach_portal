@@ -1,4 +1,5 @@
 import type { Database } from '../../db';
+import { ConsoleBrandingService } from './branding/branding.service';
 import { ConsoleCatalogService } from './catalog/catalog.service';
 import { ConsoleFeaturesRepository } from './features/features.repository';
 import { ConsoleFeaturesService } from './features/features.service';
@@ -19,6 +20,7 @@ export function consoleModule(ctx: { platformDb: Database }) {
       ctx.platformDb,
     ),
     catalog: new ConsoleCatalogService(organizations, ctx.platformDb),
+    branding: new ConsoleBrandingService(organizations, ctx.platformDb),
     history: new ConsoleHistoryService(new HistoryRepository(ctx.platformDb), organizations),
     summary: new ConsoleSummaryService(new SummaryRepository(ctx.platformDb), organizations),
   };

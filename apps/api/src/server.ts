@@ -12,6 +12,7 @@ import { createContext } from './core/trpc/context';
 import { queryClient } from './db';
 import { assertAppRoleRestricted } from './db/rls/roleGuard';
 import { env } from './env';
+import { brandingLogoRouter } from './modules/console/branding/branding.express';
 import { eventAttachmentsRouter } from './modules/events/events.express';
 import { productImagesRouter } from './modules/products/products.express';
 
@@ -33,6 +34,7 @@ app.all('/api/auth/*path', toNodeHandler(auth));
 
 app.use('/api/uploads/event-payments', eventAttachmentsRouter);
 app.use('/api/uploads/products', productImagesRouter);
+app.use('/api/uploads/branding', brandingLogoRouter);
 
 // 2) JSON parser for everything else
 app.use(express.json());
