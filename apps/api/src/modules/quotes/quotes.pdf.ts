@@ -1,4 +1,10 @@
 import type { QuotePdfTemplateContent } from '@repo/schemas';
+import {
+  MACH_FOOTER,
+  MACH_ORGANIZATION,
+  MACH_TENANT_ID,
+  machBrand,
+} from '../../lib/pdfService/machBrand';
 import type {
   QuotePdfDetailBlock,
   QuotePdfFee,
@@ -202,11 +208,14 @@ function buildFees(quoteRow: QuoteDetailRow): QuotePdfFee[] | undefined {
   return fees.length > 0 ? fees : undefined;
 }
 
+const CLIENT_NAME_MAX = 120;
+
 export function buildQuotePdfPayload(
   quoteRow: QuoteDetailRow,
   lines: QuoteLineDetail[],
   catalog: ProductWithGroups[],
   template: QuotePdfTemplateContent | undefined,
+  logoUrl?: string,
 ): QuotePdfRequest {
   // Same combining rule as AddressLines.tsx (street, then "city, state"), minus the
   // state's translated display name — a US-facing PDF reads fine with the raw code.
@@ -217,9 +226,16 @@ export function buildQuotePdfPayload(
   );
 
   return {
-    template: 'mach_quote',
+    template: 'quote',
+    tenant_id: MACH_TENANT_ID,
+    brand: machBrand(logoUrl),
+    organization: MACH_ORGANIZATION,
+    footer: MACH_FOOTER,
+    locale: 'en',
+    currency: 'USD',
     document_number: quoteRow.number,
-    client_name: quoteRow.clientName,
+    // Cut by code point, so a character outside the BMP is never split in half.
+    client: { name: Array.from(quoteRow.clientName).slice(0, CLIENT_NAME_MAX).join('') },
     event: hasEventInfo
       ? {
           date: quoteRow.eventDate ?? undefined,

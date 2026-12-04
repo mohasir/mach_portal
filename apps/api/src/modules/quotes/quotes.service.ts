@@ -18,6 +18,7 @@ import {
   type QuotesViewOptions,
   type UpdateQuoteInput,
 } from '@repo/schemas';
+import { env } from '../../env';
 import { AppError, ErrorCodes } from '../../lib/errors';
 import { generateQuotePdf } from '../../lib/pdfService/client';
 import { ConfigRepository } from '../config/config.repository';
@@ -125,7 +126,13 @@ export class QuotesService {
     const templateRow = await this.templatesRepo.findByType(TEMPLATE_TYPES.QUOTE_PDF);
     const { content: template } = quotePdfTemplateResource(templateRow);
 
-    const payload = buildQuotePdfPayload(result.quoteRow, lines, catalog, template);
+    const payload = buildQuotePdfPayload(
+      result.quoteRow,
+      lines,
+      catalog,
+      template,
+      env.PDF_BRAND_LOGO_URL,
+    );
 
     let pdf: { url: string; key: string };
     try {
