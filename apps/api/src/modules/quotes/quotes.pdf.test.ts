@@ -1,3 +1,4 @@
+import { computeQuoteTotals, type DiscountType } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { ProductWithGroups } from '../products/products.resource';
 import { buildQuotePdfPayload } from './quotes.pdf';
@@ -86,5 +87,120 @@ describe('buildQuotePdfPayload menu', () => {
     ).items;
     expect(items).toHaveLength(1);
     expect(items[0]?.details).toEqual([expect.objectContaining({ options: ['Chicken'] })]);
+  });
+});
+
+interface PricingCase {
+  discountType?: DiscountType;
+  discountValue?: number;
+  taxRate?: number;
+  longDistanceAmount?: number;
+  applyCardSurcharge?: boolean;
+}
+
+const priced = ({ taxRate = 0, ...input }: PricingCase) => {
+  const totals = computeQuoteTotals({
+    lines: [{ subtotal: 100000 }],
+    cardSurchargeRate: 0.03,
+    depositRate: 0.5,
+    taxRate,
+    ...input,
+  });
+  const row = { ...quoteRow, ...totals } as QuoteDetailRow;
+  return { totals, payload: buildQuotePdfPayload(row, lines, [product([])], undefined) };
+};
+
+const toCents = (amount: number) => Math.round(amount * 100);
+
+const printedTotalCents = ({ items, fees = [] }: ReturnType<typeof buildQuotePdfPayload>) =>
+  [...items.map((i) => i.total), ...fees.map((f) => f.amount)].reduce(
+    (sum, amount) => sum + toCents(amount),
+    0,
+  );
+
+describe('buildQuotePdfPayload discount', () => {
+  const discounts: [string, PricingCase][] = [
+    ['no discount', {}],
+    ['a fixed discount', { discountType: 'fixed', discountValue: 10000 }],
+    ['a percent discount', { discountType: 'percent', discountValue: 0.15 }],
+    ['a 100% discount', { discountType: 'percent', discountValue: 1 }],
+    ['a fixed discount above the subtotal', { discountType: 'fixed', discountValue: 120000 }],
+  ];
+  const pricings: [string, PricingCase][] = [
+    ['no extras', {}],
+    ['tax', { taxRate: 0.0825 }],
+    ['long distance', { longDistanceAmount: 5000 }],
+    ['card surcharge', { applyCardSurcharge: true }],
+    ['every extra', { taxRate: 0.0825, longDistanceAmount: 5000, applyCardSurcharge: true }],
+  ];
+
+  describe.each(pricings)('with %s', (_, pricing) => {
+    it.each(discounts)('adds up to the quote total with %s', (_name, discount) => {
+      const { totals, payload } = priced({ ...pricing, ...discount });
+      expect(printedTotalCents(payload)).toBe(totals.total);
+    });
+  });
+
+  it('lists the discount as a negative fee ahead of the other fees', () => {
+    const { payload } = priced({
+      discountType: 'fixed',
+      discountValue: 10000,
+      taxRate: 0.0825,
+      longDistanceAmount: 5000,
+      applyCardSurcharge: true,
+    });
+    expect(payload.fees).toEqual([
+      { description: 'Discount', amount: -100 },
+      { description: 'Long Distance Travel Fee', amount: 50 },
+      { description: 'Tax (8.25%)', amount: 78.38 },
+      { description: 'Card/Check Surcharge (3%)', amount: 30.85 },
+    ]);
+  });
+
+  it('omits the discount fee when there is no discount', () => {
+    expect(priced({}).payload.fees).toBeUndefined();
+  });
+});
+
+describe('buildQuotePdfPayload Mach brand', () => {
+  const build = (row: Partial<QuoteDetailRow> = {}, logoUrl?: string) =>
+    buildQuotePdfPayload({ ...quoteRow, ...row }, lines, [], undefined, logoUrl);
+
+  it('sends the quote template with the Mach identity', () => {
+    const payload = build({}, 'https://r2.test/machLogo.webp');
+    expect(payload).toMatchObject({
+      template: 'quote',
+      tenant_id: 'mach',
+      client: { name: 'Client' },
+      organization: { name: 'Mach Snack Bar & Drinks' },
+      locale: 'en',
+      currency: 'USD',
+    });
+    expect(payload.brand).toEqual({
+      logo_url: 'https://r2.test/machLogo.webp',
+      colors: {
+        primary: '#91922A',
+        on_primary: '#FFFFFF',
+        table_row_band: '#F3F3F1',
+        muted_text: '#787878',
+      },
+      title: 'SERVICE QUOTATION',
+    });
+    expect(payload.footer).toEqual({
+      title: 'MAKE YOUR EVENT UNFORGETTABLE',
+      subtitle: 'MACH BAR & DRINKS CORP.',
+    });
+    expect(payload).not.toHaveProperty('client_name');
+    expect(payload).not.toHaveProperty('issue_date');
+    expect(payload).not.toHaveProperty('totals');
+  });
+
+  it('omits the logo when the environment configures none', () => {
+    expect(build().brand).not.toHaveProperty('logo_url');
+  });
+
+  it('cuts a long client name by characters, not by code units', () => {
+    const { name } = build({ clientName: '😀'.repeat(130) }).client;
+    expect(name).toBe('😀'.repeat(120));
   });
 });
