@@ -159,6 +159,10 @@
         "label": "Cargos adicionales",
         "caption": "Cargos fijos o en porcentaje que se pueden sumar a una cotización."
       },
+      "payment_method": {
+        "label": "Métodos de pago",
+        "caption": "Formas de pago y datos para cobrar, usadas al registrar pagos."
+      },
       "product_category": {
         "label": "Categorías",
         "caption": "Categorías para agrupar y filtrar los {{items}} del catálogo."

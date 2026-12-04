@@ -5,7 +5,6 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { FileText, Paperclip, Trash2, User, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
-import { paymentMethodSchema, type PaymentMethod } from '@repo/schemas';
 import { AttachmentUploadModal } from '@/components/shared/Attachment';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
 import { useDeleteConfirm } from '@/components/shared/ConfirmDialogs';
@@ -13,11 +12,13 @@ import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
 import { IconButton } from '@/components/shared/IconButton';
 import { MoneyInput } from '@/components/shared/Inputs/MoneyInput';
 import { WrapperCard } from '@/components/shared/WrapperCard';
+import { PAYMENT_METHOD_ICONS, usePaymentMethodOptions } from '@/features/payment-methods';
 import { useCan } from '@/lib/auth/useCan';
+import { getApiErrorCode } from '@/lib/error/apiErrorCode';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
-import { PAYMENT_METHOD_ICONS, PAYMENT_STATUS_COLORS } from '../../helpers';
+import { PAYMENT_STATUS_COLORS } from '../../helpers';
 import {
   useRegisterEventPayment,
   useRemoveEventPayment,
@@ -25,6 +26,7 @@ import {
   useUploadEventPaymentAttachment,
 } from '../../hooks/useEventPayments';
 import type { EventDetail } from '../../types';
+import { NoPaymentMethodsAlert } from './NoPaymentMethodsAlert';
 
 export type EventDetailWithPayments = Omit<
   EventDetail,
@@ -40,7 +42,7 @@ interface EventPaymentsProps {
 }
 
 interface PaymentFormValues {
-  method?: PaymentMethod;
+  paymentMethodId?: string;
   percent?: number;
   amount?: number;
   paidAt: Dayjs;
@@ -70,16 +72,29 @@ export function EventPayments({ event }: EventPaymentsProps) {
   const [uploadPaymentId, setUploadPaymentId] = useState<string | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
 
+  const { data: methods, isLoading: loadingMethods } = usePaymentMethodOptions({
+    enabled: canRegister && registerOpen,
+  });
+  const noMethods = methods?.length === 0;
+
   const balance = event.totalAmount - event.totalPaid;
 
   const onFinish = async (values: PaymentFormValues) => {
-    await registerPayment(event.id, {
-      method: values.method!,
-      amount: values.amount ?? 0,
-      paidAt: values.paidAt.format('YYYY-MM-DD'),
-      reference: values.reference,
-      notes: values.notes,
-    });
+    try {
+      await registerPayment(event.id, {
+        paymentMethodId: values.paymentMethodId!,
+        amount: values.amount ?? 0,
+        paidAt: values.paidAt.format('YYYY-MM-DD'),
+        reference: values.reference,
+        notes: values.notes,
+      });
+    } catch (error) {
+      // The hook reports the error; a method that stopped being usable must be picked again.
+      if (getApiErrorCode(error)?.startsWith('PAYMENT_METHOD_')) {
+        form.setFieldValue('paymentMethodId', undefined);
+      }
+      return;
+    }
     form.resetFields();
     setRegisterOpen(false);
   };
@@ -152,7 +167,7 @@ export function EventPayments({ event }: EventPaymentsProps) {
         ) : (
           <div className="flex flex-col">
             {event.payments.map((payment, index) => {
-              const MethodIcon = PAYMENT_METHOD_ICONS[payment.method];
+              const MethodIcon = PAYMENT_METHOD_ICONS[payment.methodType];
               return (
                 <div
                   key={payment.id}
@@ -176,7 +191,7 @@ export function EventPayments({ event }: EventPaymentsProps) {
                   </div>
                   <span className="flex items-center gap-1 text-xs text-gray-500">
                     <MethodIcon size={14} className="shrink-0" />
-                    {t(`paymentMethods.${payment.method}`)}
+                    {payment.methodName}
                     {payment.reference ? ` · ${payment.reference}` : ''}
                   </span>
                   {payment.createdByName && (
@@ -245,7 +260,13 @@ export function EventPayments({ event }: EventPaymentsProps) {
         footerClassName="shadow-[0_-4px_8px_-2px_rgba(0,0,0,0.08)]"
         footer={
           <div className="py-2 pt-4">
-            <Button type="primary" block loading={isPending} onClick={() => form.submit()}>
+            <Button
+              type="primary"
+              block
+              loading={isPending}
+              disabled={!methods?.length}
+              onClick={() => form.submit()}
+            >
               {t('detail.payments.register.submit')}
             </Button>
           </div>
@@ -260,18 +281,29 @@ export function EventPayments({ event }: EventPaymentsProps) {
             requiredMark={false}
           >
             <div className="flex flex-col gap-3">
+              {noMethods && <NoPaymentMethodsAlert />}
               <Form.Item
-                name="method"
+                name="paymentMethodId"
                 label={<FieldLabel title={t('detail.payments.register.method')} required />}
                 rules={[{ required: true }]}
                 className="mb-0"
               >
                 <Select
                   placeholder={t('detail.payments.register.methodPlaceholder')}
-                  options={paymentMethodSchema.options.map((method) => ({
-                    value: method,
-                    label: t(`paymentMethods.${method}`),
-                  }))}
+                  loading={loadingMethods}
+                  disabled={noMethods}
+                  options={methods?.map((method) => {
+                    const MethodIcon = PAYMENT_METHOD_ICONS[method.type];
+                    return {
+                      value: method.id,
+                      label: (
+                        <span className="flex items-center gap-2">
+                          <MethodIcon size={14} className="shrink-0" />
+                          {method.name}
+                        </span>
+                      ),
+                    };
+                  })}
                 />
               </Form.Item>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

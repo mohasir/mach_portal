@@ -1,5 +1,4 @@
 export * from './auth';
-export * from './enums';
 export * from './clients';
 export * from './staff';
 export * from './catalog';
@@ -22,3 +21,4 @@ export * from './productCategories';
 export * from './productImages';
 export * from './charges';
 export * from './location';
+export * from './paymentMethods';

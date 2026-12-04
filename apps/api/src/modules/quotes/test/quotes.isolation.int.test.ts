@@ -146,7 +146,7 @@ async function seedTenant(tenant: TestTenant, label: string): Promise<Seeded> {
   await testDb.insert(eventPayments).values({
     tenantId: tenant.id,
     eventId: event!.id,
-    method: 'cash',
+    methodName: 'Efectivo', methodType: 'cash',
     amount: 500,
     paidAt: '2030-01-01',
   });
@@ -355,7 +355,7 @@ describe('quotes tenant isolation', () => {
       await testDb.insert(eventPayments).values({
         tenantId: b.id,
         eventId: strayEvent!.id,
-        method: 'cash',
+        methodName: 'Efectivo', methodType: 'cash',
         amount: 1,
         paidAt: '2030-01-01',
       });
@@ -381,7 +381,7 @@ describe('quotes tenant isolation', () => {
       await testDb.insert(eventPayments).values({
         tenantId: a.id,
         eventId: strayEvent!.id,
-        method: 'cash',
+        methodName: 'Efectivo', methodType: 'cash',
         amount: 1,
         paidAt: '2030-01-01',
       });
@@ -396,7 +396,7 @@ describe('quotes tenant isolation', () => {
       await testDb.insert(eventPayments).values({
         tenantId: a.id,
         eventId: strayEvent!.id,
-        method: 'cash',
+        methodName: 'Efectivo', methodType: 'cash',
         amount: 1,
         paidAt: '2030-01-01',
       });
@@ -411,7 +411,7 @@ describe('quotes tenant isolation', () => {
       await testDb.insert(eventPayments).values({
         tenantId: b.id,
         eventId: ownEvent!.id,
-        method: 'cash',
+        methodName: 'Efectivo', methodType: 'cash',
         amount: 1,
         paidAt: '2030-01-01',
       });

@@ -24,6 +24,7 @@ import esRoles from '@/locales/es/roles.json';
 import esVocabulary from '@/locales/es/vocabulary.json';
 import esUnitsOfMeasure from '@/locales/es/unitsOfMeasure.json';
 import esChargeTypes from '@/locales/es/chargeTypes.json';
+import esPaymentMethods from '@/locales/es/paymentMethods.json';
 import esProductCategories from '@/locales/es/productCategories.json';
 import esConsole from '@/locales/es/console.json';
 import enCommon from '@/locales/en/common.json';
@@ -48,6 +49,7 @@ import enRoles from '@/locales/en/roles.json';
 import enVocabulary from '@/locales/en/vocabulary.json';
 import enUnitsOfMeasure from '@/locales/en/unitsOfMeasure.json';
 import enChargeTypes from '@/locales/en/chargeTypes.json';
+import enPaymentMethods from '@/locales/en/paymentMethods.json';
 import enProductCategories from '@/locales/en/productCategories.json';
 import enConsole from '@/locales/en/console.json';
 
@@ -80,6 +82,7 @@ i18n.use(initReactI18next).init({
       vocabulary: esVocabulary,
       unitsOfMeasure: esUnitsOfMeasure,
       chargeTypes: esChargeTypes,
+      paymentMethods: esPaymentMethods,
       productCategories: esProductCategories,
       console: esConsole,
     },
@@ -106,6 +109,7 @@ i18n.use(initReactI18next).init({
       vocabulary: enVocabulary,
       unitsOfMeasure: enUnitsOfMeasure,
       chargeTypes: enChargeTypes,
+      paymentMethods: enPaymentMethods,
       productCategories: enProductCategories,
       console: enConsole,
     },
@@ -135,6 +139,7 @@ i18n.use(initReactI18next).init({
     'vocabulary',
     'unitsOfMeasure',
     'chargeTypes',
+    'paymentMethods',
     'productCategories',
     'console',
   ],

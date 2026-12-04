@@ -96,6 +96,14 @@ describe('db:seed --demo=local', () => {
     ]);
   });
 
+  it('registers every seeded payment against a method of its own tenant', async () => {
+    const orphans = await testDb.execute(sql`
+      SELECT p.id FROM event_payments p
+      LEFT JOIN payment_methods m ON m.id = p.payment_method_id AND m.tenant_id = p.tenant_id
+      WHERE m.id IS NULL`);
+    expect(orphans).toHaveLength(0);
+  });
+
   it('every tenant-scoped table has rows for both tenants and none for anyone else', async () => {
     expect(tenantTables.length).toBeGreaterThan(20);
     for (const table of tenantTables) {

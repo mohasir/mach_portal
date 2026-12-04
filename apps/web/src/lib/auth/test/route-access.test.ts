@@ -51,6 +51,13 @@ describe('resolveRouteAccess', () => {
     });
   });
 
+  it('requires PAYMENT_METHOD:READ on the payment methods catalog, which is core', () => {
+    expect(resolveRouteAccess('/admin/payment-methods')).toEqual({
+      [RESOURCES.PAYMENT_METHOD]: [ACTIONS.READ],
+    });
+    expect(resolveRouteFeature('/admin/payment-methods')).toBeUndefined();
+  });
+
   it('requires PRODUCT_CATEGORY:READ on the categories catalog', () => {
     expect(resolveRouteAccess('/admin/product-categories')).toEqual({
       [RESOURCES.PRODUCT_CATEGORY]: [ACTIONS.READ],

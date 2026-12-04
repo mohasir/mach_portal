@@ -15,12 +15,18 @@ import { PaymentsFilterChips } from './PaymentsFilterChips';
 const EMPTY_FILTERS: PaymentsFilters = {};
 
 /** Filter-bar criteria in use; the date range counts once whichever ends are set. */
-const countActiveFilters = ({ date, clientIds, eventTypeIds, methods }: PaymentsFilters) =>
+const countActiveFilters = ({
+  date,
+  clientIds,
+  eventTypeIds,
+  methodIds,
+  methodTypes,
+}: PaymentsFilters) =>
   [
     date?.preset || date?.from || date?.to,
     clientIds?.length,
     eventTypeIds?.length,
-    methods?.length,
+    methodIds?.length || methodTypes?.length,
   ].filter(Boolean).length;
 
 export function PaymentsTable() {

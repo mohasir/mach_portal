@@ -19,7 +19,11 @@ export function useRegisterEventPayment() {
         message.success(t('detail.payments.registered'));
         return qc.invalidateQueries(trpc.events.pathFilter());
       },
-      onError,
+      // The list of methods may be what went stale.
+      onError: (error) => {
+        onError(error);
+        return qc.invalidateQueries(trpc.paymentMethods.options.queryFilter());
+      },
     }),
   );
 

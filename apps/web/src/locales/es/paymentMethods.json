@@ -1,0 +1,67 @@
+{
+  "title": "Métodos de pago",
+  "index": {
+    "add": "Nuevo método"
+  },
+  "columns": {
+    "name": "Nombre",
+    "type": "Tipo",
+    "detail": "Dato principal",
+    "status": "Estado",
+    "order": "Orden"
+  },
+  "types": {
+    "bank": "Transferencia bancaria",
+    "wallet": "Billetera o app de pago",
+    "cash": "Efectivo",
+    "card": "Tarjeta",
+    "check": "Cheque"
+  },
+  "fields": {
+    "bankName": "Banco",
+    "holder": "Titular",
+    "accountNumber": "Número de cuenta",
+    "accountType": "Tipo de cuenta",
+    "currency": "Moneda",
+    "interbankCode": "Código interbancario (CCI, routing o SWIFT)",
+    "service": "Servicio",
+    "contact": "Teléfono o correo",
+    "paymentLink": "Enlace de pago",
+    "payableTo": "A nombre de"
+  },
+  "status": {
+    "active": "Activo",
+    "inactive": "Inactivo"
+  },
+  "actions": {
+    "activate": "Activar",
+    "deactivate": "Desactivar",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
+  },
+  "deactivateConfirm": {
+    "title": "¿Desactivar «{{name}}»?",
+    "content": "Dejará de ofrecerse al registrar pagos.",
+    "caption": "Los pagos ya registrados no cambian."
+  },
+  "form": {
+    "type": "Tipo",
+    "name": "Nombre",
+    "namePlaceholder": "Ej. Cuenta principal",
+    "notes": "Nota",
+    "notesPlaceholder": "Ej. Pedir la constancia del depósito",
+    "save": "Guardar"
+  },
+  "create": {
+    "title": "Nuevo método de pago"
+  },
+  "edit": {
+    "title": "Editar método de pago"
+  },
+  "empty": "Todavía no hay métodos de pago",
+  "emptySearch": "Ningún método coincide con la búsqueda",
+  "validation": {
+    "nameRequired": "Nombre requerido",
+    "fieldRequired": "Campo requerido"
+  }
+}

@@ -1,12 +1,4 @@
-import {
-  ArrowLeftRight,
-  Banknote,
-  CreditCard,
-  ScrollText,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
-import { normalizeEventTime, type PaymentMethod } from '@repo/schemas';
+import { normalizeEventTime } from '@repo/schemas';
 import { isPastDate } from '@/lib/date';
 import type { Event, EventDetail } from './types';
 
@@ -43,15 +35,6 @@ export const PAYMENT_STATUS_BAR_CLASSES: Record<
   pending: 'bg-red-500',
   partial: 'bg-yellow-400',
   paid: 'bg-green-600',
-};
-
-// Generic fallback (Wallet) covers any method without a distinct icon.
-export const PAYMENT_METHOD_ICONS: Record<PaymentMethod, LucideIcon> = {
-  cash: Banknote,
-  card: CreditCard,
-  transfer: ArrowLeftRight,
-  check: ScrollText,
-  zelle: Wallet,
 };
 
 type Schedule = { eventDate: string | null; eventTime: string | null };

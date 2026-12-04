@@ -38,6 +38,7 @@ const GRANTED_BY_LATER_MIGRATIONS = [
   'product_category',
   'product_cost',
   'charge_type',
+  'payment_method',
   'location_settings',
 ];
 

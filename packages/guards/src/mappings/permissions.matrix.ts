@@ -62,6 +62,8 @@ export const permissionsMatrix = [
   { resource: RESOURCES.PRODUCT_COST, actions: [READ, UPDATE] },
   // No delete: a quote keeps a copy of each charge, and a type no longer offered is deactivated.
   { resource: RESOURCES.CHARGE_TYPE, actions: [CREATE, READ, UPDATE, DISABLE, ENABLE] },
+  // No delete: payments keep pointing at a method that is no longer offered.
+  { resource: RESOURCES.PAYMENT_METHOD, actions: [CREATE, READ, UPDATE, DISABLE, ENABLE] },
   { resource: RESOURCES.EVENT_TYPE, actions: CRUD },
   { resource: RESOURCES.RESCHEDULE_REASON, actions: [VIEW, ...CRUD] },
   { resource: RESOURCES.TAX_RATES, actions: VIEW_UPDATE },

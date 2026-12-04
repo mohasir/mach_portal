@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Each organization manages its payment methods; quotes print the chosen ones and event payments are registered against them.
+**Goal:** Each organization manages its payment methods and event payments are registered against them.
 
-**Architecture:** A tenant catalog (`payment_methods`, typed details in JSON validated by Zod) replaces the fixed `payment_method` enum. Quotes keep a selection table; payments keep a reference plus a copy of name and type. The portal sends docgen ready-made text lines.
+**Architecture:** A tenant catalog (`payment_methods`, typed details in JSON validated by Zod) replaces the fixed `payment_method` enum. Payments keep a reference plus a copy of name and type. Quotes and their PDF carry no payment information.
 
 **Tech Stack:** Express 5, tRPC v11, Drizzle, Zod, Vitest; Next 15, AntD v6, Tailwind v4, i18next.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Read `docs/backend/architecture.md` and `docs/frontend/architecture.md` before the first task of each side. Mirror `modules/chargeTypes` (API) and `features/charge-types` (web).
-- Types: `bank`, `wallet`, `cash`, `card`, `check`. Name ≤ 60, detail fields ≤ 120, notes ≤ 300, ≤ 6 methods per quote.
+- Types: `bank`, `wallet`, `cash`, `card`, `check`. Name ≤ 60, detail fields ≤ 120, notes ≤ 300.
 - Core feature for every organization: no `requireFeature`, no `RESOURCE_MODULE` entry.
 - Every query carries `tenantEq`; every id from `input` is resolved inside the tenant. New tables get `tenantIsolationPolicy` and `FORCE ROW LEVEL SECURITY`.
 - Schema changes: edit TS → `db:generate` → hand-edit and review the SQL → never `db:push`. Do not run migrations against the developer database.
@@ -25,11 +25,8 @@
 
 ## Review Focus
 
-1. More than 6 methods marked "default": a new quote preselects the first 6 in configured order instead of failing on save (test in Task 4).
-2. A method deactivated while the quote form is open: saving answers `PAYMENT_METHOD_INACTIVE` and nothing is written (Task 4).
-3. Editing a quote that holds an inactive method, without touching the selection, still saves (Task 4).
-4. Renaming a method leaves earlier payments showing the old name (Task 6).
-5. A method with no filled fields and no notes (cash) reaches the PDF with its name only (Task 5).
+1. Renaming a method leaves earlier payments showing the old name (Task 6).
+2. A method deactivated while the register dialog is open: saving answers `PAYMENT_METHOD_INACTIVE` and nothing is written (Task 6).
 
 ---
 
@@ -43,10 +40,10 @@
 
 **Interfaces — Produces:**
 - `PAYMENT_METHOD_TYPES`, `paymentMethodTypeSchema`, `type PaymentMethodType`
-- `PAYMENT_METHOD_NAME_MAX = 60`, `PAYMENT_METHOD_FIELD_MAX = 120`, `PAYMENT_METHOD_NOTES_MAX = 300`, `QUOTE_PAYMENT_METHODS_MAX = 6`
+- `PAYMENT_METHOD_NAME_MAX = 60`, `PAYMENT_METHOD_FIELD_MAX = 120`, `PAYMENT_METHOD_NOTES_MAX = 300`
 - `PAYMENT_METHOD_FIELDS: Record<PaymentMethodType, readonly { key: PaymentMethodFieldKey; required: boolean }[]>` — bank: `bankName*`, `holder*`, `accountNumber*`, `accountType`, `currency`, `interbankCode`; wallet: `service*`, `holder*`, `contact*`; cash: none; card: `paymentLink`; check: `payableTo*`
 - `type PaymentMethodDetails = Partial<Record<PaymentMethodFieldKey, string>>`
-- `createPaymentMethodSchema`, `updatePaymentMethodSchema`: discriminated union on `type` of `{ type, name, details, notes?: optionalText(300), showByDefault: boolean (default false) }`; unknown detail keys are stripped; types `CreatePaymentMethodInput`, `UpdatePaymentMethodInput`
+- `createPaymentMethodSchema`, `updatePaymentMethodSchema`: discriminated union on `type` of `{ type, name, details, notes?: optionalText(300) }`; unknown detail keys are stripped; types `CreatePaymentMethodInput`, `UpdatePaymentMethodInput`
 - `reorderPaymentMethodsSchema = { ids: uuid[] (1..100) }`
 - Validation keys: `paymentMethods.validation.nameRequired`, `paymentMethods.validation.fieldRequired`
 - `RESOURCES.PAYMENT_METHOD = 'payment_method'`
@@ -69,10 +66,10 @@
 
 **Interfaces — Consumes:** Task 1.
 **Produces:**
-- Table `payment_methods` (`type` pg enum `payment_method_type`, `details jsonb`, unique index `payment_methods_tenant_name_uidx` on `(tenant_id, lower(name))`) and `quote_payment_methods` (`tenant_id`, `quote_id` FK cascade, `payment_method_id` FK restrict, PK `(quote_id, payment_method_id)`)
-- `PaymentMethodResource = { id, type, name, details, notes: string | null, showByDefault, isActive, sortOrder }`
+- Table `payment_methods` (`type` pg enum `payment_method_type`, `details jsonb`, unique index `payment_methods_tenant_name_uidx` on `(tenant_id, lower(name))`)
+- `PaymentMethodResource = { id, type, name, details, notes: string | null, isActive, sortOrder }`
 - `PaymentMethodsRepository(db, tenantId)`: `findAll()`, `findActive()`, `findById(id)`, `findByIds(ids)`, `findByName(name, excludeId?)`, `create(input)`, `updateById(id, input)`, `setActive(id, isActive)`, `setOrder(ids)`
-- Router `paymentMethods`: `list` (read; all, by `sortOrder, name`), `options({ includeInactive? })` (any of `payment_method.read`, `quote.create`, `quote.update`, `payment.create`, `payment.read`), `create`, `update({ id, data })`, `disable`, `enable`, `reorder` (update)
+- Router `paymentMethods`: `list` (read; all, by `sortOrder, name`), `options({ includeInactive? })` (any of `payment_method.read`, `payment.create`, `payment.read`), `create`, `update({ id, data })`, `disable`, `enable`, `reorder` (update)
 - `ErrorCodes.paymentMethod`: `PAYMENT_METHOD_NOT_FOUND`, `_NAME_TAKEN`, `_TYPE_IMMUTABLE`, `_INACTIVE`, `_INVALID_ORDER`
 
 - [ ] **Step 1: Failing tests**
@@ -104,48 +101,9 @@
 - [ ] **Step 4:** `pnpm --filter web test && pnpm check-types` → PASS (the locale parity tests included).
 - [ ] **Step 5:** Commit (`feat(web): payment methods screen`).
 
-### Task 4: Selection on quotes
+### Tasks 4 and 5: removed
 
-**Files:**
-- Modify: `packages/schemas/src/quotes.ts`; `apps/api/src/modules/quotes/quotes.{repository,service,resource,module}.ts`
-- Create: `apps/web/src/features/quotes/paymentMethodHelpers.ts`, `components/builder/PaymentMethodsSection.tsx`, `components/detail/QuotePaymentMethodsCard.tsx`
-- Modify: `features/quotes/quotes.store.ts`, `hooks/useQuoteBuilder.tsx`, `components/builder/QuoteBuilderContent.tsx`, `components/detail/QuoteDetailPage.tsx`, `locales/{es,en}/quotes.json`
-- Test: `modules/quotes/test/quotes.paymentMethods.int.test.ts`, `features/quotes/test/paymentMethodHelpers.test.ts`
-
-**Interfaces — Consumes:** Tasks 2, 3.
-**Produces:**
-- Quote input `paymentMethodIds?: uuid[]` (distinct, max 6, key `quotes.validation.paymentMethodsMax`). Omitted: create stores none, update keeps the stored ones.
-- Quote detail `paymentMethods: { id, name, type, isActive }[]` in configured order
-- `initialPaymentMethodIds(options): string[]`, `offerablePaymentMethods(options, quoteMethods): { id, name, type, inactive: boolean }[]`
-- Store field `paymentMethodIds: string[] | null` (`null` = untouched, resolves to the defaults for a new quote)
-
-- [ ] **Step 1: Failing tests**
-  - API: create and update store the selection; update without the field keeps it; 7 ids rejected; unknown or other-tenant id → `PAYMENT_METHOD_NOT_FOUND`; newly added inactive → `PAYMENT_METHOD_INACTIVE` with nothing written; saving with an already-held inactive id succeeds; it can be removed.
-  - Web: 8 defaults → first 6; inactive methods are never preselected; a held inactive one is offered flagged `inactive`; an unheld inactive one is not offered.
-- [ ] **Step 2:** Run both → FAIL.
-- [ ] **Step 3:** Implement. Ids are resolved with `PaymentMethodsRepository.findByIds` inside the quote write transaction, following how charge types are resolved. The section disables unchecked boxes once 6 are selected, and unchecking an inactive method removes it.
-- [ ] **Step 4:** Run both, `pnpm test`, `pnpm check-types` → PASS.
-- [ ] **Step 5:** Commit (`feat: choose payment methods on a quote`).
-
-### Task 5: Payment methods in the PDF
-
-**Files:**
-- Create: `apps/api/src/modules/quotes/quotes.pdfPaymentMethods.ts`
-- Modify: `lib/pdfService/types.ts`, `modules/quotes/{quotes.pdf,quotes.pdfContext,quotes.pdfLabels,quotes.service}.ts`
-- Test: `modules/quotes/test/quotes.pdf.test.ts`, `quotes.pdfDelivery.int.test.ts` (or the existing PDF context int test)
-
-**Interfaces — Consumes:** Task 4 table rows.
-**Produces:**
-- `QuotePdfRequest.payment_methods?: { name: string; details?: string[] }[]`
-- `QuotePdfContextRepository.load(clientId, quoteId)`; context gains `paymentMethods` (active, selected, ordered)
-- `buildPaymentMethods(context): QuotePdfRequest['payment_methods']`
-- `QUOTE_PDF_LABELS[locale].paymentFields: Record<PaymentMethodFieldKey, string>` — es: Banco, Titular, Cuenta, Tipo de cuenta, Moneda, Código interbancario, Servicio, Contacto, Enlace de pago, A nombre de; en: Bank, Account holder, Account number, Account type, Currency, Routing / interbank code, Service, Contact, Payment link, Payable to
-
-- [ ] **Step 1: Failing tests:** lines are `Label: value` in `PAYMENT_METHOD_FIELDS` order, empty fields omitted, notes last and unlabeled; `es` and `en`; cash without notes → `{ name }` with no `details`; no methods → no `payment_methods` key; integration: an inactive or unselected method is absent and a renamed account number shows on the next generation.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run, `pnpm check-types` → PASS.
-- [ ] **Step 5:** Commit (`feat(api): print payment methods on the quote PDF`).
+The payment method is not chosen on a quote and the quote PDF does not print it.
 
 ### Task 6: Event payments over the catalog
 
@@ -179,7 +137,7 @@
 
 ### Task 7: Documentation and final verification
 
-**Files:** Modify `docs/backend/architecture.md` (new module section: tables, rules, permissions, PDF field).
+**Files:** Modify `docs/backend/architecture.md` (new module section: tables, rules, permissions).
 
 - [ ] **Step 1:** Write the section.
 - [ ] **Step 2:** `pnpm test`, `pnpm --filter api test:int`, `pnpm check-types`, `pnpm --filter web build` with `NEXT_DIST_DIR=.next-prepush` (only with no dev server running; it runs the ESLint pass the pre-push hook needs) → PASS.

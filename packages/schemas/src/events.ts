@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { listQuerySchema } from './pagination';
-import { paymentMethodSchema } from './enums';
 import { optionalText } from './fields';
 
 // "upcoming"/"past" bucket by eventDate vs. today — a separate axis from the derived
@@ -28,7 +27,7 @@ const latestTodayIso = () =>
   new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 export const registerEventPaymentSchema = z.object({
-  method: paymentMethodSchema,
+  paymentMethodId: z.uuid(),
   amount: z.number().int().positive('events.validation.amountRequired'),
   // A payment records money already received, so it can't be dated in the future.
   paidAt: z.iso.date().refine((date) => date <= latestTodayIso(), 'events.validation.paidAtFuture'),

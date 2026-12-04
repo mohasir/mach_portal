@@ -20,6 +20,7 @@ import { seedTenantDefaults } from './defaults';
 import { seedEventPayments } from './eventPayments';
 import { seedEvents } from './events';
 import { seedLocationSettings } from './location';
+import { SEED_PAYMENT_METHODS, seedPaymentMethods, type SeedPaymentMethod } from './paymentMethods';
 import { seedQuoteStages } from './quoteStages';
 import { SEED_QUOTES, seedQuotes, type SeedQuote } from './quotes';
 import { SEED_STAFF, seedStaff, type SeedStaff } from './staff';
@@ -38,6 +39,7 @@ export interface DemoProfile {
   catalogKind: CatalogKind;
   catalog: SeedProduct[];
   quotes: SeedQuote[];
+  paymentMethods: SeedPaymentMethod[];
   appSettings: SeedAppSettings;
   stageOverrides: SeedStageOverride[];
   preferences: Partial<UserPreferences>;
@@ -218,6 +220,7 @@ export const DEMO_TENANTS: DemoProfile[] = [
     catalogKind: 'products',
     catalog: SEED_CATALOG,
     quotes: SEED_QUOTES,
+    paymentMethods: SEED_PAYMENT_METHODS,
     appSettings: { defaultTaxRate: 0.08875 },
     stageOverrides: [{ stageId: QUOTE_STAGE.QUOTED, label: 'Enviada al cliente' }],
     preferences: { timeFormat: '12h' },
@@ -232,6 +235,7 @@ export const DEMO_TENANTS: DemoProfile[] = [
     catalogKind: 'services',
     catalog: SUR_CATALOG,
     quotes: SUR_QUOTES,
+    paymentMethods: SEED_PAYMENT_METHODS,
     appSettings: { depositRate: 0.4, quoteSeqStart: 1001, defaultTaxRate: 0.16 },
     stageOverrides: [
       { stageId: QUOTE_STAGE.PENDING, label: 'Borrador', color: '#13c2c2' },
@@ -270,6 +274,7 @@ export async function seedDemoTenant(
   await seedClients(tenantId, profile.clients, db);
   await seedStaff(tenantId, profile.staff, db);
   await seedChargeTypes(tenantId, db);
+  await seedPaymentMethods(tenantId, profile.paymentMethods, db);
   await seedLocationSettings(tenantId, DEMO_LOCATION, db);
   await seedQuotes(
     tenantId,

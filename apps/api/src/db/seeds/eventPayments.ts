@@ -1,9 +1,13 @@
-import { and, eq } from 'drizzle-orm';
-import { paymentMethodSchema } from '@repo/schemas';
+import { and, asc, eq } from 'drizzle-orm';
 import { db as defaultDb, type Executor } from '../index';
-import { events, eventPaymentAttachments, eventPayments, quotes, user } from '../schema';
-
-const METHODS = paymentMethodSchema.options;
+import {
+  events,
+  eventPaymentAttachments,
+  eventPayments,
+  paymentMethods,
+  quotes,
+  user,
+} from '../schema';
 
 function addDays(isoDate: string, days: number) {
   const d = new Date(`${isoDate}T00:00:00Z`);
@@ -32,6 +36,16 @@ export async function seedEventPayments(
     return;
   }
 
+  const methods = await db
+    .select({ id: paymentMethods.id, name: paymentMethods.name, type: paymentMethods.type })
+    .from(paymentMethods)
+    .where(and(eq(paymentMethods.tenantId, tenantId), eq(paymentMethods.isActive, true)))
+    .orderBy(asc(paymentMethods.sortOrder));
+  if (methods.length === 0) {
+    console.log('  ⏭️  sin métodos de pago, salteando pagos');
+    return;
+  }
+
   const rows = await db
     .select({
       eventId: events.id,
@@ -47,7 +61,10 @@ export async function seedEventPayments(
 
   const today = new Date().toISOString().slice(0, 10);
   let methodIndex = 0;
-  const nextMethod = () => METHODS[methodIndex++ % METHODS.length]!;
+  const nextMethod = () => {
+    const method = methods[methodIndex++ % methods.length]!;
+    return { paymentMethodId: method.id, methodName: method.name, methodType: method.type };
+  };
 
   for (const row of rows) {
     if (!row.eventDate) continue;
@@ -68,7 +85,7 @@ export async function seedEventPayments(
     const paymentRows: (typeof eventPayments.$inferInsert)[] = [
       {
         eventId: row.eventId,
-        method: nextMethod(),
+        ...nextMethod(),
         amount: row.depositAmount,
         paidAt: addDays(row.eventDate, -45),
         createdById: creator.id,
@@ -78,7 +95,7 @@ export async function seedEventPayments(
     if (isPast && balance > 0) {
       paymentRows.push({
         eventId: row.eventId,
-        method: nextMethod(),
+        ...nextMethod(),
         amount: balance,
         paidAt: addDays(row.eventDate, -1),
         createdById: creator.id,

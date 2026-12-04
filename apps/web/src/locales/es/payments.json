@@ -8,7 +8,15 @@
     "date": "Fecha de pago",
     "client": "Cliente",
     "eventType": "Tipo de evento",
-    "method": "Método de pago"
+    "method": "Método de pago",
+    "inactiveMethod": "{{name}} (inactivo)",
+    "methodType": {
+      "bank": "Anteriores: transferencia",
+      "wallet": "Anteriores: billetera o app",
+      "cash": "Anteriores: efectivo",
+      "card": "Anteriores: tarjeta",
+      "check": "Anteriores: cheque"
+    }
   },
   "columns": {
     "paidAt": "Fecha",
@@ -37,12 +45,5 @@
       "count": "Pagos"
     },
     "empty": "No hay ingresos para este rango"
-  },
-  "paymentMethods": {
-    "zelle": "Zelle",
-    "cash": "Efectivo",
-    "card": "Tarjeta",
-    "check": "Cheque",
-    "transfer": "Transferencia"
   }
 }

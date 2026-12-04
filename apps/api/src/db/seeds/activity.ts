@@ -99,7 +99,12 @@ export async function seedEventActivity(
     if (existing) continue;
 
     const payments = await db
-      .select({ id: eventPayments.id, amount: eventPayments.amount, method: eventPayments.method })
+      .select({
+        id: eventPayments.id,
+        amount: eventPayments.amount,
+        methodId: eventPayments.paymentMethodId,
+        methodName: eventPayments.methodName,
+      })
       .from(eventPayments)
       .where(and(eq(eventPayments.tenantId, tenantId), eq(eventPayments.eventId, event.id)));
     if (payments.length > 0) {
@@ -107,7 +112,12 @@ export async function seedEventActivity(
         payments.map((p) => ({
           eventId: event.id,
           type: 'payment_registered',
-          data: { paymentId: p.id, amount: p.amount, method: p.method },
+          data: {
+            paymentId: p.id,
+            amount: p.amount,
+            methodId: p.methodId,
+            methodName: p.methodName,
+          },
           changedById: actor.id,
           tenantId,
         })),

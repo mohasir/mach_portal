@@ -883,6 +883,15 @@ Spec: `docs/superpowers/specs/2026-11-16-ubicacion-operacion-design.md`. Migraci
 - **Zonas y país:** `tenant_location_areas` siempre pertenece al país configurado (`update` reemplaza fila y zonas en una transacción y valida cada zona contra el país nuevo), por eso no guarda país. El filtro `regions` se combina con `quotes.country = país configurado`, porque los códigos de región se repiten entre países.
 - **Precisión:** bajarla descarta los niveles más profundos en el siguiente guardado de cada cotización (`resolveQuotePlace`). Una cotización sin país (creada con la función apagada) cuenta como completa en el país configurado y el primer guardado lo fija.
 
+### 14.9 Métodos de pago (`modules/paymentMethods`)
+
+Spec: `docs/superpowers/specs/2026-12-04-metodos-de-pago-design.md`. Disponible para toda organización (no es add-on). Las cotizaciones y su PDF no llevan información de pago.
+
+- **Tabla `payment_methods`** (RLS de aislamiento, migración `0019_payment_methods.sql`): `type` (`bank`, `wallet`, `cash`, `card`, `check`; no cambia después de crear), `name` único por organización sin distinguir mayúsculas, `details` (JSON), `notes`, `is_active`, `sort_order`. Se desactiva, no se elimina. Una organización nueva nace sin métodos.
+- **Campos por tipo:** `PAYMENT_METHOD_FIELDS` y la unión discriminada de `@repo/schemas` (`paymentMethods.ts`) validan `details` y descartan claves ajenas al tipo; la base no valida su contenido.
+- **Permisos:** recurso `payment_method` (`create`, `read`, `update`, `disable`, `enable`). `options` también lo puede llamar quien tiene `payment.create` o `payment.read`.
+- **Pagos de eventos** (migración `0020_event_payment_methods.sql`): registrar recibe `paymentMethodId`, resuelto dentro de la transacción (`PAYMENT_METHOD_NOT_FOUND`, `PAYMENT_METHOD_INACTIVE`). `event_payments` copia `method_name` y `method_type`, así el historial no cambia al renombrar. `payment_method_id` es nulo en los pagos anteriores al catálogo; el listado los filtra por `methodTypes`, y combinado con `methodIds` basta con que coincida uno.
+
 ---
 
 ## 15. Consola de plataforma

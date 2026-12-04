@@ -98,6 +98,13 @@ export const CHARGE_TYPES_ITEM: NavItem = {
   guard: { [RESOURCES.CHARGE_TYPE]: [READ] },
 };
 
+export const PAYMENT_METHODS_ITEM: NavItem = {
+  label: 'nav.paymentMethods',
+  href: '/admin/payment-methods',
+  icon: 'paymentMethods',
+  guard: { [RESOURCES.PAYMENT_METHOD]: [READ] },
+};
+
 export const PRODUCT_CATEGORIES_ITEM: NavItem = {
   label: 'nav.productCategories',
   href: '/admin/product-categories',
@@ -174,6 +181,7 @@ export const NAV_ITEMS = {
   CATALOG_PRODUCTS: CATALOG_PRODUCTS_ITEM,
   UNITS_OF_MEASURE: UNITS_OF_MEASURE_ITEM,
   CHARGE_TYPES: CHARGE_TYPES_ITEM,
+  PAYMENT_METHODS: PAYMENT_METHODS_ITEM,
   PRODUCT_CATEGORIES: PRODUCT_CATEGORIES_ITEM,
   EVENT_TYPES: EVENT_TYPES_ITEM,
   RESCHEDULE_REASONS: RESCHEDULE_REASONS_ITEM,

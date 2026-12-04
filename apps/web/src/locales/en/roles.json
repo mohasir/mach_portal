@@ -159,6 +159,10 @@
         "label": "Extra charges",
         "caption": "Fixed or percentage charges that can be added to a quote."
       },
+      "payment_method": {
+        "label": "Payment methods",
+        "caption": "Ways to pay and their collection details, used when registering payments."
+      },
       "product_category": {
         "label": "Categories",
         "caption": "Categories to group and filter the catalog {{items}}."

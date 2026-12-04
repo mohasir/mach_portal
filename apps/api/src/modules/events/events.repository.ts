@@ -55,6 +55,7 @@ import {
   type RescheduleWrite,
   type StaffConflictRow,
 } from './events.resource';
+import { PaymentMethodsRepository } from '../paymentMethods/paymentMethods.repository';
 import { containsPattern } from '../../lib/utils/search';
 
 const sortColumns = {
@@ -323,7 +324,9 @@ export class EventsRepository {
     return this.db
       .select({
         id: eventPayments.id,
-        method: eventPayments.method,
+        methodId: eventPayments.paymentMethodId,
+        methodName: eventPayments.methodName,
+        methodType: eventPayments.methodType,
         amount: eventPayments.amount,
         paidAt: eventPayments.paidAt,
         reference: eventPayments.reference,
@@ -351,6 +354,12 @@ export class EventsRepository {
         .limit(1);
       if (!event) return undefined;
 
+      const method = await new PaymentMethodsRepository(tx, this.tenantId).findById(
+        data.paymentMethodId,
+      );
+      if (!method) return 'method-not-found' as const;
+      if (!method.isActive) return 'method-inactive' as const;
+
       const [sumRow] = await tx
         .select({ paidSoFar: sql<number>`coalesce(sum(${eventPayments.amount}), 0)::int` })
         .from(eventPayments)
@@ -361,7 +370,14 @@ export class EventsRepository {
 
       const [inserted] = await tx
         .insert(eventPayments)
-        .values({ eventId, ...data, createdById, tenantId: this.tenantId })
+        .values({
+          eventId,
+          ...data,
+          methodName: method.name,
+          methodType: method.type,
+          createdById,
+          tenantId: this.tenantId,
+        })
         .returning({ id: eventPayments.id });
       await tx
         .update(events)
@@ -374,7 +390,12 @@ export class EventsRepository {
       await tx.insert(eventHistory).values({
         eventId,
         type: 'payment_registered',
-        data: { paymentId: inserted!.id, amount: data.amount, method: data.method },
+        data: {
+          paymentId: inserted!.id,
+          amount: data.amount,
+          methodId: method.id,
+          methodName: method.name,
+        },
         changedById: createdById,
         tenantId: this.tenantId,
       });
@@ -392,7 +413,8 @@ export class EventsRepository {
         .select({
           id: eventPayments.id,
           amount: eventPayments.amount,
-          method: eventPayments.method,
+          methodId: eventPayments.paymentMethodId,
+          methodName: eventPayments.methodName,
         })
         .from(eventPayments)
         .where(
@@ -444,7 +466,8 @@ export class EventsRepository {
       await tx.insert(eventHistory).values({
         eventId,
         type: 'payment_removed',
-        data: { paymentId: payment.id, amount: payment.amount, method: payment.method },
+        data: { paymentId: payment.id, amount: payment.amount, methodId: payment.methodId,
+          methodName: payment.methodName },
         changedById,
         tenantId: this.tenantId,
       });

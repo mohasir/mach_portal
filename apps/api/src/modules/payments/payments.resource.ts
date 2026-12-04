@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@repo/schemas';
+import type { PaymentMethodType } from '@repo/schemas';
 
 export type PaymentListRow = {
   id: string;
@@ -6,7 +6,9 @@ export type PaymentListRow = {
   eventDate: string | null;
   clientName: string;
   eventTypeName: string | null;
-  method: PaymentMethod;
+  methodId: string | null;
+  methodName: string;
+  methodType: PaymentMethodType;
   amount: number;
   paidAt: string;
   reference: string | null;

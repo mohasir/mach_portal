@@ -60,7 +60,9 @@ export class PaymentsRepository {
         eventDate: events.eventDate,
         clientName: clients.name,
         eventTypeName: eventTypes.name,
-        method: eventPayments.method,
+        methodId: eventPayments.paymentMethodId,
+        methodName: eventPayments.methodName,
+        methodType: eventPayments.methodType,
         amount: eventPayments.amount,
         paidAt: eventPayments.paidAt,
         reference: eventPayments.reference,
@@ -78,7 +80,8 @@ export class PaymentsRepository {
   }
 
   async findPaginated(query: PaymentsListQuery, ownerId?: string) {
-    const { search, sortBy, sortDir, dateFrom, dateTo, clientIds, eventTypeIds, methods } = query;
+    const { search, sortBy, sortDir, dateFrom, dateTo, clientIds, eventTypeIds, methodIds, methodTypes } =
+      query;
 
     const where = and(
       tenantEq(eventPayments, this.tenantId),
@@ -89,7 +92,12 @@ export class PaymentsRepository {
       dateTo ? lte(eventPayments.paidAt, dateTo) : undefined,
       clientIds?.length ? inArray(events.clientId, clientIds) : undefined,
       eventTypeIds?.length ? inArray(events.eventTypeId, eventTypeIds) : undefined,
-      methods?.length ? inArray(eventPayments.method, methods) : undefined,
+      or(
+        methodIds?.length ? inArray(eventPayments.paymentMethodId, methodIds) : undefined,
+        methodTypes?.length
+          ? and(isNull(eventPayments.paymentMethodId), inArray(eventPayments.methodType, methodTypes))
+          : undefined,
+      ),
     );
     const orderBy = (sortDir === 'asc' ? asc : desc)(sortColumns[sortBy]);
     const { limit, offset, paginate, page, pageSize } = resolvePagination(query);
