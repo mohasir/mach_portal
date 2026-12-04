@@ -41,7 +41,7 @@ export function CreateOrganizationModal({ open, onClose }: { open: boolean; onCl
         reset();
       }}
       title={created ? t('setup.title') : t('create.title')}
-      maskClosable={!created}
+      mask={{ closable: !created }}
     >
       {open &&
         (created ? (
