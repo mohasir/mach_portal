@@ -1,18 +1,8 @@
-import { eq } from 'drizzle-orm';
 import { db } from '../index';
-import { appSettings } from '../schema';
+import { insertAppSettings, type AppSettingsValues } from '../../lib/tenancy/baseData';
 import type { Executor } from '../index';
 
-export type SeedAppSettings = Partial<Omit<typeof appSettings.$inferInsert, 'tenantId'>>;
-
-const DEFAULT_APP_SETTINGS: SeedAppSettings = {
-  depositRate: 0.5,
-  quoteValidityMonths: 3,
-  quoteSeqStart: 1,
-  currency: 'USD',
-  catalogSortable: false,
-  defaultTaxRate: 0,
-};
+export type SeedAppSettings = AppSettingsValues;
 
 export async function seedConfig(
   tenantId: string,
@@ -21,17 +11,10 @@ export async function seedConfig(
 ) {
   console.log('⚙️  Seeding configuración...');
 
-  const [existingApp] = await x
-    .select({ tenantId: appSettings.tenantId })
-    .from(appSettings)
-    .where(eq(appSettings.tenantId, tenantId))
-    .limit(1);
-  if (existingApp) {
-    console.log('  ⏭️  app_settings ya existe, salteando');
-    return;
-  }
-
-  const values = { ...DEFAULT_APP_SETTINGS, ...overrides };
-  await x.insert(appSettings).values({ ...values, tenantId });
-  console.log(`  ✅ app_settings ${JSON.stringify(values)}`);
+  const values = await insertAppSettings(tenantId, x, overrides);
+  console.log(
+    values
+      ? `  ✅ app_settings ${JSON.stringify(values)}`
+      : '  ⏭️  app_settings ya existe, salteando',
+  );
 }

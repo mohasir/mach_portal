@@ -7,18 +7,21 @@ export type RoleTemplatePermission = {
   scope: ResourceScope;
 };
 
+// `member` is not a base role: it only survives as the legacy `member.role` text of a membership
+// whose role has no base key.
+export type BaseRoleKey = Exclude<RoleType, typeof ROLES.MEMBER>;
+
 export type RoleTemplate = {
-  key: RoleType;
+  key: BaseRoleKey;
   name: string;
   isOwner: boolean;
   permissions: RoleTemplatePermission[];
 };
 
-const NAMES: Record<RoleType, string> = {
+const NAMES: Record<BaseRoleKey, string> = {
   [ROLES.SUPERADMIN]: 'Superadmin',
   [ROLES.ADMIN]: 'Admin',
   [ROLES.OPERATOR]: 'Operator',
-  [ROLES.MEMBER]: 'Member',
 };
 
 export const ROLE_TEMPLATES: readonly RoleTemplate[] = rolesPermissionsMatrix.map(

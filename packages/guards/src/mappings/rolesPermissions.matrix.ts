@@ -172,8 +172,4 @@ export const rolesPermissionsMatrix = [
       [RESOURCES.STAFF]: READ_ONLY,
     },
   },
-  {
-    role: ROLES.MEMBER,
-    permissions: {},
-  },
 ] satisfies readonly RolesPermissionsMatrixItem[];

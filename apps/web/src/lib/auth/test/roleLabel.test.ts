@@ -17,7 +17,7 @@ describe('describeRole', () => {
   it('translates the seeded system roles while they keep their seeded name', () => {
     expect(describeRole({ name: 'Admin', isOwner: false }).labelKey).toBe('roles.admin');
     expect(describeRole({ name: 'Operator', isOwner: false }).labelKey).toBe('roles.operator');
-    expect(roleLabel({ name: 'Member', isOwner: false }, t)).toBe('t:roles.member');
+    expect(roleLabel({ name: 'Operator', isOwner: false }, t)).toBe('t:roles.operator');
   });
 
   it('shows a custom or renamed role by its stored name, untranslated', () => {
@@ -41,7 +41,6 @@ describe('describeRole', () => {
       { name: 'x', isOwner: true },
       { name: 'Admin', isOwner: false },
       { name: 'Operator', isOwner: false },
-      { name: 'Member', isOwner: false },
     ]) {
       const key = describeRole(role).labelKey!.replace('roles.', '');
       expect(roles[key], key).toBeTruthy();

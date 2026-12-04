@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { is } from 'drizzle-orm';
+import { createProductSchema, NEUTRAL_UNIT_CODE } from '@repo/schemas';
 import * as schema from '../../../db/schema';
 import {
   account,
@@ -17,12 +18,12 @@ import {
   productPriceTiers,
   products,
   role,
+  unitsOfMeasure,
   user,
   verification,
 } from '../../../db/schema';
 import { TENANT_EXEMPT_TABLES } from '../../../db/schema/tenantColumn';
 import { seedQuoteStages } from '../../../db/seeds/quoteStages';
-import * as defaults from '../../../db/seeds/defaults';
 import { addMember, createTestTenant, resetDb, testDb } from '../../../test/db';
 import type { TenantCtx } from '../../../core/trpc/tenantCtx';
 import type { Database } from '../../../db';
@@ -32,14 +33,16 @@ import {
   testPlatformDatabaseUrl,
 } from '../../../test/roles';
 import { configModule } from '../../../modules/config/config.module';
+import { productsModule } from '../../../modules/products/products.module';
 import { quotesModule } from '../../../modules/quotes/quotes.module';
 import { auth } from '../../auth';
+import * as baseData from '../baseData';
 import { createTenant } from '../createTenant';
 import { getCatalogKind } from '../profile';
 
-vi.mock('../../../db/seeds/defaults', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../db/seeds/defaults')>();
-  return { ...actual, seedTenantDefaults: vi.fn(actual.seedTenantDefaults) };
+vi.mock('../baseData', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../baseData')>();
+  return { ...actual, provisionTenantBaseData: vi.fn(actual.provisionTenantBaseData) };
 });
 
 const ctxFor = (tenantId: string) =>
@@ -93,7 +96,7 @@ describe('createTenant', () => {
   });
 
   afterEach(() => {
-    vi.mocked(defaults.seedTenantDefaults).mockClear();
+    vi.mocked(baseData.provisionTenantBaseData).mockClear();
     vi.restoreAllMocks();
   });
 
@@ -173,15 +176,10 @@ describe('createTenant', () => {
   });
 
   describe('a new tenant', () => {
-    it('has the 4 base roles, with exactly one owner', async () => {
+    it('has the 3 base roles, with exactly one owner', async () => {
       const { tenantId } = await createTenant(input('acme'), testDb);
       const roles = await testDb.select().from(role).where(eq(role.tenantId, tenantId));
-      expect(roles.map((r) => r.name).sort()).toEqual([
-        'Admin',
-        'Member',
-        'Operator',
-        'Superadmin',
-      ]);
+      expect(roles.map((r) => r.name).sort()).toEqual(['Admin', 'Operator', 'Superadmin']);
       expect(roles.filter((r) => r.isOwner).map((r) => r.name)).toEqual(['Superadmin']);
     });
 
@@ -194,22 +192,28 @@ describe('createTenant', () => {
       expect(config.quoteStages).toHaveLength(4);
     });
 
-    it('seeds the per-tenant defaults: event types, reschedule reasons, catalog and PDF template', async () => {
+    it('starts empty: no catalog, event types, reschedule reasons or PDF template', async () => {
       const { tenantId } = await createTenant(input('acme'), testDb);
       for (const table of [
+        'product_categories',
+        'products',
         'event_types',
         'reschedule_reasons',
-        'products',
-        'product_price_tiers',
-        'option_groups',
-        'options',
         'templates',
+        'quotes',
+        'clients',
       ]) {
-        expect(await rowsPerTenant(table, tenantId), table).toBeGreaterThan(0);
+        expect(await rowsPerTenant(table, tenantId), table).toBe(0);
       }
-      // Business data and global catalogs are not created for a new tenant.
-      expect(await rowsPerTenant('quotes', tenantId)).toBe(0);
-      expect(await rowsPerTenant('clients', tenantId)).toBe(0);
+    });
+
+    it('has only the neutral unit of measure', async () => {
+      const { tenantId } = await createTenant(input('acme'), testDb);
+      const units = await testDb
+        .select({ code: unitsOfMeasure.code, isSystem: unitsOfMeasure.isSystem })
+        .from(unitsOfMeasure)
+        .where(eq(unitsOfMeasure.tenantId, tenantId));
+      expect(units).toEqual([{ code: NEUTRAL_UNIT_CODE, isSystem: true }]);
     });
 
     it('can create a quote right away, numbered from 1', async () => {
@@ -219,16 +223,13 @@ describe('createTenant', () => {
         .insert(clients)
         .values({ name: 'First client', tenantId })
         .returning({ id: clients.id });
-      const [product] = await testDb
-        .select({ id: products.id })
-        .from(products)
-        .where(and(eq(products.tenantId, tenantId), eq(products.name, 'Paquete Esencial')));
+      const { id: productId } = await productsModule(ctxFor(tenantId)).createProduct(
+        createProductSchema.parse({ name: 'First product', isPremium: false }),
+      );
       const [tier] = await testDb
-        .select()
-        .from(productPriceTiers)
-        .where(eq(productPriceTiers.productId, product!.id))
-        .orderBy(productPriceTiers.quantity)
-        .limit(1);
+        .insert(productPriceTiers)
+        .values({ productId, quantity: 30, price: 1000, tenantId })
+        .returning();
 
       const quote = await quotesModule(ctxFor(tenantId)).create(
         {
@@ -237,7 +238,7 @@ describe('createTenant', () => {
           selectOptionsAtQuote: false,
           lines: [
             {
-              productId: product!.id,
+              productId,
               quantity: tier!.quantity,
               subtotal: tier!.price,
               selections: [],
@@ -386,7 +387,7 @@ describe('createTenant', () => {
 
   describe('failure inside the transaction', () => {
     const failDefaults = () =>
-      vi.mocked(defaults.seedTenantDefaults).mockRejectedValueOnce(new Error('boom'));
+      vi.mocked(baseData.provisionTenantBaseData).mockRejectedValueOnce(new Error('boom'));
 
     it('leaves no organization and deletes the account this call created', async () => {
       failDefaults();
@@ -484,8 +485,8 @@ describe('createTenant with the database roles', () => {
 
     expect(setupUrl).toMatch(/reason=create$/);
     expect(await rowsPerTenant('app_settings', tenantId)).toBe(1);
-    expect(await rowsPerTenant('role', tenantId)).toBe(4);
-    expect(await rowsPerTenant('products', tenantId)).toBeGreaterThan(0);
+    expect(await rowsPerTenant('role', tenantId)).toBe(3);
+    expect(await rowsPerTenant('units_of_measure', tenantId)).toBe(1);
     const admin = await accountByEmail('admin@acme.test');
     const memberships = await testDb.select().from(member).where(eq(member.userId, admin!.id));
     expect(memberships).toEqual([expect.objectContaining({ organizationId: tenantId })]);

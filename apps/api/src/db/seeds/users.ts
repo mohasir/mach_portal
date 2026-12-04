@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import type { Role } from '@repo/guards';
+import type { BaseRoleKey } from '@repo/guards';
 import { db as defaultDb, type Executor } from '../index';
 import { member, user } from '../schema';
 import { auth } from '../../lib/auth';
@@ -11,7 +11,7 @@ const SEED_PASSWORD = process.env['SEED_PASSWORD'] ?? 'admin123*';
 export interface SeedUser {
   name: string;
   email: string;
-  role: Role;
+  role: BaseRoleKey;
 }
 
 // Creates the global account when it does not exist yet. Accounts go through Better Auth so the
@@ -48,8 +48,8 @@ export async function ensureAccount(
 export async function ensureMembership(
   userId: string,
   tenantId: string,
-  roleKey: Role,
-  roleIds?: Record<Role, string>,
+  roleKey: BaseRoleKey,
+  roleIds?: Record<BaseRoleKey, string>,
   db: Executor = defaultDb,
 ) {
   const [existing] = await db

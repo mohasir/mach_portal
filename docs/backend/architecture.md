@@ -426,8 +426,9 @@ La autorización es **por membresía**: cada miembro tiene un rol de su organiza
 
 - **Alta de un tenant:** `pnpm --filter api tenant:create --slug=<slug> --name=<nombre> --admin-email=<email> --admin-name=<nombre>`
   (llama a `createTenant` de `lib/tenancy/createTenant.ts`). Valida el slug (se pasa a minúsculas),
-  crea la organización, siembra los defaults del tenant (`seedTenantDefaults`: config, tipos de
-  evento, motivos de reprogramación, catálogo base, plantilla de PDF), siembra los roles base
+  crea la organización con sus datos mínimos (`provisionTenantBaseData`, en
+  `lib/tenancy/baseData.ts`: `app_settings` y la unidad neutra `und`; catálogo, tipos de evento,
+  motivos de reprogramación y plantilla de PDF nacen vacíos), crea los roles base
   (`seedTenantRoles`, desde `ROLE_TEMPLATES`) y agrega al primer admin con el rol dueño. Si el email es nuevo imprime un enlace de contraseña (24 h); si la cuenta ya
   existe la adjunta sin tocar su contraseña. `quote_stages` es global y lo siembra `db:seed`.
 - Toda función `seedX` recibe el `tenantId` y lo estampa en cada fila (hijas incluidas). Son idempotentes.
@@ -453,8 +454,8 @@ La autorización es **por membresía**: cada miembro tiene un rol de su organiza
   | `superadmin@norte.demo` / `superadmin@sur.demo` | `superadmin` (rol dueño) |
   | `admin@norte.demo` / `admin@sur.demo` | `admin` |
   | `operator@norte.demo` / `operator@sur.demo` | `operator` |
-  | `member1@…`, `member2@…` (`norte.demo` / `sur.demo`) | `member` |
-  | `shared@demo.test` | miembro de ambos: `operator` en Norte, `member` en Sur (cada membresía autoriza con su propio rol) |
+  | `operator2@…`, `operator3@…` (`norte.demo` / `sur.demo`) | `operator` |
+  | `shared@demo.test` | miembro de ambos: `operator` en ambos (cada membresía autoriza con su propio rol) |
   | `platform@demo.test` | admin de plataforma (`isPlatformAdmin`), sin membresía |
 
 ---
@@ -610,7 +611,7 @@ Las FK entre tablas de negocio **no** son compuestas con `tenant_id`, así que l
 
 - **Catálogo global `quote_stages`** (estructural, no pertenece a ningún tenant) + **overlay por tenant `quote_stage_settings`** (PK `(tenant_id, stage_id)`; `label`, `color`, `description` opcionales). Las lecturas hacen `LEFT JOIN` al overlay del tenant con `coalesce` a los valores globales; `config.updateQuoteStages` escribe **solo** el overlay. Ningún tenant puede escribir en `quote_stages`.
 - **Tablas de auth globales** (`user`, `session`, `account`, `verification`) y `organization`/`member`: sin `tenant_id`. `platform_access_log` lleva `tenant_id` pero está exenta de la guarda por ser un log de plataforma.
-- **Roles por organización** (`role`, `role_permission`, `role_audit_log`, con `tenant_id`): cada organización tiene sus roles; exactamente uno es el **dueño** (`is_owner`, índice único parcial), que no se edita, duplica ni borra y no guarda permisos (su poder es el bypass de `can`). Los roles base se siembran desde `ROLE_TEMPLATES` con el nombre de la plantilla (`Superadmin` = dueño, `Admin`, `Operator`, `Member`); después son roles comunes que la organización puede editar o renombrar. El módulo `roles` (`roles.*`, gateado por `role.read/create/update/delete`) valida contra `TENANT_PERMISSIONS`, usa `version` para la concurrencia optimista (`ROLE_VERSION_CONFLICT`), no deja borrar un rol en uso (`ROLE_IN_USE` con `memberCount`) y registra cada cambio en `role_audit_log`. **Regla de escalada:** quien no es dueño solo puede crear, editar, duplicar o borrar roles cuyos permisos tenga él mismo con alcance igual o mayor (`isWithinPower`, `ROLE_PRIVILEGE_ESCALATION`).
+- **Roles por organización** (`role`, `role_permission`, `role_audit_log`, con `tenant_id`): cada organización tiene sus roles; exactamente uno es el **dueño** (`is_owner`, índice único parcial), que no se edita, duplica ni borra y no guarda permisos (su poder es el bypass de `can`). Los roles base se siembran desde `ROLE_TEMPLATES` con el nombre de la plantilla (`Superadmin` = dueño, `Admin`, `Operator`); después son roles comunes que la organización puede editar o renombrar. El módulo `roles` (`roles.*`, gateado por `role.read/create/update/delete`) valida contra `TENANT_PERMISSIONS`, usa `version` para la concurrencia optimista (`ROLE_VERSION_CONFLICT`), no deja borrar un rol en uso (`ROLE_IN_USE` con `memberCount`) y registra cada cambio en `role_audit_log`. **Regla de escalada:** quien no es dueño solo puede crear, editar, duplicar o borrar roles cuyos permisos tenga él mismo con alcance igual o mayor (`isWithinPower`, `ROLE_PRIVILEGE_ESCALATION`).
 - **Usuarios compartidos entre organizaciones** (mismo email en varios tenants; la cuenta `user` es global, el rol es de cada membresía):
   - La visibilidad de usuarios en un tenant es por **membresía** (`member` con `organization_id = tenantId`); el rol visible es el de `member.role_id` (`{ id, name, isOwner }`). Los miembros con el rol dueño solo se listan a un dueño; para el resto responden como inexistentes (`NOT_FOUND`).
   - **Asignar rol:** `users.create`/`users.update` reciben `roleId`, que se resuelve dentro del tenant (un rol ajeno es `ROLE_NOT_FOUND`). Solo se puede asignar un rol que pase `canAssignRole` (`roles.service.ts`): el dueño cualquiera; el resto, un rol no dueño cuyos permisos estén dentro de su poder. `roles.assignable` (`guardedProcedureAnyOf({ user: [create] }, { user: [update] })`) devuelve exactamente esos roles, para que quien gestiona usuarios sin `role.read` pueda elegir uno. Nadie cambia su propio rol (`CANNOT_EDIT_OWN_ROLE`) y no se puede quitar el último dueño (`ROLE_LAST_OWNER`).
@@ -817,7 +818,7 @@ El catálogo no asume un tipo de negocio. Spec: `docs/superpowers/specs/2026-11-
 
 ### 14.2 Unidades de medida (`modules/unitsOfMeasure`)
 
-- Tabla `units_of_measure` por organización (`name`, `plural_name`, `code`, `dimension`, `factor` decimal, `is_base`, `is_system`). Las 23 unidades de sistema salen de `SYSTEM_UNITS` (`@repo/schemas`) y las siembra `seedUnitsOfMeasure` (dentro de `seedTenantDefaults`, **antes** del catálogo). `products.uom_id` es `NOT NULL` con FK `RESTRICT`; `DEFAULT_UNIT_CODE` es `pers`.
+- Tabla `units_of_measure` por organización (`name`, `plural_name`, `code`, `dimension`, `factor` decimal, `is_base`, `is_system`). Las 23 unidades de sistema salen de `SYSTEM_UNITS` (`@repo/schemas`): una organización nueva recibe solo la neutra `und` y el resto se crea al activar el add-on (`setFeature`), sin tocar las existentes. Los seeds las crean todas (`seedUnitsOfMeasure`, **antes** del catálogo). `products.uom_id` es `NOT NULL` con FK `RESTRICT`; `DEFAULT_UNIT_CODE` es `pers`.
 - Router `unitsOfMeasure`: `list`, `options` (`guardedProcedureAnyOf`: `unit_of_measure.read` o `product.create`/`product.update`), `create`, `update`, `disable`, `enable`. Sin borrado.
 - Reglas: código único por organización sin distinguir mayúsculas (`UNIT_CODE_TAKEN`); factor > 0 y la base vale 1 (`UNIT_INVALID_FACTOR`); una unidad de sistema no cambia código, dimensión ni factor (`UNIT_SYSTEM_IMMUTABLE`); una unidad en uso no cambia dimensión ni factor y no se desactiva si la usa un producto activo o cualquier línea de cotización (`UNIT_IN_USE`); id ajeno o inexistente (`UNIT_NOT_FOUND`).
 - **La unidad de la línea es una copia al cotizar:** `quote_lines.uom_id` (`NOT NULL`) guarda la unidad con la que se cotizó y las lecturas de cotización y evento devuelven `unit` desde la línea, nunca desde el producto, así que cambiar la unidad del producto no altera lo ya cotizado (no hay bloqueo de unidad en el producto). `QuoteLineInput.uomId` es opcional: omitido toma la unidad actual del producto; distinto de ella solo se acepta si la misma cotización ya tiene una línea de ese producto con esa unidad (`replaceLines` borra y reinserta, y así conserva la unidad congelada); si no, `QUOTE_INVALID_LINE_UNIT`. La resolución es con lecturas del tenant, antes de escribir nada.

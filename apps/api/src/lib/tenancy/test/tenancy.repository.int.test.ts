@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { member } from '../../../db/schema';
-import { addMember, createTestTenant, createTestUser, resetDb, testDb } from '../../../test/db';
-import { seedTenantRoles } from '../../rbac/seedTenantRoles';
+import {
+  addMember,
+  createTestTenant,
+  createTestUser,
+  resetDb,
+  testDb,
+  seedTestRoles,
+} from '../../../test/db';
 import { TenancyRepository } from '../tenancy.repository';
 
 describe('TenancyRepository', () => {
@@ -85,7 +91,7 @@ describe('TenancyRepository', () => {
   it('sees uncommitted writes only when bound to the caller transaction', async () => {
     const u = await createTestUser();
     const a = await createTestTenant('a');
-    const roles = await seedTenantRoles(a.id, testDb);
+    const roles = await seedTestRoles(a.id);
     const rollback = new Error('rollback');
     const outcome = await testDb
       .transaction(async (tx) => {

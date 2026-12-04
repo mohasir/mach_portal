@@ -23,8 +23,7 @@
   "roles": {
     "owner": "Dueño",
     "admin": "Admin",
-    "operator": "Operador",
-    "member": "Miembro"
+    "operator": "Operador"
   },
   "create": {
     "title": "Nuevo usuario"

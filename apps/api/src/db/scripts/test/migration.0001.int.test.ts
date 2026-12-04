@@ -309,7 +309,8 @@ describe('0001 on a legacy database with data', () => {
       invitation: 0,
       platform_access_log: 0,
       quote_stage_settings: legacyCounts['quote_stages'],
-      role: ROLE_TEMPLATES.length,
+      // 0003 also created the Member role, which is no longer a base role.
+      role: ROLE_TEMPLATES.length + 1,
       role_permission: ROLE_TEMPLATES.reduce((n, r) => n + r.permissions.length, 0),
       role_audit_log: 0,
       tenant_features: BACKFILLED_FEATURES.length,

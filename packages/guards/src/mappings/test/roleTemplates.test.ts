@@ -7,9 +7,9 @@ import { ROLE_TEMPLATES } from '../roleTemplates';
 const template = (key: string) => ROLE_TEMPLATES.find((t) => t.key === key)!;
 
 describe('ROLE_TEMPLATES', () => {
-  it('defines the four base roles', () => {
+  it('defines the three base roles', () => {
     expect(ROLE_TEMPLATES.map((t) => t.key).sort()).toEqual(
-      [ROLES.ADMIN, ROLES.MEMBER, ROLES.OPERATOR, ROLES.SUPERADMIN].sort(),
+      [ROLES.ADMIN, ROLES.OPERATOR, ROLES.SUPERADMIN].sort(),
     );
   });
 
@@ -18,7 +18,7 @@ describe('ROLE_TEMPLATES', () => {
     expect(template(ROLES.SUPERADMIN).permissions).toEqual([]);
   });
 
-  it.each([ROLES.ADMIN, ROLES.OPERATOR, ROLES.MEMBER])('%s permissions match the matrix', (key) => {
+  it.each([ROLES.ADMIN, ROLES.OPERATOR])('%s permissions match the matrix', (key) => {
     const expected = Object.entries(
       rolesPermissionsMatrix.find((r) => r.role === key)!.permissions,
     ).flatMap(([resource, grant]) => {
@@ -53,7 +53,6 @@ describe('ROLE_TEMPLATES', () => {
         .sort();
     expect(actionsOf(ROLES.ADMIN)).toEqual(['create', 'disable', 'read', 'update']);
     expect(actionsOf(ROLES.OPERATOR)).toEqual(['read']);
-    expect(actionsOf(ROLES.MEMBER)).toEqual([]);
     expect(isCatalogPermission('unit_of_measure', 'enable')).toBe(true);
     expect(isCatalogPermission('unit_of_measure', 'delete')).toBe(false);
   });
@@ -66,7 +65,6 @@ describe('ROLE_TEMPLATES', () => {
         .sort();
     expect(actionsOf(ROLES.ADMIN)).toEqual(['create', 'delete', 'disable', 'read', 'update']);
     expect(actionsOf(ROLES.OPERATOR)).toEqual(['read']);
-    expect(actionsOf(ROLES.MEMBER)).toEqual([]);
     expect(isCatalogPermission('product_category', 'enable')).toBe(true);
     expect(isCatalogPermission('product_category', 'delete')).toBe(true);
   });
@@ -79,7 +77,6 @@ describe('ROLE_TEMPLATES', () => {
         .sort();
     expect(actionsOf(ROLES.ADMIN)).toEqual(['create', 'disable', 'read', 'update']);
     expect(actionsOf(ROLES.OPERATOR)).toEqual(['read']);
-    expect(actionsOf(ROLES.MEMBER)).toEqual([]);
     expect(isCatalogPermission('charge_type', 'enable')).toBe(true);
     expect(isCatalogPermission('charge_type', 'delete')).toBe(false);
   });
@@ -92,7 +89,6 @@ describe('ROLE_TEMPLATES', () => {
         .sort();
     expect(actionsOf(ROLES.ADMIN)).toEqual(['update', 'view']);
     expect(actionsOf(ROLES.OPERATOR)).toEqual([]);
-    expect(actionsOf(ROLES.MEMBER)).toEqual([]);
     expect(isCatalogPermission('location_settings', 'update')).toBe(true);
     expect(isCatalogPermission('location_settings', 'create')).toBe(false);
   });
@@ -105,7 +101,6 @@ describe('ROLE_TEMPLATES', () => {
         .sort();
     expect(actionsOf(ROLES.ADMIN)).toEqual(['read', 'update']);
     expect(actionsOf(ROLES.OPERATOR)).toEqual([]);
-    expect(actionsOf(ROLES.MEMBER)).toEqual([]);
     expect(isCatalogPermission('product_cost', 'read')).toBe(true);
     expect(isCatalogPermission('product_cost', 'update')).toBe(true);
     expect(isCatalogPermission('product_cost', 'create')).toBe(false);
@@ -116,6 +111,5 @@ describe('ROLE_TEMPLATES', () => {
     expect(perms).toContainEqual({ resource: 'user', action: 'list', scope: 'all' });
     expect(perms).toContainEqual({ resource: 'quote', action: 'manage_assignment', scope: 'all' });
     expect(perms.some((p) => p.resource === 'role')).toBe(false);
-    expect(template(ROLES.MEMBER).permissions).toEqual([]);
   });
 });

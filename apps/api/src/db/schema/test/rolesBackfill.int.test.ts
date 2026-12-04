@@ -41,6 +41,12 @@ const GRANTED_BY_LATER_MIGRATIONS = [
   'location_settings',
 ];
 
+// 0003 also created a permissionless Member role, which is no longer a base role.
+const BACKFILLED_ROLES = [
+  ...ROLE_TEMPLATES,
+  { key: 'member', name: 'Member', isOwner: false, permissions: [] },
+];
+
 // Drizzle wraps the driver error, so the RAISE message sits on the cause.
 async function migrationError(): Promise<string | undefined> {
   const error = (await runMigration().then(
@@ -100,7 +106,7 @@ describe('0003 roles backfill', () => {
       }>(sql`
         SELECT r.tenant_id, r.name, r.is_owner FROM member m JOIN role r ON r.id = m.role_id
         WHERE m.id = ${id}`);
-      const tpl = ROLE_TEMPLATES.find((r) => r.key === key)!;
+      const tpl = BACKFILLED_ROLES.find((r) => r.key === key)!;
       expect(row).toEqual({ tenant_id: tenantId, name: tpl.name, is_owner: tpl.isOwner });
     }
   });
@@ -108,7 +114,7 @@ describe('0003 roles backfill', () => {
   it('stores each role permissions equal to ROLE_TEMPLATES', async () => {
     const t = await createTestTenant('ta');
     await runMigration();
-    for (const tpl of ROLE_TEMPLATES) {
+    for (const tpl of BACKFILLED_ROLES) {
       const expected = tpl.permissions
         .filter((p) => !GRANTED_BY_LATER_MIGRATIONS.includes(p.resource))
         .map((p) => `${p.resource}:${p.action}:${p.scope}`)

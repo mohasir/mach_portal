@@ -12,12 +12,18 @@ import * as schema from '../../../db/schema';
 import { member, platformAccessLog, user } from '../../../db/schema';
 import { env } from '../../../env';
 import { auth } from '../../../lib/auth';
-import { seedTenantRoles } from '../../../lib/rbac/seedTenantRoles';
 import { clientsModule } from '../../../modules/clients/clients.module';
 import { quotesModule } from '../../../modules/quotes/quotes.module';
 import { UsersRepository } from '../../../modules/users/users.repository';
 import { TEST_PASSWORD } from '../../../test/authHelpers';
-import { addMember, createTestTenant, createTestUser, resetDb, testDb } from '../../../test/db';
+import {
+  addMember,
+  createTestTenant,
+  createTestUser,
+  resetDb,
+  testDb,
+  seedTestRoles,
+} from '../../../test/db';
 import { seedEventsTenant, seedQuoteStages, type EventsSeed } from '../../../test/fixtures/events';
 import { TEST_APP_ROLE, testAppDatabaseUrl } from '../../../test/roles';
 import { callerFor } from '../../../test/trpcCaller';
@@ -132,7 +138,7 @@ describe('modules on the request transaction (app role)', () => {
   });
 
   it('users.create that fails after sign-up leaves no account behind, although the request rolls back', async () => {
-    const roles = await seedTenantRoles(a.tenant.id, testDb);
+    const roles = await seedTestRoles(a.tenant.id);
     const caller = callerFor(a.tenant, { id: a.tenant.userId }, appDb);
     const email = 'rollback@test.local';
     vi.spyOn(UsersRepository.prototype, 'addMembership').mockRejectedValueOnce(new Error('boom'));

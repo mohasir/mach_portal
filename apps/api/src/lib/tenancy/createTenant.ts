@@ -5,12 +5,12 @@ import { ROLES } from '@repo/guards';
 import { CATALOG_KINDS, DEFAULT_CATALOG_KIND, isCatalogKind } from '@repo/schemas';
 import type { Database } from '../../db';
 import { member, organization, tenantProfile, user, verification } from '../../db/schema';
-import { seedTenantDefaults } from '../../db/seeds/defaults';
 import { lockUserEmail } from '../../db/locks';
 import { env } from '../../env';
 import { auth } from '../auth';
 import { legacyMemberRole, seedTenantRoles } from '../rbac/seedTenantRoles';
 import { AppError, ErrorCodes, isPgError, PG_UNIQUE_VIOLATION } from '../errors';
+import { provisionTenantBaseData } from './baseData';
 import { isValidSlug, normalizeSlug } from './slug';
 
 const PASSWORD_SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
@@ -122,7 +122,7 @@ export async function createTenant(
       await lockUserEmail(tx, email);
       const tenantId = randomUUID();
       await tx.insert(organization).values({ id: tenantId, name, slug, createdAt: new Date() });
-      await seedTenantDefaults(tenantId, tx);
+      await provisionTenantBaseData(tenantId, tx);
       await tx.insert(tenantProfile).values({
         tenantId,
         catalogKind: isCatalogKind(input.catalogKind) ? input.catalogKind : DEFAULT_CATALOG_KIND,
