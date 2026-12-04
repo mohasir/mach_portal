@@ -9,6 +9,7 @@ import { eventTypesRouter } from '../../modules/eventTypes/eventTypes.router';
 import { unitsOfMeasureRouter } from '../../modules/unitsOfMeasure/unitsOfMeasure.router';
 import { productCategoriesRouter } from '../../modules/productCategories/productCategories.router';
 import { chargeTypesRouter } from '../../modules/chargeTypes/chargeTypes.router';
+import { paymentMethodsRouter } from '../../modules/paymentMethods/paymentMethods.router';
 import { rescheduleReasonsRouter } from '../../modules/rescheduleReasons/rescheduleReasons.router';
 import { configRouter } from '../../modules/config/config.router';
 import { locationSettingsRouter } from '../../modules/locationSettings/locationSettings.router';
@@ -35,6 +36,7 @@ export const appRouter = router({
   unitsOfMeasure: unitsOfMeasureRouter,
   productCategories: productCategoriesRouter,
   chargeTypes: chargeTypesRouter,
+  paymentMethods: paymentMethodsRouter,
   eventTypes: eventTypesRouter,
   rescheduleReasons: rescheduleReasonsRouter,
   config: configRouter,

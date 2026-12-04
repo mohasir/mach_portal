@@ -1,13 +1,12 @@
 'use client';
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { Button, Form, Input, Select, Spin, Typography, type FormInstance } from 'antd';
+import { Button, Form, Select, Spin, Typography, type FormInstance } from 'antd';
 import { ArrowLeft, Plus, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useClient, useClientsList } from '@/features/clients';
 import { AvatarUser } from '@/components/shared/AvatarUser';
 import { BottomSheet } from '@/components/shared/BottomSheet';
-import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
-import { FormattedPhone, PhoneInput } from '@/components/shared/Inputs/PhoneInput';
+import { FormattedPhone } from '@/components/shared/Inputs/PhoneInput';
 import { WrapperAssign } from '@/components/shared/WrapperAssign';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
@@ -17,12 +16,8 @@ import {
   type NewClientDraft,
   type QuoteBuilderState,
 } from '../../hooks/useQuoteBuilder';
-
-interface NewClientFormValues {
-  name: string;
-  phone?: string;
-  email?: string;
-}
+import { newClientName } from '../../helpers';
+import { NewClientFields } from './NewClientFields';
 
 interface ClientSectionProps {
   readOnly?: boolean;
@@ -46,7 +41,7 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
     const { state, setFields } = useQuoteBuilder();
     const isDesktop = useIsDesktop();
     const [search, setSearch] = useState('');
-    const [form] = Form.useForm<NewClientFormValues>();
+    const [form] = Form.useForm<NewClientDraft>();
     const [sheetMode, setSheetMode] = useState<MobileSheetMode>(null);
     const [changeOpen, setChangeOpen] = useState(false);
     // The search list only returns id+name (nameOnly) — fetch the full record for the
@@ -80,7 +75,7 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
       nameOnly: true,
     });
 
-    const options = (data?.items ?? []).map((c) => ({ value: c.id, label: c.name }));
+    const options = (data?.items ?? []).map((c) => ({ value: c.id, label: c.fullName }));
     // Keep the currently selected client visible even if it falls outside the current search page.
     if (state.clientId && state.clientName && !options.some((o) => o.value === state.clientId)) {
       options.unshift({ value: state.clientId, label: state.clientName });
@@ -114,15 +109,18 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
       setFields({
         clientId: null,
         clientName: null,
-        newClient: { name: search, phone: '', email: '' },
+        newClient: { clientType: 'natural', name: search, lastName: '', phone: '', email: '' },
       });
       setSheetMode('create');
     };
 
     const backToSearch = () => setFields({ newClient: null });
 
-    const handleNewClientChange = (changed: Partial<NewClientFormValues>) => {
-      setFields({ newClient: { ...(state.newClient as NewClientDraft), ...changed } });
+    const handleNewClientChange = (changed: Partial<NewClientDraft>) => {
+      // A company has no last name; one typed before switching must not come back.
+      const cleared = changed.clientType === 'legal' ? { lastName: '' } : {};
+      if (changed.clientType === 'legal') form.setFieldsValue(cleared);
+      setFields({ newClient: { ...(state.newClient as NewClientDraft), ...changed, ...cleared } });
     };
 
     const selectClient = (value?: string, label?: string) => {
@@ -159,7 +157,7 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
           >
             {hasClient ? (
               <AvatarUser
-                name={state.newClient?.name || state.clientName || ''}
+                name={newClientName(state.newClient) || state.clientName || ''}
                 email={state.newClient?.email || selectedClient?.email || undefined}
                 extra={
                   state.newClient?.phone || selectedClient?.phone ? (
@@ -219,7 +217,7 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
             )}
 
             {sheetMode === 'create' && (
-              <Form<NewClientFormValues>
+              <Form<NewClientDraft>
                 form={form}
                 layout="vertical"
                 initialValues={state.newClient ?? undefined}
@@ -227,19 +225,7 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
                 requiredMark={false}
                 className="flex flex-col gap-1 p-4"
               >
-                <Form.Item
-                  name="name"
-                  label={<FieldLabel title={t('builder.client.name')} required />}
-                  rules={[{ required: true, message: t('validation.clientRequired') }]}
-                >
-                  <Input autoFocus />
-                </Form.Item>
-                <Form.Item name="phone" label={<FieldLabel title={t('builder.client.phone')} />}>
-                  <PhoneInput />
-                </Form.Item>
-                <Form.Item name="email" label={<FieldLabel title={t('builder.client.email')} />}>
-                  <Input />
-                </Form.Item>
+                <NewClientFields />
                 <div className="flex gap-2">
                   <Button block onClick={cancelSheet}>
                     {tc('cancel')}
@@ -314,7 +300,7 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
               {t('builder.client.backToSearch')}
             </Button>
 
-            <Form<NewClientFormValues>
+            <Form<NewClientDraft>
               form={form}
               layout="vertical"
               disabled={readOnly}
@@ -322,21 +308,7 @@ export const ClientSection = forwardRef<ClientSectionHandle, ClientSectionProps>
               onValuesChange={handleNewClientChange}
               requiredMark={false}
             >
-              <Form.Item
-                name="name"
-                label={<FieldLabel title={t('builder.client.name')} required />}
-                rules={[{ required: true, message: t('validation.clientRequired') }]}
-              >
-                <Input autoFocus />
-              </Form.Item>
-              <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-                <Form.Item name="phone" label={<FieldLabel title={t('builder.client.phone')} />}>
-                  <PhoneInput />
-                </Form.Item>
-                <Form.Item name="email" label={<FieldLabel title={t('builder.client.email')} />}>
-                  <Input />
-                </Form.Item>
-              </div>
+              <NewClientFields />
             </Form>
           </div>
         </WrapperCard>

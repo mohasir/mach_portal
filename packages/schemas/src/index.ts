@@ -1,6 +1,5 @@
 export * from './pagination';
 export * from './fields';
-export * from './enums';
 export * from './users';
 export * from './roles';
 export * from './userPreferences';
@@ -26,3 +25,4 @@ export * from './charges';
 export * from './location';
 export * from './console';
 export * from './branding';
+export * from './paymentMethods';

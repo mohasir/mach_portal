@@ -81,6 +81,19 @@ describe('ROLE_TEMPLATES', () => {
     expect(isCatalogPermission('charge_type', 'delete')).toBe(false);
   });
 
+  it('gives payment methods to the roles that manage tax rates, operators read them', () => {
+    const actionsOf = (key: string) =>
+      template(key)
+        .permissions.filter((p) => p.resource === 'payment_method')
+        .map((p) => p.action)
+        .sort();
+    expect(actionsOf(ROLES.ADMIN)).toEqual(['create', 'disable', 'read', 'update']);
+    expect(actionsOf(ROLES.OPERATOR)).toEqual(['read']);
+    for (const action of ['create', 'read', 'update', 'disable', 'enable'])
+      expect(isCatalogPermission('payment_method', action)).toBe(true);
+    expect(isCatalogPermission('payment_method', 'delete')).toBe(false);
+  });
+
   it('gives the operating location settings to the roles that manage tax rates', () => {
     const actionsOf = (key: string) =>
       template(key)

@@ -1,5 +1,5 @@
 import { createStore } from 'zustand';
-import type { DiscountType } from '@repo/schemas';
+import type { ClientType, DiscountType } from '@repo/schemas';
 import type { QuantityUnit } from '@/lib/format/quantity';
 import type { BuilderCharge } from './chargeHelpers';
 
@@ -17,7 +17,10 @@ export interface LineDraft {
 }
 
 export interface NewClientDraft {
+  clientType: ClientType;
+  /** The business name for a legal client. */
   name: string;
+  lastName: string;
   phone: string;
   email: string;
 }

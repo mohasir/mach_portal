@@ -12,6 +12,7 @@ import {
   notifications,
   optionGroups,
   options,
+  paymentMethods,
   productPriceTiers,
   products,
   quoteLines,
@@ -40,6 +41,8 @@ export type EventsSeed = {
   lineId: string;
   eventId: string;
   paymentId: string;
+  // An active method of the tenant; `paymentId` was registered with it.
+  paymentMethodId: string;
   attachmentId: string;
   attachmentKey: string;
   reminderId: string;
@@ -149,12 +152,18 @@ export async function seedEventsTenant(tenant: TestTenant, label: string): Promi
     { tenantId: t, eventId: event!.id, staffId: member!.id },
     { tenantId: t, eventId: event2!.id, staffId: member!.id },
   ]);
+  const [method] = await testDb
+    .insert(paymentMethods)
+    .values({ tenantId: t, type: 'cash', name: 'Efectivo', details: {} })
+    .returning({ id: paymentMethods.id });
   const [payment] = await testDb
     .insert(eventPayments)
     .values({
       tenantId: t,
       eventId: event!.id,
-      method: 'cash',
+      paymentMethodId: method!.id,
+      methodName: 'Efectivo',
+      methodType: 'cash',
       amount: 300,
       paidAt: '2030-01-15',
     })
@@ -207,6 +216,7 @@ export async function seedEventsTenant(tenant: TestTenant, label: string): Promi
     eventId: event!.id,
     paymentId: payment!.id,
     attachmentId: attachment!.id,
+    paymentMethodId: method!.id,
     attachmentKey,
     reminderId: reminder!.id,
     quote2Id: quote2!.id,
@@ -234,7 +244,7 @@ export async function insertStrayEvent(values: {
 export async function insertPayment(tenantId: string, eventId: string, amount: number) {
   const [row] = await testDb
     .insert(eventPayments)
-    .values({ tenantId, eventId, method: 'cash', amount, paidAt: '2030-01-20' })
+    .values({ tenantId, eventId, methodName: 'Efectivo', methodType: 'cash', amount, paidAt: '2030-01-20' })
     .returning({ id: eventPayments.id });
   return row!.id;
 }

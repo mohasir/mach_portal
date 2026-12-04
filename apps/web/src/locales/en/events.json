@@ -116,7 +116,10 @@
         "reference": "Reference",
         "referencePlaceholder": "Check #, transfer…",
         "notes": "Notes",
-        "submit": "Register"
+        "submit": "Register",
+        "noMethods": "There are no payment methods yet.",
+        "noMethodsAsk": "Ask an administrator to set them up.",
+        "noMethodsLink": "Set up payment methods"
       },
       "history": {
         "title": "Payment history",
@@ -191,12 +194,5 @@
     "otherLabel": "Select another",
     "empty": "No staff available for this date",
     "success": "Staff assigned"
-  },
-  "paymentMethods": {
-    "zelle": "Zelle",
-    "cash": "Cash",
-    "card": "Card",
-    "check": "Check",
-    "transfer": "Transfer"
   }
 }

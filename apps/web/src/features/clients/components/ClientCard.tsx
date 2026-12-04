@@ -24,7 +24,7 @@ export function ClientCard({ client, onEdit, onDelete, onClick }: ClientCardProp
   return (
     <Card onClick={onClick} className={onClick ? 'cursor-pointer' : undefined}>
       <div className="flex items-start justify-between gap-3">
-        <AvatarUser name={client.name} email={client.email} />
+        <AvatarUser name={client.fullName} email={client.email} />
         <div onClick={(e) => e.stopPropagation()}>
           <DataTableRowActions actions={rowActions(client)} label={tc('table.actions')} />
         </div>

@@ -33,6 +33,30 @@ describe('resolveRouteAccess', () => {
     });
   });
 
+  it('requires CLIENT:CREATE on the new client page', () => {
+    expect(resolveRouteAccess('/admin/clients/new')).toEqual({
+      [RESOURCES.CLIENT]: [ACTIONS.CREATE],
+    });
+  });
+
+  it('requires CLIENT:UPDATE on the edit client page', () => {
+    expect(resolveRouteAccess('/admin/clients/abc-123/edit')).toEqual({
+      [RESOURCES.CLIENT]: [ACTIONS.UPDATE],
+    });
+  });
+
+  it('requires PAYMENT_METHOD:CREATE on the new payment method page', () => {
+    expect(resolveRouteAccess('/admin/payment-methods/new')).toEqual({
+      [RESOURCES.PAYMENT_METHOD]: [ACTIONS.CREATE],
+    });
+  });
+
+  it('requires PAYMENT_METHOD:UPDATE on the edit payment method page', () => {
+    expect(resolveRouteAccess('/admin/payment-methods/abc-123/edit')).toEqual({
+      [RESOURCES.PAYMENT_METHOD]: [ACTIONS.UPDATE],
+    });
+  });
+
   it('requires RESCHEDULE_REASON:VIEW on the reasons catalog', () => {
     expect(resolveRouteAccess('/admin/reschedule-reasons')).toEqual({
       [RESOURCES.RESCHEDULE_REASON]: [ACTIONS.VIEW],
@@ -49,6 +73,13 @@ describe('resolveRouteAccess', () => {
     expect(resolveRouteAccess('/admin/charge-types')).toEqual({
       [RESOURCES.CHARGE_TYPE]: [ACTIONS.READ],
     });
+  });
+
+  it('requires PAYMENT_METHOD:READ on the payment methods catalog, which is core', () => {
+    expect(resolveRouteAccess('/admin/payment-methods')).toEqual({
+      [RESOURCES.PAYMENT_METHOD]: [ACTIONS.READ],
+    });
+    expect(resolveRouteFeature('/admin/payment-methods')).toBeUndefined();
   });
 
   it('requires PRODUCT_CATEGORY:READ on the categories catalog', () => {

@@ -132,6 +132,7 @@ const fit = (value: string) => Array.from(value).slice(0, BRAND_TEXT_MAX).join('
 
 function buildClient({ client }: QuotePdfContext): QuotePdfClient {
   const details = configured({
+    document_number: client.documentNumber,
     address: client.address,
     phone: client.phone,
     email: client.email,

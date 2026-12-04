@@ -29,7 +29,7 @@ export function ClientQuotesTab({ client }: ClientQuotesTabProps) {
   const onRowClick = (quote: Quote) => router.push(`/admin/quotes/${quote.id}`);
   const onNewQuote = () =>
     router.push(
-      `/admin/quotes/new?clientId=${client.id}&clientName=${encodeURIComponent(client.name)}`,
+      `/admin/quotes/new?clientId=${client.id}&clientName=${encodeURIComponent(client.fullName)}`,
     );
 
   return (

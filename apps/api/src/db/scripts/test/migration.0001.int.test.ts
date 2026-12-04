@@ -186,7 +186,8 @@ describe('0001 on a legacy database with data', () => {
   // Legacy columns that still exist after the migrations (0010 drops
   // app_settings.min_persons_per_line; 0014 drops state_settings, the tax by state and rate drift
   // columns of app_settings and the quote's own tax rate and declined rates; 0015 drops long distance
-  // and the card surcharge columns; 0016 drops state and city from clients, quotes and events).
+  // and the card surcharge columns; 0016 drops state and city from clients, quotes and events; 0020
+  // replaces the fixed payment method columns with the catalog).
   let survivingSets: Record<string, string[]>;
   let survivingPrints: Fingerprints;
   let renamedSets: Record<string, string[]>;
@@ -220,7 +221,8 @@ describe('0001 on a legacy database with data', () => {
         'city',
       ],
       clients: ['city', 'state'],
-      events: ['state', 'city'],
+      events: ['state', 'city', 'payment_method'],
+      event_payments: ['method'],
     };
     survivingSets = Object.fromEntries(
       Object.entries(keptSets).map(([t, cols]) => [
@@ -326,6 +328,7 @@ describe('0001 on a legacy database with data', () => {
       tenant_location: 1,
       tenant_location_areas: 0,
       tenant_branding: 0,
+      payment_methods: 0,
     });
   });
 
@@ -538,10 +541,11 @@ describe('0001 backfill edge cases', () => {
     const post = await verifyMultitenant(db.url);
     // Migrated only up to 0003, so the RLS checks (0005), the feature tables (0006) and the
     // later tables (units_of_measure, 0009; product_categories, 0010; product_images, 0011;
-    // charge_types and quote_charges, 0015; tenant_location and its areas, 0016; platform_audit_log, 0017; tenant_branding, 0018) legitimately fail
+    // charge_types and quote_charges, 0015; tenant_location and its areas, 0016; platform_audit_log, 0017; tenant_branding, 0018; payment_methods, 0019)
+    // legitimately fail
     // here.
     const rlsProblem =
-      /row level security|policy|^tenant_(features?|profile)\w*: missing table$|^(units_of_measure|product_categories|product_images|charge_types|quote_charges|tenant_location|tenant_location_areas|platform_audit_log|tenant_branding): missing table/;
+      /row level security|policy|^tenant_(features?|profile)\w*: missing table$|^(units_of_measure|product_categories|product_images|charge_types|quote_charges|tenant_location|tenant_location_areas|platform_audit_log|tenant_branding|payment_methods): missing table/;
     expect(post.problems.filter((p) => !rlsProblem.test(p))).toEqual([
       'member: 2 row(s) without role_id',
       `organization: 1 without an owner role that has a member (${SLUG})`,

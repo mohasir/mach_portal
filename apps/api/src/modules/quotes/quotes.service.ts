@@ -19,6 +19,7 @@ import {
   type UpdateQuoteInput,
 } from '@repo/schemas';
 import { featureNotEnabled } from '../../core/trpc/requireFeature';
+import { assertClientWrite } from '../clients/clients.rules';
 import type { AfterCommit } from '../../core/trpc/tenantCtx';
 import type { TenantRunner, Tx } from '../../db';
 import { runInBackground } from '../../lib/background';
@@ -219,7 +220,13 @@ export class QuotesService {
     private priceTiersActive: boolean,
     private eventsActive: boolean,
     private extraChargesActive: boolean,
+    private clientTaxDataActive = false,
   ) {}
+
+  // A client created along with a quote follows the same rules as one created on its own.
+  private assertNewClient(newClient: CreateQuoteInput['newClient']) {
+    if (newClient) assertClientWrite(newClient, { taxData: this.clientTaxDataActive });
+  }
 
   // The PDF is generated from the committed quote, on its own short transactions, so the request
   // neither waits on the PDF service nor fails with it.
@@ -289,6 +296,7 @@ export class QuotesService {
   }
 
   async create(input: CreateQuoteInput, userId: string, canManagePricing: boolean) {
+    this.assertNewClient(input.newClient);
     const place = await resolveQuotePlace(
       await this.repo.findLocationSettings(),
       input,
@@ -351,6 +359,7 @@ export class QuotesService {
   }
 
   async update(id: string, input: UpdateQuoteInput, canManagePricing: boolean, ownerId?: string) {
+    this.assertNewClient(input.newClient);
     const current = await this.repo.findQuoteRow(id, ownerId);
     if (!current) throw notFound();
     if (!EDITABLE_STAGES.includes(current.stageId as QuoteStageId)) {

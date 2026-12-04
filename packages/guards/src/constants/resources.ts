@@ -13,6 +13,7 @@ export const RESOURCES = {
   PRODUCT_CATEGORY: 'product_category',
   PRODUCT_COST: 'product_cost',
   CHARGE_TYPE: 'charge_type',
+  PAYMENT_METHOD: 'payment_method',
   EVENT_TYPE: 'event_type',
   RESCHEDULE_REASON: 'reschedule_reason',
   TAX_RATES: 'tax_rates',

@@ -3,7 +3,7 @@ import type { TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
-import { PAYMENT_METHOD_ICONS } from '../helpers';
+import { PAYMENT_METHOD_ICONS } from '@/features/payment-methods';
 import type { Payment } from '../types';
 
 export function usePaymentsColumns(): TableColumnsType<Payment> {
@@ -35,14 +35,14 @@ export function usePaymentsColumns(): TableColumnsType<Payment> {
     },
     {
       title: t('columns.method'),
-      dataIndex: 'method',
+      dataIndex: 'methodName',
       key: 'method',
-      render: (method: Payment['method']) => {
-        const MethodIcon = PAYMENT_METHOD_ICONS[method];
+      render: (name: Payment['methodName'], row) => {
+        const MethodIcon = PAYMENT_METHOD_ICONS[row.methodType];
         return (
           <span className="flex items-center gap-1.5">
             <MethodIcon size={14} className="shrink-0" />
-            {t(`paymentMethods.${method}`)}
+            {name}
           </span>
         );
       },

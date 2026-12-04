@@ -16,7 +16,7 @@ function quotePdfGenerator(ctx: Pick<ShortTxCtx, 'tenantId' | 'runInTenant' | 'f
       quotes: new QuotesRepository(tx, ctx.tenantId),
       products: new ProductsRepository(tx, ctx.tenantId),
       templates: new TemplatesRepository(tx, ctx.tenantId),
-      context: new QuotePdfContextRepository(tx, ctx.tenantId),
+      context: new QuotePdfContextRepository(tx, ctx.tenantId, ctx.features.has('clientTaxData')),
     }),
     ctx.features.has('priceTiers'),
   );
@@ -34,6 +34,7 @@ export function quotesModule(ctx: TenantCtx) {
     ctx.features.has('priceTiers'),
     ctx.features.has('events'),
     ctx.features.has('extraCharges'),
+    ctx.features.has('clientTaxData'),
   );
 }
 

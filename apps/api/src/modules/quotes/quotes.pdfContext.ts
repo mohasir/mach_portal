@@ -11,13 +11,20 @@ export type QuotePdfContext = {
   organizationName: string;
   currency: string;
   branding: Branding;
-  client: { name: string; address: string | null; phone: string | null; email: string | null };
+  client: {
+    name: string;
+    address: string | null;
+    phone: string | null;
+    email: string | null;
+    documentNumber: string | null;
+  };
 };
 
 export class QuotePdfContextRepository {
   constructor(
     private db: Executor,
     private tenantId: string,
+    private includeDocument = false,
   ) {}
 
   async load(clientId: string): Promise<QuotePdfContext> {
@@ -34,16 +41,17 @@ export class QuotePdfContextRepository {
       .limit(1);
     const [client] = await this.db
       .select({
-        name: clients.name,
+        name: clients.fullName,
         address: clients.address,
         phone: clients.phone,
         email: clients.email,
+        documentNumber: clients.documentNumber,
       })
       .from(clients)
       .where(and(eq(clients.id, clientId), tenantEq(clients, this.tenantId)))
       .limit(1);
     return {
-      client: client!,
+      client: { ...client!, documentNumber: this.includeDocument ? client!.documentNumber : null },
       tenantId: this.tenantId,
       organizationName: org!.name,
       currency: settings?.currency ?? DEFAULT_CURRENCY,

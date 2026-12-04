@@ -162,7 +162,7 @@ async function insertEvent(tenantId: string, quoteId: string, clientId: string) 
 async function insertPayment(tenantId: string, eventId: string, amount: number) {
   await testDb
     .insert(eventPayments)
-    .values({ tenantId, eventId, method: 'cash', amount, paidAt: `${YEAR}-06-15` });
+    .values({ tenantId, eventId, methodName: 'Efectivo', methodType: 'cash', amount, paidAt: `${YEAR}-06-15` });
 }
 
 describe('dashboard tenant isolation', () => {

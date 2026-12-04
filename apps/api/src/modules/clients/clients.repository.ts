@@ -14,7 +14,7 @@ import { publicClientColumns } from './clients.resource';
 import { containsPattern } from '../../lib/utils/search';
 
 const sortColumns = {
-  name: clients.name,
+  name: clients.fullName,
   createdAt: clients.createdAt,
 } as const;
 
@@ -44,15 +44,16 @@ export class ClientsRepository {
     return { ...publicClientColumns, status };
   }
 
-  async findPaginated(query: ClientsListQuery) {
+  async findPaginated(query: ClientsListQuery, { searchDocument = false } = {}) {
     const { search, sortBy, sortDir, nameOnly } = query;
     const searchFilter = search
       ? nameOnly
-        ? ilike(clients.name, containsPattern(search))
+        ? ilike(clients.fullName, containsPattern(search))
         : or(
-            ilike(clients.name, containsPattern(search)),
+            ilike(clients.fullName, containsPattern(search)),
             ilike(clients.email, containsPattern(search)),
             ilike(clients.phone, containsPattern(search)),
+            searchDocument ? ilike(clients.documentNumber, containsPattern(search)) : undefined,
           )
       : undefined;
     const where = and(tenantEq(clients, this.tenantId), searchFilter);
@@ -93,7 +94,7 @@ export class ClientsRepository {
       .then((r) => r[0]!);
   }
 
-  updateById(id: string, data: UpdateClientInput) {
+  updateById(id: string, { clientType: _fixed, ...data }: UpdateClientInput) {
     return this.db
       .update(clients)
       .set({ ...data, updatedAt: new Date() })

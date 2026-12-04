@@ -49,6 +49,8 @@
     "hours": "Horas",
     "minutes": "Minutos",
     "period": "AM/PM",
+    "month": "Mes",
+    "year": "Año",
     "prevMonth": "Mes anterior",
     "nextMonth": "Mes siguiente"
   },
@@ -76,7 +78,8 @@
     "configurableOptions": "Opciones configurables",
     "productGallery": "Galería de imágenes",
     "unitsOfMeasure": "Unidades de medida",
-    "extraCharges": "Cargos adicionales"
+    "extraCharges": "Cargos adicionales",
+    "clientTaxData": "Datos fiscales de clientes"
   },
   "richText": {
     "toolbar": "Formato del texto",

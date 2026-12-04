@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { listQuerySchema } from './pagination';
-import { paymentMethodSchema } from './enums';
+import { paymentMethodTypeSchema } from './paymentMethods';
 
 export const paymentsListQuerySchema = listQuerySchema.extend({
   sortBy: z.enum(['paidAt', 'amount', 'createdAt']).default('paidAt'),
@@ -9,7 +9,9 @@ export const paymentsListQuerySchema = listQuerySchema.extend({
   // Each list matches any of its values; capped so a crafted request can't build a huge IN (...).
   clientIds: z.array(z.uuid()).max(100).optional(),
   eventTypeIds: z.array(z.uuid()).max(100).optional(),
-  methods: z.array(paymentMethodSchema).max(100).optional(),
+  methodIds: z.array(z.uuid()).max(100).optional(),
+  // Payments recorded without a catalog method keep only a type.
+  methodTypes: z.array(paymentMethodTypeSchema).max(100).optional(),
 });
 export type PaymentsListQuery = z.infer<typeof paymentsListQuerySchema>;
 

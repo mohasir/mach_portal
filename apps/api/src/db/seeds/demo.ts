@@ -20,6 +20,7 @@ import { seedTenantDefaults } from './defaults';
 import { seedEventPayments } from './eventPayments';
 import { seedEvents } from './events';
 import { seedLocationSettings } from './location';
+import { SEED_PAYMENT_METHODS, seedPaymentMethods, type SeedPaymentMethod } from './paymentMethods';
 import { seedQuoteStages } from './quoteStages';
 import { SEED_QUOTES, seedQuotes, type SeedQuote } from './quotes';
 import { SEED_STAFF, seedStaff, type SeedStaff } from './staff';
@@ -38,6 +39,7 @@ export interface DemoProfile {
   catalogKind: CatalogKind;
   catalog: SeedProduct[];
   quotes: SeedQuote[];
+  paymentMethods: SeedPaymentMethod[];
   appSettings: SeedAppSettings;
   stageOverrides: SeedStageOverride[];
   preferences: Partial<UserPreferences>;
@@ -67,7 +69,13 @@ const demoUsers = (domain: string, label: string): SeedUser[] => [
 
 const SUR_CLIENTS: SeedClient[] = [
   {
-    name: 'Valentina Ortiz',
+    name: 'Valentina',
+    lastName: 'Ortiz',
+    documentType: 'national_id',
+    documentNumber: '52983104',
+    birthDate: '1988-09-02',
+    gender: 'female',
+    phoneType: 'mobile',
     email: 'valentina.ortiz@example.org',
     phone: '+12125550301',
     region: 'NY',
@@ -75,7 +83,10 @@ const SUR_CLIENTS: SeedClient[] = [
     notes: 'Boda en jardín, 2026.',
   },
   {
-    name: 'Gabriel Moreno',
+    name: 'Gabriel',
+    lastName: 'Moreno',
+    documentType: 'passport',
+    documentNumber: 'P7310462',
     email: 'gabriel.moreno@example.org',
     phone: '+12015550302',
     region: 'NJ',
@@ -144,6 +155,17 @@ const SUR_CLIENTS: SeedClient[] = [
     region: 'NY',
     locality: 'White Plains',
     notes: 'Corporativo mensual.',
+  },
+  {
+    name: 'Austral Producciones S.A.',
+    clientType: 'legal',
+    documentType: 'tax_id',
+    documentNumber: '30-71548290-6',
+    email: 'administracion@austral.example.org',
+    phone: '+12125550390',
+    phoneType: 'work',
+    region: 'NY',
+    locality: 'Albany',
   },
 ];
 
@@ -218,6 +240,7 @@ export const DEMO_TENANTS: DemoProfile[] = [
     catalogKind: 'products',
     catalog: SEED_CATALOG,
     quotes: SEED_QUOTES,
+    paymentMethods: SEED_PAYMENT_METHODS,
     appSettings: { defaultTaxRate: 0.08875 },
     stageOverrides: [{ stageId: QUOTE_STAGE.QUOTED, label: 'Enviada al cliente' }],
     preferences: { timeFormat: '12h' },
@@ -232,6 +255,7 @@ export const DEMO_TENANTS: DemoProfile[] = [
     catalogKind: 'services',
     catalog: SUR_CATALOG,
     quotes: SUR_QUOTES,
+    paymentMethods: SEED_PAYMENT_METHODS,
     appSettings: { depositRate: 0.4, quoteSeqStart: 1001, defaultTaxRate: 0.16 },
     stageOverrides: [
       { stageId: QUOTE_STAGE.PENDING, label: 'Borrador', color: '#13c2c2' },
@@ -270,6 +294,7 @@ export async function seedDemoTenant(
   await seedClients(tenantId, profile.clients, db);
   await seedStaff(tenantId, profile.staff, db);
   await seedChargeTypes(tenantId, db);
+  await seedPaymentMethods(tenantId, profile.paymentMethods, db);
   await seedLocationSettings(tenantId, DEMO_LOCATION, db);
   await seedQuotes(
     tenantId,

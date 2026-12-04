@@ -1,0 +1,67 @@
+{
+  "title": "Payment methods",
+  "index": {
+    "add": "New method"
+  },
+  "columns": {
+    "name": "Name",
+    "type": "Type",
+    "detail": "Main detail",
+    "status": "Status",
+    "order": "Order"
+  },
+  "types": {
+    "bank": "Bank transfer",
+    "wallet": "Wallet or payment app",
+    "cash": "Cash",
+    "card": "Card",
+    "check": "Check"
+  },
+  "fields": {
+    "bankName": "Bank",
+    "holder": "Account holder",
+    "accountNumber": "Account number",
+    "accountType": "Account type",
+    "currency": "Currency",
+    "interbankCode": "Interbank code (CCI, routing or SWIFT)",
+    "service": "Service",
+    "contact": "Phone or email",
+    "paymentLink": "Payment link",
+    "payableTo": "Payable to"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "actions": {
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
+  },
+  "deactivateConfirm": {
+    "title": "Deactivate \"{{name}}\"?",
+    "content": "It will no longer be offered when registering payments.",
+    "caption": "Recorded payments do not change."
+  },
+  "form": {
+    "type": "Type",
+    "name": "Name",
+    "namePlaceholder": "E.g. Main account",
+    "notes": "Note",
+    "notesPlaceholder": "E.g. Ask for the deposit receipt",
+    "save": "Save"
+  },
+  "create": {
+    "title": "New payment method"
+  },
+  "edit": {
+    "title": "Edit payment method"
+  },
+  "empty": "No payment methods yet",
+  "emptySearch": "No method matches the search",
+  "validation": {
+    "nameRequired": "Name required",
+    "fieldRequired": "Required field"
+  }
+}

@@ -808,6 +808,7 @@ describe('users tenant isolation (membership scope)', () => {
         ['unit_of_measure', 'read', 'all'],
         ['product_category', 'read', 'all'],
         ['charge_type', 'read', 'all'],
+        ['payment_method', 'read', 'all'],
         ['event_type', 'read', 'all'],
         ['staff', 'read', 'all'],
         ['pipeline', 'read', 'all'],

@@ -134,6 +134,27 @@
       "when": 1796331809402,
       "tag": "0018_tenant_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796414008737,
+      "tag": "0019_payment_methods",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796414638817,
+      "tag": "0020_event_payment_methods",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796419793400,
+      "tag": "0021_client_data",
+      "breakpoints": true
     }
   ]
 }

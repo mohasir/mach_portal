@@ -10,6 +10,7 @@ import { formatQuantity } from '@/lib/format/quantity';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import type { BuilderTotals } from '../../../builderTotals';
 import { useQuoteBuilder } from '../../../hooks/useQuoteBuilder';
+import { newClientName } from '../../../helpers';
 import { lineUnit } from '../../../lineHelpers';
 import { QuoteLineItem } from '../../QuoteLineItem';
 import { QuoteSummary } from '../../QuoteSummary';
@@ -41,7 +42,9 @@ export function QuotePreview({ catalog, eventTypes, totals, readOnly }: QuotePre
       <div className="flex shrink-0 flex-col gap-1 text-base">
         <div className="flex justify-between">
           <span className="text-gray-500">{t('builder.preview.client')}</span>
-          <span className="font-medium">{state.newClient?.name || state.clientName || '—'}</span>
+          <span className="font-medium">
+            {newClientName(state.newClient) || state.clientName || '—'}
+          </span>
         </div>
         <div className="flex justify-between">
           <span className="text-gray-500">{t('builder.preview.eventType')}</span>

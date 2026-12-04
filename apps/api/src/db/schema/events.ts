@@ -10,7 +10,6 @@ import {
   uuid,
   index,
 } from 'drizzle-orm/pg-core';
-import { paymentMethodEnum } from './enums';
 import { clients } from './clients';
 import { eventTypes } from './eventTypes';
 import { quotes } from './quotes';
@@ -18,6 +17,7 @@ import { rescheduleReasons } from './rescheduleReasons';
 import { staff } from './staff';
 import { user } from './auth';
 import { tenantId } from './tenantColumn';
+import { paymentMethods, paymentMethodTypeEnum } from './paymentMethods';
 import { tenantIsolationPolicy } from '../rls/policy';
 
 export const events = pgTable(
@@ -42,7 +42,6 @@ export const events = pgTable(
     totalAmount: integer('total_amount').notNull(),
     depositPaid: boolean('deposit_paid').default(false).notNull(),
     balancePaid: boolean('balance_paid').default(false).notNull(),
-    paymentMethod: paymentMethodEnum('payment_method'),
     notes: text('notes'),
     completedAt: timestamp('completed_at'),
     selectionsConfirmedAt: timestamp('selections_confirmed_at'),
@@ -87,7 +86,13 @@ export const eventPayments = pgTable(
     eventId: uuid('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
-    method: paymentMethodEnum('method').notNull(),
+    // Null for payments recorded before the catalog; name and type are copied so that editing the
+    // method never rewrites the history.
+    paymentMethodId: uuid('payment_method_id').references(() => paymentMethods.id, {
+      onDelete: 'restrict',
+    }),
+    methodName: text('method_name').notNull(),
+    methodType: paymentMethodTypeEnum('method_type').notNull(),
     amount: integer('amount').notNull(),
     paidAt: date('paid_at', { mode: 'string' }).notNull(),
     reference: text('reference'),

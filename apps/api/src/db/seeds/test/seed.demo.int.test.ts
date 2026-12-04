@@ -96,6 +96,14 @@ describe('db:seed --demo=local', () => {
     ]);
   });
 
+  it('registers every seeded payment against a method of its own tenant', async () => {
+    const orphans = await testDb.execute(sql`
+      SELECT p.id FROM event_payments p
+      LEFT JOIN payment_methods m ON m.id = p.payment_method_id AND m.tenant_id = p.tenant_id
+      WHERE m.id IS NULL`);
+    expect(orphans).toHaveLength(0);
+  });
+
   it('every tenant-scoped table has rows for both tenants and none for anyone else', async () => {
     expect(tenantTables.length).toBeGreaterThan(20);
     for (const table of tenantTables) {
@@ -227,6 +235,18 @@ describe('db:seed --demo=local', () => {
         SELECT action, actor FROM tenant_feature_events WHERE tenant_id = ${tenant}`);
       expect(events).toHaveLength(expected.length);
       expect(events.every((e) => e.action === 'enabled' && e.actor === 'seed')).toBe(true);
+    }
+  });
+
+  it('seeds legal clients and natural clients with a document in each demo tenant', async () => {
+    for (const tenant of [norte, sur]) {
+      const rows = await testDb.select().from(clients).where(eq(clients.tenantId, tenant));
+      const legal = rows.filter((c) => c.clientType === 'legal');
+      expect(legal.length).toBeGreaterThan(0);
+      expect(legal.every((c) => c.documentType === 'tax_id' && c.documentNumber)).toBe(true);
+      expect(rows.some((c) => c.clientType === 'natural' && c.lastName && c.documentNumber)).toBe(
+        true,
+      );
     }
   });
 

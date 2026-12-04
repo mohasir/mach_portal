@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@repo/schemas';
+import type { PaymentMethodType } from '@repo/schemas';
 import { events } from '../../db/schema';
 import { subtractDays } from '../../lib/utils/date';
 import {
@@ -21,7 +21,6 @@ export const publicEventColumns = {
   totalAmount: events.totalAmount,
   depositPaid: events.depositPaid,
   balancePaid: events.balancePaid,
-  paymentMethod: events.paymentMethod,
   notes: events.notes,
   completedAt: events.completedAt,
   selectionsConfirmedAt: events.selectionsConfirmedAt,
@@ -74,7 +73,6 @@ export const eventListItemResource = (row: EventWithNames) => ({
   totalAmount: row.totalAmount,
   depositPaid: row.depositPaid,
   balancePaid: row.balancePaid,
-  paymentMethod: row.paymentMethod,
   notes: row.notes,
   status: deriveStatus(row),
   paymentStatus: derivePaymentStatus(row.totalAmount, row.totalPaid),
@@ -168,7 +166,9 @@ export type EventRescheduleResource = ReturnType<typeof eventRescheduleResource>
 
 export type EventPaymentRow = {
   id: string;
-  method: PaymentMethod;
+  methodId: string | null;
+  methodName: string;
+  methodType: PaymentMethodType;
   amount: number;
   paidAt: string;
   reference: string | null;

@@ -191,7 +191,7 @@ describe('events tenant isolation', () => {
       expect(
         await repoA.registerPayment(
           sb.eventId,
-          { method: 'cash', amount: 1, paidAt: '2030-01-01' },
+          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
           a.userId,
         ),
       ).toBeUndefined();
@@ -200,7 +200,7 @@ describe('events tenant isolation', () => {
       expect(
         await repoA.registerPayment(
           sa.eventId,
-          { method: 'cash', amount: 700, paidAt: '2030-01-01' },
+          { paymentMethodId: sa.paymentMethodId, amount: 700, paidAt: '2030-01-01' },
           a.userId,
         ),
       ).toBe('ok');
@@ -393,7 +393,7 @@ describe('events tenant isolation', () => {
       expect(
         await repoA.registerPayment(
           stray,
-          { method: 'cash', amount: 1, paidAt: '2030-01-01' },
+          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
           a.userId,
         ),
       ).toBeUndefined();
@@ -456,7 +456,7 @@ describe('events tenant isolation', () => {
       expect(
         await repoA.registerPayment(
           stray,
-          { method: 'cash', amount: 1, paidAt: '2030-01-01' },
+          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
           a.userId,
         ),
       ).toBeUndefined();
@@ -517,7 +517,7 @@ describe('events tenant isolation', () => {
       expect(
         await repoA.registerPayment(
           sa.eventId,
-          { method: 'cash', amount: 700, paidAt: '2030-01-01' },
+          { paymentMethodId: sa.paymentMethodId, amount: 700, paidAt: '2030-01-01' },
           a.userId,
         ),
       ).toBe('ok');
@@ -869,7 +869,7 @@ describe('events tenant isolation', () => {
       await expect(
         service.registerPayment(
           sb.eventId,
-          { method: 'cash', amount: 1, paidAt: '2030-01-01' },
+          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
           a.userId,
         ),
       ).rejects.toMatchObject({ cause: { code: 'EVENT_NOT_FOUND' } });

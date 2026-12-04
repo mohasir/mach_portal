@@ -192,7 +192,7 @@ describe('createTenant', () => {
       expect(config.quoteStages).toHaveLength(4);
     });
 
-    it('starts empty: no catalog, event types, reschedule reasons or PDF template', async () => {
+    it('starts empty: no catalog, event types, reschedule reasons, payment methods or PDF template', async () => {
       const { tenantId } = await createTenant(input('acme'), testDb);
       for (const table of [
         'product_categories',
@@ -202,6 +202,7 @@ describe('createTenant', () => {
         'templates',
         'quotes',
         'clients',
+        'payment_methods',
       ]) {
         expect(await rowsPerTenant(table, tenantId), table).toBe(0);
       }

@@ -34,7 +34,7 @@ export function useClientRowActions({ onEdit, onDelete }: UseClientRowActionsPar
       guard: { [RESOURCES.CLIENT]: [ACTIONS.DELETE] },
       onClick: () => onDelete(client),
       confirm: {
-        content: t('delete.confirmContent', { name: client.name }),
+        content: t('delete.confirmContent', { name: client.fullName }),
       },
     },
   ];

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '@/components/shared/BottomSheet';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { CalendarHeader } from './CalendarHeader';
+import { canConfirmDay } from './helpers';
 import type { WrapperDatePickerProps } from './types';
 
 /**
@@ -18,6 +19,7 @@ export function WrapperDatePicker({
   onChange,
   sheetTitle,
   disabledDate,
+  selectableYears,
   ...pickerProps
 }: WrapperDatePickerProps) {
   const { t } = useTranslation('common');
@@ -74,7 +76,12 @@ export function WrapperDatePicker({
         onClose={() => setOpen(false)}
         title={sheetTitle}
         footer={
-          <Button type="primary" block disabled={!!disabledDate?.(draft)} onClick={confirm}>
+          <Button
+            type="primary"
+            block
+            disabled={!!disabledDate?.(draft) || !canConfirmDay(draft, panel, !!selectableYears)}
+            onClick={confirm}
+          >
             {t('pickers.done')}
           </Button>
         }
@@ -103,7 +110,7 @@ export function WrapperDatePicker({
               </div>
             )}
             headerRender={({ value: month, onChange: setMonth }) => (
-              <CalendarHeader value={month} onChange={setMonth} />
+              <CalendarHeader value={month} onChange={setMonth} years={selectableYears} />
             )}
           />
         )}

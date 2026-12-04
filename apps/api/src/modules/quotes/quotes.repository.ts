@@ -187,7 +187,7 @@ export class QuotesRepository {
     const items = await this.db
       .select({
         ...publicQuoteColumns,
-        clientName: clients.name,
+        clientName: clients.fullName,
         eventTypeName: eventTypes.name,
         createdByName: user.name,
         assignedToName: assignedToUser.name,
@@ -227,7 +227,7 @@ export class QuotesRepository {
     const [quoteRow] = await this.db
       .select({
         ...publicQuoteColumns,
-        clientName: clients.name,
+        clientName: clients.fullName,
         eventTypeName: eventTypes.name,
         createdByName: user.name,
         assignedToName: assignedToUser.name,
@@ -439,7 +439,7 @@ export class QuotesRepository {
       this.db
         .select({
           ...publicQuoteColumns,
-          clientName: clients.name,
+          clientName: clients.fullName,
           eventTypeName: eventTypes.name,
           createdByName: user.name,
           assignedToName: assignedToUser.name,
@@ -501,7 +501,7 @@ export class QuotesRepository {
       search
         ? or(
             ilike(quotes.number, containsPattern(search)),
-            ilike(clients.name, containsPattern(search)),
+            ilike(clients.fullName, containsPattern(search)),
           )
         : undefined,
       regions?.length
@@ -543,7 +543,7 @@ export class QuotesRepository {
       .select({
         id: quotes.id,
         number: quotes.number,
-        clientName: clients.name,
+        clientName: clients.fullName,
         eventTypeName: eventTypes.name,
       })
       .from(quotes)

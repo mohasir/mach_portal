@@ -3,7 +3,15 @@ import { clients } from '../../db/schema';
 
 export const publicClientColumns = {
   id: clients.id,
+  clientType: clients.clientType,
   name: clients.name,
+  lastName: clients.lastName,
+  fullName: clients.fullName,
+  documentType: clients.documentType,
+  documentNumber: clients.documentNumber,
+  birthDate: clients.birthDate,
+  gender: clients.gender,
+  phoneType: clients.phoneType,
   phone: clients.phone,
   email: clients.email,
   address: clients.address,
@@ -19,7 +27,15 @@ export type ClientWithStatus = PublicClient & { status: ClientStatus };
 
 export const clientResource = (client: ClientWithStatus) => ({
   id: client.id,
+  clientType: client.clientType,
   name: client.name,
+  lastName: client.lastName,
+  fullName: client.fullName,
+  documentType: client.documentType,
+  documentNumber: client.documentNumber,
+  birthDate: client.birthDate,
+  gender: client.gender,
+  phoneType: client.phoneType,
   phone: client.phone,
   email: client.email,
   address: client.address,

@@ -1,4 +1,5 @@
 export { ClientsPage } from './components/ClientsPage';
+export { ClientFormPage } from './components/ClientFormPage';
 export { ClientDetailPage } from './components/detail/ClientDetailPage';
 export {
   useClientsList,

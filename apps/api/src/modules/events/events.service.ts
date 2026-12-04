@@ -263,6 +263,18 @@ export class EventsService {
     await this.assertAccessible(id, ownerId);
     const result = await this.repo.registerPayment(id, input, createdById);
     if (result === undefined) throw notFound();
+    if (result === 'method-not-found') {
+      throw new TRPCError({
+        code: 'NOT_FOUND',
+        cause: new AppError(ErrorCodes.paymentMethod.NOT_FOUND),
+      });
+    }
+    if (result === 'method-inactive') {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        cause: new AppError(ErrorCodes.paymentMethod.INACTIVE),
+      });
+    }
     if (result === 'exceeds-balance') {
       throw new TRPCError({
         code: 'BAD_REQUEST',
