@@ -45,6 +45,18 @@ describe('resolveRouteAccess', () => {
     });
   });
 
+  it('requires PAYMENT_METHOD:CREATE on the new payment method page', () => {
+    expect(resolveRouteAccess('/admin/payment-methods/new')).toEqual({
+      [RESOURCES.PAYMENT_METHOD]: [ACTIONS.CREATE],
+    });
+  });
+
+  it('requires PAYMENT_METHOD:UPDATE on the edit payment method page', () => {
+    expect(resolveRouteAccess('/admin/payment-methods/abc-123/edit')).toEqual({
+      [RESOURCES.PAYMENT_METHOD]: [ACTIONS.UPDATE],
+    });
+  });
+
   it('requires RESCHEDULE_REASON:VIEW on the reasons catalog', () => {
     expect(resolveRouteAccess('/admin/reschedule-reasons')).toEqual({
       [RESOURCES.RESCHEDULE_REASON]: [ACTIONS.VIEW],

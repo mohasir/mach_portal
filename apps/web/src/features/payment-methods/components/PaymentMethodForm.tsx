@@ -1,12 +1,11 @@
 'use client';
-import { Button, Form, Input, Select } from 'antd';
+import { Button, Form, Input, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import {
   PAYMENT_METHOD_FIELDS,
   PAYMENT_METHOD_FIELD_MAX,
   PAYMENT_METHOD_NAME_MAX,
   PAYMENT_METHOD_NOTES_MAX,
-  PAYMENT_METHOD_TYPES,
   type CreatePaymentMethodInput,
 } from '@repo/schemas';
 import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
@@ -14,6 +13,7 @@ import { getApiErrorCode } from '@/lib/error/apiErrorCode';
 import { toPaymentMethodFormValues, toPaymentMethodInput } from '../helpers';
 import { PAYMENT_METHOD_NAME_TAKEN } from '../hooks/usePaymentMethods';
 import type { PaymentMethodFormValues, PaymentMethodItem } from '../types';
+import { PaymentMethodTypePicker } from './PaymentMethodTypePicker';
 
 interface PaymentMethodFormProps {
   method?: PaymentMethodItem;
@@ -29,7 +29,8 @@ export function PaymentMethodForm({ method, onSubmit, isPending }: PaymentMethod
 
   const onFinish = async (values: PaymentMethodFormValues) => {
     try {
-      await onSubmit(toPaymentMethodInput(values));
+      // The type has no field when editing, so it is not among the submitted values.
+      await onSubmit(toPaymentMethodInput({ ...values, type }));
     } catch (error) {
       // Any other failure was already reported by the mutation.
       if (getApiErrorCode(error) === PAYMENT_METHOD_NAME_TAKEN)
@@ -45,12 +46,15 @@ export function PaymentMethodForm({ method, onSubmit, isPending }: PaymentMethod
       onFinish={onFinish}
       requiredMark={false}
     >
-      <Form.Item name="type" label={<FieldLabel title={t('form.type')} required />}>
-        <Select
-          disabled={!!method}
-          options={PAYMENT_METHOD_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))}
-        />
-      </Form.Item>
+      {method ? (
+        <Form.Item label={<FieldLabel title={t('form.type')} />}>
+          <Typography.Text className="text-base">{t(`types.${method.type}`)}</Typography.Text>
+        </Form.Item>
+      ) : (
+        <Form.Item name="type" label={<FieldLabel title={t('form.type')} required />}>
+          <PaymentMethodTypePicker />
+        </Form.Item>
+      )}
 
       <Form.Item
         name="name"

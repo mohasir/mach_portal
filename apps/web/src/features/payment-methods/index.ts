@@ -1,4 +1,5 @@
 export { PaymentMethodsPage } from './components/PaymentMethodsPage';
+export { PaymentMethodFormPage } from './components/PaymentMethodFormPage';
 export {
   usePaymentMethodsList,
   usePaymentMethodOptions,

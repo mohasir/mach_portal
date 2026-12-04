@@ -99,7 +99,8 @@ método también las puede leer quien registra o consulta pagos.
 Todo se diseña primero para móvil.
 
 - **Catálogo → Métodos de pago:** lista (nombre, tipo, dato principal, estado),
-  tarjetas en móvil y tabla en escritorio. Alta y edición en modal: primero el tipo, luego sus
+  tarjetas en móvil y tabla en escritorio. Alta y edición en una misma pantalla
+  (`/admin/payment-methods/new` y `/[id]/edit`): primero el tipo (fijo al editar), luego sus
   campos. Orden configurable; es el de los selectores. Estado vacío con botón para crear.
 - **Evento → Registrar pago:** selector de métodos activos. Sin métodos, aviso con enlace al
   catálogo; sin permiso para crearlos, indica que lo pida a un administrador.

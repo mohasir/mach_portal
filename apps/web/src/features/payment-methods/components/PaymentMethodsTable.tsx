@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button, Empty } from 'antd';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -20,11 +21,11 @@ import { PaymentMethodCard } from './PaymentMethodCard';
 const LOADING_ROWS = 5;
 
 interface PaymentMethodsTableProps {
-  onEdit: (method: PaymentMethodItem) => void;
   onCreate?: () => void;
 }
 
-export function PaymentMethodsTable({ onEdit, onCreate }: PaymentMethodsTableProps) {
+export function PaymentMethodsTable({ onCreate }: PaymentMethodsTableProps) {
+  const router = useRouter();
   const { t } = useTranslation('paymentMethods');
   const { t: tc } = useTranslation('common');
   const can = useCan();
@@ -41,6 +42,8 @@ export function PaymentMethodsTable({ onEdit, onCreate }: PaymentMethodsTablePro
     ? { ids, isPending, onMove: (id, offset) => reorder(moveId(ids, id, offset)) }
     : undefined;
 
+  const onEdit = (method: PaymentMethodItem) =>
+    router.push(`/admin/payment-methods/${method.id}/edit`);
   const onToggleActive = (method: PaymentMethodItem) =>
     void toggleActive(method.id, !method.isActive).catch(() => {});
   const columns = usePaymentMethodsColumns({ onEdit, onToggleActive, ordering });
