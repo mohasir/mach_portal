@@ -88,7 +88,7 @@ async function run(
     headers,
     method: req.method ?? 'GET',
     baseUrl: '/api/uploads',
-    path: '/event-payments/p1/attachments',
+    path: '/payments/p1/attachments',
   } as unknown as Request;
   await guard(request, res, out.next as unknown as NextFunction);
   return out;
@@ -232,7 +232,7 @@ describe('guardTenantSession', () => {
       expect(rows.map((r) => r.type).sort()).toEqual(['mutation', 'mutation', 'query']);
       expect(rows[0]).toMatchObject({
         tenantId: a.id,
-        path: '/api/uploads/event-payments/p1/attachments',
+        path: '/api/uploads/payments/p1/attachments',
       });
     });
 

@@ -424,6 +424,12 @@ export class QuotesService {
     if (!updated) throw notFound();
     if ('missingRef' in updated) throw refNotFound(updated);
     if ('invalidLine' in updated) throw invalidLineRef(updated);
+    if ('belowPaid' in updated) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        cause: new AppError(ErrorCodes.quote.TOTAL_BELOW_PAID),
+      });
+    }
 
     // Editing a quote that's already a finished sales document (see canGeneratePdf) leaves
     // its PDF out of date — regenerate it in the background so the save itself doesn't wait
@@ -507,12 +513,12 @@ export class QuotesService {
   }
 
   async canArchive(id: string, ownerId?: string) {
-    const hasPayments = await this.repo.hasEventPayments(id, ownerId);
+    const hasPayments = await this.repo.hasPayments(id, ownerId);
     return { canArchive: !hasPayments };
   }
 
   async archive(id: string, userId: string, ownerId?: string) {
-    if (await this.repo.hasEventPayments(id, ownerId)) {
+    if (await this.repo.hasPayments(id, ownerId)) {
       throw new TRPCError({
         code: 'BAD_REQUEST',
         cause: new AppError(ErrorCodes.quote.HAS_PAYMENTS),

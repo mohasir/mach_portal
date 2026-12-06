@@ -4,9 +4,6 @@ import {
   checkRescheduleSchema,
   eventsCalendarQuerySchema,
   eventsListQuerySchema,
-  registerEventPaymentSchema,
-  removeEventPaymentAttachmentSchema,
-  removeEventPaymentSchema,
   removeStaffSchema,
   rescheduleEventSchema,
   updateEventSelectionsSchema,
@@ -18,6 +15,8 @@ import type { ResolvedAccess } from '../../lib/rbac/access';
 import type { ScopeCheck } from '../../lib/rbac/ownerScope';
 import { eventOwnerId } from './events.scope';
 import { eventsModule } from './events.module';
+import { paymentsModule } from '../payments/payments.module';
+import { quotePaymentOwnerId } from '../payments/payments.scope';
 
 type AccessCtx = { user: { id: string }; access: ResolvedAccess };
 
@@ -38,7 +37,12 @@ export const eventsRouter = router({
     .input(z.object({ id: z.uuid() }))
     .query(async ({ input, ctx }) => {
       const detail = await eventsModule(ctx).getById(input.id, ownerScope(ctx));
-      const canViewPayments = can(ctx.access, { [RESOURCES.PAYMENT]: [ACTIONS.READ] });
+      const canViewPayments =
+        can(ctx.access, { [RESOURCES.PAYMENT]: [ACTIONS.READ] }) &&
+        (await paymentsModule(ctx).canReadQuote(
+          detail.quoteId,
+          quotePaymentOwnerId(ctx.access, ctx.user.id, ACTIONS.READ),
+        ));
       const isOwner = ctx.access.isOwner;
       const canViewReschedules = can(ctx.access, {
         [RESOURCES.EVENT]: [ACTIONS.VIEW_RESCHEDULES],
@@ -57,17 +61,6 @@ export const eventsRouter = router({
         reschedules: canViewReschedules ? detail.reschedules : null,
       };
     }),
-
-  registerPayment: guardedProcedure({ [RESOURCES.PAYMENT]: [ACTIONS.CREATE] })
-    .input(z.object({ id: z.uuid(), data: registerEventPaymentSchema }))
-    .mutation(({ input, ctx }) =>
-      eventsModule(ctx).registerPayment(
-        input.id,
-        input.data,
-        ctx.user.id,
-        ownerScope(ctx, [RESOURCES.PAYMENT, ACTIONS.CREATE]),
-      ),
-    ),
 
   // Advisory preview: conflicts never block saving, `reschedule` recomputes them itself.
   checkReschedule: guardedProcedure({ [RESOURCES.EVENT]: [ACTIONS.RESCHEDULE] })
@@ -117,26 +110,6 @@ export const eventsRouter = router({
         input,
         ctx.user.id,
         ownerScope(ctx, [RESOURCES.EVENT, ACTIONS.MANAGE_STAFF_ASSIGNMENTS]),
-      ),
-    ),
-
-  removePaymentAttachment: guardedProcedure({ [RESOURCES.PAYMENT]: [ACTIONS.DELETE] })
-    .input(removeEventPaymentAttachmentSchema)
-    .mutation(({ input, ctx }) =>
-      eventsModule(ctx).removePaymentAttachment(
-        input,
-        ownerScope(ctx, [RESOURCES.PAYMENT, ACTIONS.DELETE]),
-      ),
-    ),
-
-  removePayment: guardedProcedure({ [RESOURCES.PAYMENT]: [ACTIONS.DELETE] })
-    .input(removeEventPaymentSchema)
-    .mutation(({ input, ctx }) =>
-      eventsModule(ctx).removePayment(
-        input.eventId,
-        input.paymentId,
-        ctx.user.id,
-        ownerScope(ctx, [RESOURCES.PAYMENT, ACTIONS.DELETE]),
       ),
     ),
 

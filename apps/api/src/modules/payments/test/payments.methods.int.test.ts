@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { eventHistory, eventPayments, paymentMethods } from '../../../db/schema';
+import { eventHistory, quotePayments, paymentMethods } from '../../../db/schema';
 import {
   addMember,
   createTestUser,
@@ -12,7 +12,7 @@ import {
 import { seedEventsTenant, seedQuoteStages, type EventsSeed } from '../../../test/fixtures/events';
 import { callerFor } from '../../../test/trpcCaller';
 
-describe('event payments over the payment methods catalog', () => {
+describe('payments over the payment methods catalog', () => {
   let a: TestTenant;
   let owner: { id: string };
   let sa: EventsSeed;
@@ -35,17 +35,17 @@ describe('event payments over the payment methods catalog', () => {
     bankId = bank!.id;
   });
 
-  const caller = () => callerFor(a, owner).events;
+  const caller = () => callerFor(a, owner);
   const register = (paymentMethodId: string) =>
-    caller().registerPayment({
-      id: sa.eventId,
+    caller().payments.register({
+      quoteId: sa.quoteId,
       data: { paymentMethodId, amount: 100, paidAt: '2026-01-01' },
     });
   const registered = () =>
     testDb
       .select()
-      .from(eventPayments)
-      .where(and(eq(eventPayments.eventId, sa.eventId), eq(eventPayments.amount, 100)));
+      .from(quotePayments)
+      .where(and(eq(quotePayments.quoteId, sa.quoteId), eq(quotePayments.amount, 100)));
 
   it('copies the name and type of the method, which a later rename does not change', async () => {
     await register(bankId);
@@ -60,7 +60,7 @@ describe('event payments over the payment methods catalog', () => {
         methodType: 'bank',
       }),
     ]);
-    const detail = await caller().getById({ id: sa.eventId });
+    const detail = await caller().events.getById({ id: sa.eventId });
     expect(detail.payments).toContainEqual(
       expect.objectContaining({ methodId: bankId, methodName: 'BCP soles', methodType: 'bank' }),
     );

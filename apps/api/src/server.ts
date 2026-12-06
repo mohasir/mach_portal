@@ -13,7 +13,7 @@ import { queryClient } from './db';
 import { assertAppRoleRestricted } from './db/rls/roleGuard';
 import { env } from './env';
 import { brandingLogoRouter } from './modules/console/branding/branding.express';
-import { eventAttachmentsRouter } from './modules/events/events.express';
+import { paymentAttachmentsRouter } from './modules/payments/payments.express';
 import { productImagesRouter } from './modules/products/products.express';
 
 const app = express();
@@ -32,7 +32,7 @@ app.use(['/api/auth', '/trpc'], (_req, res, next) => {
 // 1) Better Auth BEFORE express.json() — it parses its own body
 app.all('/api/auth/*path', toNodeHandler(auth));
 
-app.use('/api/uploads/event-payments', eventAttachmentsRouter);
+app.use('/api/uploads/payments', paymentAttachmentsRouter);
 app.use('/api/uploads/products', productImagesRouter);
 app.use('/api/uploads/branding', brandingLogoRouter);
 

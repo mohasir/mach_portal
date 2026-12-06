@@ -7,7 +7,8 @@ import { DataTableRowActions } from '@/components/shared/DataTable';
 import { CopyableQuoteNumber } from '@/features/quotes';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useEventRowActions } from '../hooks/useEventRowActions';
-import { PAYMENT_STATUS_BAR_CLASSES, PAYMENT_STATUS_COLORS } from '../helpers';
+import { PAYMENT_STATUS_COLORS } from '@/features/payments';
+import { PAYMENT_STATUS_BAR_CLASSES } from '../helpers';
 import type { Event } from '../types';
 
 type DateBadgeColor = 'mist' | 'blue';
@@ -56,6 +57,7 @@ export function EventCard({
 }: EventCardProps) {
   const { t } = useTranslation('events');
   const { t: tc } = useTranslation('common');
+  const { t: tp } = useTranslation('payments');
   const { dayOfMonth, monthShort, time } = useDateFormatter();
   const rowActions = useEventRowActions({ onAssignStaff });
   const badgeClass = DATE_BADGE_CLASSES[colorDateBadge];
@@ -96,7 +98,7 @@ export function EventCard({
                 <span className="truncate font-medium text-sm">{row.clientName}</span>
                 {showPaymentStatus && (
                   <Tag className="m-0 shrink-0" color={PAYMENT_STATUS_COLORS[row.paymentStatus]}>
-                    {t(`detail.payments.status.${row.paymentStatus}`)}
+                    {tp(`quote.status.${row.paymentStatus}`)}
                   </Tag>
                 )}
               </div>

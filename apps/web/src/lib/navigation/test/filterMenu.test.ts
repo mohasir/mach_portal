@@ -34,6 +34,7 @@ describe('filterMenuByFeatures', () => {
   it('shows quotes items but not event items with only quotes active', () => {
     const hrefs = labels(filterMenuByFeatures(ADMIN_MENU, only('quotes')));
     expect(hrefs).toContain('/admin/quotes');
+    expect(hrefs).toContain('/admin/payments');
     expect(hrefs).not.toContain('/admin/events');
   });
 

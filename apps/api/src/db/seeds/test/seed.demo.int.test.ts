@@ -98,10 +98,26 @@ describe('db:seed --demo=local', () => {
 
   it('registers every seeded payment against a method of its own tenant', async () => {
     const orphans = await testDb.execute(sql`
-      SELECT p.id FROM event_payments p
+      SELECT p.id FROM quote_payments p
       LEFT JOIN payment_methods m ON m.id = p.payment_method_id AND m.tenant_id = p.tenant_id
       WHERE m.id IS NULL`);
     expect(orphans).toHaveLength(0);
+  });
+
+  it('seeds payments only on approved quotes, within their total and matching their flags', async () => {
+    const wrong = await testDb.execute(sql`
+      SELECT q.number, q.stage_id, q.total, q.deposit_amount, q.deposit_paid, q.balance_paid,
+             coalesce(sum(p.amount), 0)::int AS paid
+      FROM quotes q LEFT JOIN quote_payments p ON p.quote_id = q.id
+      GROUP BY q.id
+      HAVING (count(p.id) > 0 AND q.stage_id <> ${QUOTE_STAGE.CONFIRMED})
+        OR coalesce(sum(p.amount), 0) > q.total
+        OR q.deposit_paid <> (coalesce(sum(p.amount), 0) > 0
+                              AND coalesce(sum(p.amount), 0) >= q.deposit_amount)
+        OR q.balance_paid <> (coalesce(sum(p.amount), 0) > 0
+                              AND coalesce(sum(p.amount), 0) >= q.total)`);
+    expect([...wrong]).toEqual([]);
+    expect(await countAll('quote_payments')).toBeGreaterThan(0);
   });
 
   it('every tenant-scoped table has rows for both tenants and none for anyone else', async () => {
@@ -131,8 +147,8 @@ describe('db:seed --demo=local', () => {
       ['events', 'quotes', 'quote_id'],
       ['event_staff', 'events', 'event_id'],
       ['event_staff', 'staff', 'staff_id'],
-      ['event_payments', 'events', 'event_id'],
-      ['event_payment_attachments', 'event_payments', 'payment_id'],
+      ['quote_payments', 'quotes', 'quote_id'],
+      ['quote_payment_attachments', 'quote_payments', 'payment_id'],
       ['event_history', 'events', 'event_id'],
       ['event_reschedules', 'events', 'event_id'],
       ['event_reschedules', 'reschedule_reasons', 'reason_id'],

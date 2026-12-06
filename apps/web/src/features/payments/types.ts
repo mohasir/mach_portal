@@ -13,3 +13,6 @@ export type PaymentsFilters = Pick<
 > & {
   date?: DateRangeValue;
 };
+
+export type QuotePayments = RouterOutputs['payments']['forQuote'];
+export type QuotePaymentStatus = QuotePayments['paymentStatus'];

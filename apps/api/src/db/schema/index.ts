@@ -22,3 +22,4 @@ export * from './productImages';
 export * from './charges';
 export * from './location';
 export * from './paymentMethods';
+export * from './payments';

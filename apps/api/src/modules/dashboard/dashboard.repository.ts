@@ -2,7 +2,7 @@ import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { QUOTE_STAGE } from '@repo/schemas';
 import type { Executor } from '../../db';
 import { tenantEq } from '../../lib/tenancy/tenantEq';
-import { events, eventPayments, quotes, quoteLines, products } from '../../db/schema';
+import { events, quotePayments, quotes, quoteLines, products } from '../../db/schema';
 
 export class DashboardRepository {
   constructor(
@@ -28,16 +28,15 @@ export class DashboardRepository {
 
   async sumRevenue(month: number, year: number) {
     const [row] = await this.db
-      .select({ value: sql<number>`coalesce(sum(${eventPayments.amount}), 0)::int` })
-      .from(eventPayments)
-      .innerJoin(events, and(eq(eventPayments.eventId, events.id), tenantEq(events, this.tenantId)))
-      .innerJoin(quotes, and(eq(events.quoteId, quotes.id), tenantEq(quotes, this.tenantId)))
+      .select({ value: sql<number>`coalesce(sum(${quotePayments.amount}), 0)::int` })
+      .from(quotePayments)
+      .innerJoin(quotes, and(eq(quotePayments.quoteId, quotes.id), tenantEq(quotes, this.tenantId)))
       .where(
         and(
-          tenantEq(eventPayments, this.tenantId),
+          tenantEq(quotePayments, this.tenantId),
           isNull(quotes.archivedAt),
-          sql`extract(month from ${eventPayments.paidAt}) = ${month}`,
-          sql`extract(year from ${eventPayments.paidAt}) = ${year}`,
+          sql`extract(month from ${quotePayments.paidAt}) = ${month}`,
+          sql`extract(year from ${quotePayments.paidAt}) = ${year}`,
         ),
       );
     return row?.value ?? 0;

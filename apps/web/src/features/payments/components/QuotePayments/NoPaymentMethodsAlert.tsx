@@ -6,7 +6,7 @@ import { WrapperAlert } from '@/components/shared/WrapperAlert';
 import { useCan } from '@/lib/auth/useCan';
 
 export function NoPaymentMethodsAlert() {
-  const { t } = useTranslation('events');
+  const { t } = useTranslation('payments');
   const router = useRouter();
   const can = useCan();
   const canCreate = can({ [RESOURCES.PAYMENT_METHOD]: [ACTIONS.CREATE] });
@@ -15,9 +15,9 @@ export function NoPaymentMethodsAlert() {
     <WrapperAlert
       type="warning"
       closeable={false}
-      title={t('detail.payments.register.noMethods')}
-      description={canCreate ? undefined : t('detail.payments.register.noMethodsAsk')}
-      actionText={canCreate ? t('detail.payments.register.noMethodsLink') : undefined}
+      title={t('quote.register.noMethods')}
+      description={canCreate ? undefined : t('quote.register.noMethodsAsk')}
+      actionText={canCreate ? t('quote.register.noMethodsLink') : undefined}
       onAction={() => router.push('/admin/payment-methods')}
     />
   );

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { optionalText, pastOrTodayDate } from './fields';
 import { listQuerySchema } from './pagination';
 import { paymentMethodTypeSchema } from './paymentMethods';
 
@@ -24,3 +25,25 @@ export const paymentsIncomeQuerySchema = z.object({
   groupBy: paymentsIncomeGroupBySchema.default('month'),
 });
 export type PaymentsIncomeQuery = z.infer<typeof paymentsIncomeQuerySchema>;
+
+export const registerPaymentSchema = z.object({
+  paymentMethodId: z.uuid(),
+  amount: z.number().int().positive('events.validation.amountRequired'),
+  // A payment records money already received, so it can't be dated in the future.
+  paidAt: pastOrTodayDate('events.validation.paidAtFuture'),
+  reference: optionalText(120),
+  notes: optionalText(500),
+});
+export type RegisterPaymentInput = z.infer<typeof registerPaymentSchema>;
+
+export const removePaymentSchema = z.object({
+  quoteId: z.uuid(),
+  paymentId: z.uuid(),
+});
+export type RemovePaymentInput = z.infer<typeof removePaymentSchema>;
+
+export const removePaymentAttachmentSchema = z.object({
+  quoteId: z.uuid(),
+  attachmentId: z.uuid(),
+});
+export type RemovePaymentAttachmentInput = z.infer<typeof removePaymentAttachmentSchema>;

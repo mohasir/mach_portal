@@ -100,6 +100,7 @@ describe('resolveRouteFeature', () => {
     expect(resolveRouteFeature('/admin/quotes')).toBe('quotes');
     expect(resolveRouteFeature('/admin/quotes/new')).toBe('quotes');
     expect(resolveRouteFeature('/admin/pipeline')).toBe('quotes');
+    expect(resolveRouteFeature('/admin/payments')).toBe('quotes');
   });
 
   it('maps event-related routes to the events feature', () => {
@@ -107,7 +108,6 @@ describe('resolveRouteFeature', () => {
       '/admin/calendar',
       '/admin/events',
       '/admin/events/abc-123',
-      '/admin/payments',
       '/admin/staff',
       '/admin/event-types',
       '/admin/reschedule-reasons',

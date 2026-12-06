@@ -1,4 +1,3 @@
-import type { PaymentMethodType } from '@repo/schemas';
 import { events } from '../../db/schema';
 import { subtractDays } from '../../lib/utils/date';
 import {
@@ -6,6 +5,12 @@ import {
   type PublicQuoteLine,
   type PublicQuoteLineOption,
 } from '../quotes/quotes.resource';
+import {
+  derivePaymentStatus,
+  quotePaymentsResource,
+  type PaymentAttachmentRow,
+  type PaymentRow,
+} from '../payments/payments.resource';
 
 export const publicEventColumns = {
   id: events.id,
@@ -19,8 +24,6 @@ export const publicEventColumns = {
   locality: events.locality,
   address: events.address,
   totalAmount: events.totalAmount,
-  depositPaid: events.depositPaid,
-  balancePaid: events.balancePaid,
   notes: events.notes,
   completedAt: events.completedAt,
   selectionsConfirmedAt: events.selectionsConfirmedAt,
@@ -39,17 +42,13 @@ export type EventStatus = 'upcoming' | 'completed' | 'cancelled';
 const deriveStatus = (row: { completedAt: Date | null; quoteCancelled: boolean }): EventStatus =>
   row.quoteCancelled ? 'cancelled' : row.completedAt ? 'completed' : 'upcoming';
 
-export type PaymentStatus = 'pending' | 'partial' | 'paid';
-
-export const derivePaymentStatus = (totalAmount: number, totalPaid: number): PaymentStatus =>
-  totalPaid <= 0 ? 'pending' : totalPaid >= totalAmount ? 'paid' : 'partial';
-
 export type EventWithNames = PublicEvent & {
   clientName: string;
   eventTypeName: string | null;
   eventTypeColor: string | null;
   quoteNumber: string;
   quoteCancelled: boolean;
+  quoteTotal: number;
   totalPaid: number;
   createdByName: string | null;
   assignedToName: string | null;
@@ -71,11 +70,9 @@ export const eventListItemResource = (row: EventWithNames) => ({
   locality: row.locality,
   address: row.address,
   totalAmount: row.totalAmount,
-  depositPaid: row.depositPaid,
-  balancePaid: row.balancePaid,
   notes: row.notes,
   status: deriveStatus(row),
-  paymentStatus: derivePaymentStatus(row.totalAmount, row.totalPaid),
+  paymentStatus: derivePaymentStatus(row.quoteTotal, row.totalPaid),
   createdByName: row.createdByName,
   assignedToName: row.assignedToName,
   staff: row.staff ?? [],
@@ -164,53 +161,6 @@ export const eventRescheduleResource = (row: EventRescheduleRow) => ({
 });
 export type EventRescheduleResource = ReturnType<typeof eventRescheduleResource>;
 
-export type EventPaymentRow = {
-  id: string;
-  methodId: string | null;
-  methodName: string;
-  methodType: PaymentMethodType;
-  amount: number;
-  paidAt: string;
-  reference: string | null;
-  notes: string | null;
-  createdByName: string | null;
-  createdAt: Date;
-};
-
-export type EventPaymentAttachmentRow = {
-  id: string;
-  paymentId: string;
-  key: string;
-  url: string;
-  fileName: string;
-  mimeType: string;
-  size: number;
-  createdByName: string | null;
-  createdAt: Date;
-};
-
-export const eventPaymentAttachmentResource = (row: EventPaymentAttachmentRow) => ({
-  id: row.id,
-  url: row.url,
-  fileName: row.fileName,
-  mimeType: row.mimeType,
-  size: row.size,
-  createdByName: row.createdByName,
-  createdAt: row.createdAt,
-});
-export type EventPaymentAttachmentResource = ReturnType<typeof eventPaymentAttachmentResource>;
-
-export const buildEventPaymentDetails = (
-  paymentRows: EventPaymentRow[],
-  attachmentRows: EventPaymentAttachmentRow[],
-) =>
-  paymentRows.map((payment) => ({
-    ...payment,
-    attachments: attachmentRows
-      .filter((a) => a.paymentId === payment.id)
-      .map(eventPaymentAttachmentResource),
-  }));
-
 export type EventHistoryRow = {
   id: string;
   type: string;
@@ -234,22 +184,26 @@ export const buildEventDetail = (
   optionRows: PublicQuoteLineOption[],
   selectionsIncomplete: boolean,
   staffRows: EventStaffRow[],
-  paymentRows: EventPaymentRow[],
-  attachmentRows: EventPaymentAttachmentRow[],
+  paymentRows: PaymentRow[],
+  attachmentRows: PaymentAttachmentRow[],
   historyRows: EventHistoryRow[],
   rescheduleRows: EventRescheduleRow[],
   optionsSelectionDeadlineDays: number,
 ) => {
-  const totalPaid = paymentRows.reduce((sum, p) => sum + p.amount, 0);
+  const { payments, totalPaid, paymentStatus } = quotePaymentsResource(
+    eventRow.quoteTotal,
+    paymentRows,
+    attachmentRows,
+  );
   const selectionsPending =
     selectionsIncomplete && !eventRow.completedAt && !eventRow.quoteCancelled;
   return {
     ...eventListItemResource(eventRow),
     lines: buildQuoteLineDetails(lineRows, optionRows),
     staff: staffRows,
-    payments: buildEventPaymentDetails(paymentRows, attachmentRows),
+    payments,
     totalPaid,
-    paymentStatus: derivePaymentStatus(eventRow.totalAmount, totalPaid),
+    paymentStatus,
     selectionsPending,
     selectionsDeadline:
       selectionsPending && eventRow.eventDate

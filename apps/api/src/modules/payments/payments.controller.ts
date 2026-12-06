@@ -4,8 +4,8 @@ import { ACTIONS, RESOURCES } from '@repo/guards';
 import type { TenantRunner } from '../../db';
 import { ErrorCodes } from '../../lib/errors';
 import type { ResolvedAccess } from '../../lib/rbac/access';
-import { paymentAttachmentsModule } from './events.module';
-import { eventOwnerId } from './events.scope';
+import { paymentAttachmentsModule } from './payments.module';
+import { quotePaymentOwnerId } from './payments.scope';
 
 // Mounted behind guardTenantSession, which sets res.locals.tenantId, userId, access and
 // runInTenant only after every tenant, membership and permission check passed.
@@ -20,18 +20,18 @@ export async function uploadPaymentAttachment(req: Request, res: Response) {
 
   const parsedId = z.uuid().safeParse(req.params['paymentId']);
   if (!parsedId.success) {
-    res.status(400).json({ errorCode: ErrorCodes.eventPayment.NOT_FOUND });
+    res.status(400).json({ errorCode: ErrorCodes.payment.NOT_FOUND });
     return;
   }
   if (!req.file) {
-    res.status(400).json({ errorCode: ErrorCodes.eventPayment.ATTACHMENT_INVALID_TYPE });
+    res.status(400).json({ errorCode: ErrorCodes.payment.ATTACHMENT_INVALID_TYPE });
     return;
   }
   const attachment = await paymentAttachmentsModule(runInTenant, tenantId).add(
     parsedId.data,
     req.file,
     userId,
-    eventOwnerId(access, userId, [RESOURCES.PAYMENT, ACTIONS.UPLOAD_ATTACHMENT]),
+    quotePaymentOwnerId(access, userId, ACTIONS.UPLOAD_ATTACHMENT),
   );
   res.status(201).json(attachment);
 }

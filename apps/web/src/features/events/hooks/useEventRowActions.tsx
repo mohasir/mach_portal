@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
 import type { RowActionItem } from '@/components/shared/DataTable';
 import { useCancelQuote } from '@/features/quotes';
-import { useMarkEventCompleted } from './useEventPayments';
+import { useMarkEventCompleted } from './useEvents';
 import type { Event } from '../types';
 
 interface UseEventRowActionsParams {

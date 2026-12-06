@@ -29,7 +29,7 @@ export function PaymentRowCard({ row, onClick }: PaymentRowCardProps) {
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{row.clientName}</div>
           <div className="truncate text-xs text-gray-500">
-            {date(row.paidAt)} · {row.methodName}
+            {row.quoteNumber} · {date(row.paidAt)} · {row.methodName}
           </div>
         </div>
         <span className="font-semibold text-base">{money(row.amount)}</span>

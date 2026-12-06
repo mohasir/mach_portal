@@ -4,7 +4,7 @@ import { db as defaultDb, type Executor } from '../index';
 import {
   clients,
   eventHistory,
-  eventPayments,
+  quotePayments,
   eventReschedules,
   events,
   notificationReads,
@@ -79,6 +79,7 @@ export async function seedEventActivity(
   const eventRows = await db
     .select({
       id: events.id,
+      quoteId: events.quoteId,
       eventDate: events.eventDate,
       eventTime: events.eventTime,
       quoteNumber: quotes.number,
@@ -100,13 +101,13 @@ export async function seedEventActivity(
 
     const payments = await db
       .select({
-        id: eventPayments.id,
-        amount: eventPayments.amount,
-        methodId: eventPayments.paymentMethodId,
-        methodName: eventPayments.methodName,
+        id: quotePayments.id,
+        amount: quotePayments.amount,
+        methodId: quotePayments.paymentMethodId,
+        methodName: quotePayments.methodName,
       })
-      .from(eventPayments)
-      .where(and(eq(eventPayments.tenantId, tenantId), eq(eventPayments.eventId, event.id)));
+      .from(quotePayments)
+      .where(and(eq(quotePayments.tenantId, tenantId), eq(quotePayments.quoteId, event.quoteId)));
     if (payments.length > 0) {
       await db.insert(eventHistory).values(
         payments.map((p) => ({

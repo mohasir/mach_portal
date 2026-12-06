@@ -113,8 +113,8 @@ describe('module guard on the app router', () => {
 
     await expectNotEnabled(caller.events.markCompleted({ id: seed.eventId }), 'events');
     await expectNotEnabled(
-      caller.events.removePayment({ eventId: seed.eventId, paymentId: seed.paymentId }),
-      'events',
+      caller.payments.remove({ quoteId: seed.quoteId, paymentId: seed.paymentId }),
+      'quotes',
     );
     const list = await caller.events.list(eventsListQuerySchema.parse({}));
     expect(list.items.length).toBeGreaterThan(0);

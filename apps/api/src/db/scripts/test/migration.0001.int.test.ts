@@ -70,6 +70,18 @@ function migrationsUpTo(count: number) {
   return dir;
 }
 
+/** 0022 moves the payments from the event to the quote under new table names. */
+const RENAMED_TABLES: Record<string, string> = {
+  event_payments: 'quote_payments',
+  event_payment_attachments: 'quote_payment_attachments',
+};
+
+function underCurrentNames<T>(byLegacyName: Record<string, T>) {
+  return Object.fromEntries(
+    Object.entries(byLegacyName).map(([t, v]) => [RENAMED_TABLES[t] ?? t, v]),
+  );
+}
+
 async function legacyDb({ withData }: { withData: boolean }) {
   const db = await createDb();
   await runMigrate(db.url, { migrationsFolder: baselineOnly });
@@ -198,7 +210,7 @@ describe('0001 on a legacy database with data', () => {
     legacyTables = await publicTables(db.sql);
     legacyCounts = await countRows(db.sql, legacyTables);
     const { state_settings: _dropped, ...kept } = legacyCounts;
-    survivingCounts = kept;
+    survivingCounts = underCurrentNames(kept);
     legacySets = await legacyColumnSets(db.sql);
     legacyPrints = await fingerprints(db.sql, legacySets);
     const { state_settings: _droppedTable, ...keptSets } = legacySets;
@@ -221,8 +233,8 @@ describe('0001 on a legacy database with data', () => {
         'city',
       ],
       clients: ['city', 'state'],
-      events: ['state', 'city', 'payment_method'],
-      event_payments: ['method'],
+      events: ['state', 'city', 'payment_method', 'deposit_paid', 'balance_paid'],
+      event_payments: ['method', 'event_id'],
     };
     survivingSets = Object.fromEntries(
       Object.entries(keptSets).map(([t, cols]) => [
@@ -230,11 +242,11 @@ describe('0001 on a legacy database with data', () => {
         cols.filter((c) => !droppedColumns[t]?.includes(c)),
       ]),
     );
-    survivingPrints = await fingerprints(db.sql, survivingSets);
+    survivingPrints = underCurrentNames(await fingerprints(db.sql, survivingSets));
     // 0007 renames num_persons to quantity and 0012 products.description to short_description;
     // row content is what must survive.
     renamedSets = Object.fromEntries(
-      Object.entries(survivingSets).map(([t, cols]) => [
+      Object.entries(underCurrentNames(survivingSets)).map(([t, cols]) => [
         t,
         cols.map((c) =>
           c === 'num_persons'
@@ -370,7 +382,7 @@ describe('0001 on a legacy database with data', () => {
         units_of_measure: SYSTEM_UNITS.length,
         tenant_location: 1,
       };
-      const n = created[t] ?? legacyCounts[t] ?? 0;
+      const n = created[t] ?? survivingCounts[t] ?? 0;
       expect(rows, t).toEqual(n === 0 ? [] : [{ tenant_id: orgId, n }]);
     }
   });
@@ -541,11 +553,11 @@ describe('0001 backfill edge cases', () => {
     const post = await verifyMultitenant(db.url);
     // Migrated only up to 0003, so the RLS checks (0005), the feature tables (0006) and the
     // later tables (units_of_measure, 0009; product_categories, 0010; product_images, 0011;
-    // charge_types and quote_charges, 0015; tenant_location and its areas, 0016; platform_audit_log, 0017; tenant_branding, 0018; payment_methods, 0019)
+    // charge_types and quote_charges, 0015; tenant_location and its areas, 0016; platform_audit_log, 0017; tenant_branding, 0018; payment_methods, 0019; quote_payments and their attachments, 0022)
     // legitimately fail
     // here.
     const rlsProblem =
-      /row level security|policy|^tenant_(features?|profile)\w*: missing table$|^(units_of_measure|product_categories|product_images|charge_types|quote_charges|tenant_location|tenant_location_areas|platform_audit_log|tenant_branding|payment_methods): missing table/;
+      /row level security|policy|^tenant_(features?|profile)\w*: missing table$|^(units_of_measure|product_categories|product_images|charge_types|quote_charges|tenant_location|tenant_location_areas|platform_audit_log|tenant_branding|payment_methods|quote_payments|quote_payment_attachments): missing table/;
     expect(post.problems.filter((p) => !rlsProblem.test(p))).toEqual([
       'member: 2 row(s) without role_id',
       `organization: 1 without an owner role that has a member (${SLUG})`,

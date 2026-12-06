@@ -32,7 +32,7 @@ async function run(cookie: string, method = 'POST'): Promise<Call> {
     headers: { cookie },
     method,
     baseUrl: '/api/uploads',
-    path: '/event-payments/p1/attachments',
+    path: '/payments/p1/attachments',
   } as unknown as Request;
   await guardTenantSession(UPLOAD)(request, res, out.next as unknown as NextFunction);
   return out;
@@ -51,22 +51,22 @@ describe('guardTenantSession module gate', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('answers 403 FEATURE_NOT_ENABLED to an upload when events is off', async () => {
-    const cookie = await adminCookie(['quotes', 'notifications']);
+  it('answers 403 FEATURE_NOT_ENABLED to an upload when quotes is off', async () => {
+    const cookie = await adminCookie(['notifications']);
     const r = await run(cookie);
     expect(r.status).toBe(403);
     expect(r.body).toEqual({ errorCode: 'FEATURE_NOT_ENABLED' });
     expect(r.next).not.toHaveBeenCalled();
   });
 
-  it('lets a read through when events is off', async () => {
-    const cookie = await adminCookie(['quotes']);
+  it('lets a read through when quotes is off', async () => {
+    const cookie = await adminCookie(['notifications']);
     const r = await run(cookie, 'GET');
     expect(r.next).toHaveBeenCalledTimes(1);
   });
 
-  it('lets the upload through when events is on', async () => {
-    const cookie = await adminCookie();
+  it('lets the upload through without the events module', async () => {
+    const cookie = await adminCookie(['quotes']);
     const r = await run(cookie);
     expect(r.status).toBeNull();
     expect(r.next).toHaveBeenCalledTimes(1);

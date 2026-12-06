@@ -12,6 +12,8 @@ import { RESOURCES, ACTIONS, can, type ScopedAction } from '@repo/guards';
 import { router, guardedProcedure, guardedShortTxProcedure } from '../../core/trpc/trpc';
 import type { ResolvedAccess } from '../../lib/rbac/access';
 import { ownerIdFor } from '../../lib/rbac/ownerScope';
+import { paymentsModule } from '../payments/payments.module';
+import { quotePaymentOwnerId } from '../payments/payments.scope';
 import { quotesModule, quotesPdfModule } from './quotes.module';
 
 const read = guardedProcedure({ [RESOURCES.QUOTE]: [ACTIONS.READ] });
@@ -57,11 +59,25 @@ export const quotesRouter = router({
     .query(({ ctx, input }) =>
       quotesModule(ctx).list(archivedScope(input, ctx), ownerScope(ctx, ACTIONS.READ)),
     ),
-  getById: read
-    .input(z.object({ id: z.uuid() }))
-    .query(({ ctx, input }) =>
-      quotesModule(ctx).getById(input.id, ownerScope(ctx, ACTIONS.READ), canViewArchived(ctx)),
-    ),
+  getById: read.input(z.object({ id: z.uuid() })).query(async ({ ctx, input }) => {
+    const detail = await quotesModule(ctx).getById(
+      input.id,
+      ownerScope(ctx, ACTIONS.READ),
+      canViewArchived(ctx),
+    );
+    const summary = can(ctx.access, { [RESOURCES.PAYMENT]: [ACTIONS.READ] })
+      ? await paymentsModule(ctx).findForQuote(
+          detail.id,
+          quotePaymentOwnerId(ctx.access, ctx.user.id, ACTIONS.READ),
+        )
+      : undefined;
+    return {
+      ...detail,
+      payments: summary?.payments ?? null,
+      totalPaid: summary?.totalPaid ?? null,
+      paymentStatus: summary?.paymentStatus ?? null,
+    };
+  }),
   // Deliberately NOT ownerScope'd — advisory heads-up that should surface everyone's
   // bookings for that date/time, not just the caller's own.
   checkAvailability: read

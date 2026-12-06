@@ -20,6 +20,7 @@
   },
   "columns": {
     "paidAt": "Fecha",
+    "quote": "Cotización",
     "client": "Cliente",
     "eventType": "Tipo de evento",
     "eventDate": "Fecha del evento",
@@ -45,5 +46,55 @@
       "count": "Pagos"
     },
     "empty": "No hay ingresos para este rango"
+  },
+  "quote": {
+    "title": "Estado de Pago",
+    "total": "Total de la cotización",
+    "paid": "Pagado",
+    "balance": "Saldo",
+    "status": {
+      "pending": "Pendiente",
+      "partial": "Parcial",
+      "paid": "Pagado"
+    },
+    "register": {
+      "title": "Registrar pago",
+      "method": "Método",
+      "methodPlaceholder": "Seleccione…",
+      "percent": "Porcentaje",
+      "percentPlaceholder": "Elegí un %",
+      "amount": "Monto",
+      "date": "Fecha",
+      "reference": "Referencia",
+      "referencePlaceholder": "N° cheque, transferencia…",
+      "notes": "Notas",
+      "submit": "Registrar",
+      "noMethods": "Todavía no hay métodos de pago.",
+      "noMethodsAsk": "Pedile a un administrador que los configure.",
+      "noMethodsLink": "Configurar métodos de pago"
+    },
+    "history": {
+      "title": "Histórico de pagos",
+      "empty": "Sin pagos registrados",
+      "registeredBy": "Registrado por {{name}}"
+    },
+    "registered": "Pago registrado",
+    "remove": "Eliminar pago",
+    "removed": "Pago eliminado",
+    "removeConfirmTitle": "¿Eliminar este pago?",
+    "removeConfirmContent": "Esta acción no se puede deshacer.",
+    "attachments": {
+      "upload": "Comprobante",
+      "uploadModalTitle": "Subir comprobante",
+      "dragText": "Arrastrá el archivo acá o hacé clic para seleccionar",
+      "dragHint": "Imágenes o PDF, hasta {{maxSize}}MB",
+      "uploaded": "Comprobante subido",
+      "remove": "Quitar comprobante",
+      "removed": "Comprobante eliminado",
+      "removeConfirmTitle": "¿Eliminar comprobante?",
+      "removeConfirmContent": "Esta acción no se puede deshacer.",
+      "invalidType": "Ese tipo de archivo no está permitido. Usá una imagen o un PDF",
+      "tooLarge": "El archivo supera el tamaño máximo permitido (10MB)"
+    }
   }
 }

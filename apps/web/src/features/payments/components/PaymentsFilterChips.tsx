@@ -9,6 +9,7 @@ import {
 import { useClientsList } from '@/features/clients';
 import { useEventTypesList } from '@/features/event-types';
 import { PAYMENT_METHOD_ICONS, usePaymentMethodOptions } from '@/features/payment-methods';
+import { useFeature } from '@/lib/auth/useFeature';
 import { fromMethodChipValue, methodTypeChipValue, toMethodChipValue } from '../helpers';
 import type { PaymentsFilters } from '../types';
 
@@ -20,7 +21,11 @@ interface PaymentsFilterChipsProps {
 export function PaymentsFilterChips({ filters, onChange }: PaymentsFilterChipsProps) {
   const { t } = useTranslation('payments');
   const { data: clients } = useClientsList({ nameOnly: true, sortBy: 'name', sortDir: 'asc' });
-  const { data: eventTypes } = useEventTypesList({ sortBy: 'name', sortDir: 'asc' });
+  const eventsActive = useFeature('events');
+  const { data: eventTypes } = useEventTypesList(
+    { sortBy: 'name', sortDir: 'asc' },
+    { enabled: eventsActive },
+  );
   const { data: methods } = usePaymentMethodOptions({ includeInactive: true });
 
   const methodOptions = [
@@ -54,12 +59,14 @@ export function PaymentsFilterChips({ filters, onChange }: PaymentsFilterChipsPr
         value={filters.clientIds ?? []}
         onChange={(ids) => onChange({ clientIds: toFilter(ids) })}
       />
-      <FilterChipSelect
-        label={t('filters.eventType')}
-        options={(eventTypes?.items ?? []).map((type) => ({ value: type.id, label: type.name }))}
-        value={filters.eventTypeIds ?? []}
-        onChange={(ids) => onChange({ eventTypeIds: toFilter(ids) })}
-      />
+      {eventsActive && (
+        <FilterChipSelect
+          label={t('filters.eventType')}
+          options={(eventTypes?.items ?? []).map((type) => ({ value: type.id, label: type.name }))}
+          value={filters.eventTypeIds ?? []}
+          onChange={(ids) => onChange({ eventTypeIds: toFilter(ids) })}
+        />
+      )}
       <FilterChipSelect
         label={t('filters.method')}
         searchable

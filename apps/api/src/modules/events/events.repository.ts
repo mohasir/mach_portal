@@ -22,7 +22,6 @@ import {
   type EventLineSelectionInput,
   type EventsCalendarQuery,
   type EventsListQuery,
-  type RegisterEventPaymentInput,
   type RemoveStaffInput,
 } from '@repo/schemas';
 import type { Executor } from '../../db';
@@ -30,8 +29,7 @@ import {
   clients,
   events,
   eventHistory,
-  eventPayments,
-  eventPaymentAttachments,
+  quotePayments,
   eventReschedules,
   eventStaff,
   eventTypes,
@@ -55,7 +53,7 @@ import {
   type RescheduleWrite,
   type StaffConflictRow,
 } from './events.resource';
-import { PaymentMethodsRepository } from '../paymentMethods/paymentMethods.repository';
+import { PaymentsRepository } from '../payments/payments.repository';
 import { containsPattern } from '../../lib/utils/search';
 
 const sortColumns = {
@@ -84,8 +82,6 @@ const selectionsIncomplete = (tenantId: string) => sql<boolean>`exists (
         and ${tenantEq(quoteLineOptions, tenantId)}
     )
 )`;
-
-type AttachmentInsert = Omit<typeof eventPaymentAttachments.$inferInsert, 'tenantId'>;
 
 export class EventsRepository {
   constructor(
@@ -142,9 +138,11 @@ export class EventsRepository {
 
   private baseSelect() {
     const totalPaidSubquery = this.db
-      .select({ value: sql<number>`coalesce(sum(${eventPayments.amount}), 0)` })
-      .from(eventPayments)
-      .where(and(eq(eventPayments.eventId, events.id), tenantEq(eventPayments, this.tenantId)));
+      .select({ value: sql<number>`coalesce(sum(${quotePayments.amount}), 0)` })
+      .from(quotePayments)
+      .where(
+        and(eq(quotePayments.quoteId, events.quoteId), tenantEq(quotePayments, this.tenantId)),
+      );
 
     return this.db
       .select({
@@ -153,6 +151,9 @@ export class EventsRepository {
         eventTypeName: eventTypes.name,
         eventTypeColor: eventTypes.color,
         quoteNumber: quotes.number,
+        quoteTotal: quotes.total,
+        depositPaid: quotes.depositPaid,
+        balancePaid: quotes.balancePaid,
         quoteCancelled: sql<boolean>`${quotes.stageId} = ${QUOTE_STAGE.CANCELLED}`,
         totalPaid: sql<number>`(${totalPaidSubquery})`,
         createdByName: user.name,
@@ -271,10 +272,10 @@ export class EventsRepository {
       .where(and(this.eventWhere(id), selectionsIncomplete(this.tenantId)));
 
     const staffRows = await this.findStaff(id);
-    const paymentRows = await this.findPayments(id);
-    const attachmentRows = paymentRows.length
-      ? await this.findAttachmentsByPaymentIds(paymentRows.map((p) => p.id))
-      : [];
+    const { paymentRows, attachmentRows } = await new PaymentsRepository(
+      this.db,
+      this.tenantId,
+    ).findByQuote(eventRow.quoteId);
     const historyRows = await this.findHistory(id);
     const rescheduleRows = await this.findReschedules(id);
 
@@ -318,245 +319,6 @@ export class EventsRepository {
       .from(eventStaff)
       .innerJoin(staff, this.staffJoin())
       .where(and(eq(eventStaff.eventId, eventId), tenantEq(eventStaff, this.tenantId)));
-  }
-
-  findPayments(eventId: string) {
-    return this.db
-      .select({
-        id: eventPayments.id,
-        methodId: eventPayments.paymentMethodId,
-        methodName: eventPayments.methodName,
-        methodType: eventPayments.methodType,
-        amount: eventPayments.amount,
-        paidAt: eventPayments.paidAt,
-        reference: eventPayments.reference,
-        notes: eventPayments.notes,
-        createdByName: user.name,
-        createdAt: eventPayments.createdAt,
-      })
-      .from(eventPayments)
-      .leftJoin(user, eq(eventPayments.createdById, user.id))
-      .where(and(eq(eventPayments.eventId, eventId), tenantEq(eventPayments, this.tenantId)))
-      .orderBy(desc(eventPayments.paidAt), desc(eventPayments.createdAt));
-  }
-
-  async registerPayment(
-    eventId: string,
-    data: RegisterEventPaymentInput,
-    createdById: string | null,
-  ) {
-    return this.db.transaction(async (tx) => {
-      const [event] = await tx
-        .select({ totalAmount: events.totalAmount, depositAmount: quotes.depositAmount })
-        .from(events)
-        .innerJoin(quotes, this.quoteJoin())
-        .where(this.eventWhere(eventId))
-        .limit(1);
-      if (!event) return undefined;
-
-      const method = await new PaymentMethodsRepository(tx, this.tenantId).findById(
-        data.paymentMethodId,
-      );
-      if (!method) return 'method-not-found' as const;
-      if (!method.isActive) return 'method-inactive' as const;
-
-      const [sumRow] = await tx
-        .select({ paidSoFar: sql<number>`coalesce(sum(${eventPayments.amount}), 0)::int` })
-        .from(eventPayments)
-        .where(and(eq(eventPayments.eventId, eventId), tenantEq(eventPayments, this.tenantId)));
-
-      const totalPaid = (sumRow?.paidSoFar ?? 0) + data.amount;
-      if (totalPaid > event.totalAmount) return 'exceeds-balance' as const;
-
-      const [inserted] = await tx
-        .insert(eventPayments)
-        .values({
-          eventId,
-          ...data,
-          methodName: method.name,
-          methodType: method.type,
-          createdById,
-          tenantId: this.tenantId,
-        })
-        .returning({ id: eventPayments.id });
-      await tx
-        .update(events)
-        .set({
-          depositPaid: totalPaid >= event.depositAmount,
-          balancePaid: totalPaid >= event.totalAmount,
-        })
-        .where(this.eventWhere(eventId));
-
-      await tx.insert(eventHistory).values({
-        eventId,
-        type: 'payment_registered',
-        data: {
-          paymentId: inserted!.id,
-          amount: data.amount,
-          methodId: method.id,
-          methodName: method.name,
-        },
-        changedById: createdById,
-        tenantId: this.tenantId,
-      });
-
-      return 'ok' as const;
-    });
-  }
-
-  // Deletes the payment (its attachment rows cascade at the DB level — the caller still
-  // needs the returned keys to clean up the actual files in R2, which don't cascade),
-  // recomputes depositPaid/balancePaid from what's left, and logs the removal.
-  async removePayment(eventId: string, paymentId: string, changedById: string) {
-    return this.db.transaction(async (tx) => {
-      const [payment] = await tx
-        .select({
-          id: eventPayments.id,
-          amount: eventPayments.amount,
-          methodId: eventPayments.paymentMethodId,
-          methodName: eventPayments.methodName,
-        })
-        .from(eventPayments)
-        .where(
-          and(
-            eq(eventPayments.id, paymentId),
-            eq(eventPayments.eventId, eventId),
-            tenantEq(eventPayments, this.tenantId),
-          ),
-        )
-        .limit(1);
-      if (!payment) return undefined;
-
-      const [event] = await tx
-        .select({ totalAmount: events.totalAmount, depositAmount: quotes.depositAmount })
-        .from(events)
-        .innerJoin(quotes, this.quoteJoin())
-        .where(this.eventWhere(eventId))
-        .limit(1);
-      if (!event) return undefined;
-
-      const attachments = await tx
-        .select({ key: eventPaymentAttachments.key })
-        .from(eventPaymentAttachments)
-        .where(
-          and(
-            eq(eventPaymentAttachments.paymentId, paymentId),
-            tenantEq(eventPaymentAttachments, this.tenantId),
-          ),
-        );
-
-      await tx
-        .delete(eventPayments)
-        .where(and(eq(eventPayments.id, paymentId), tenantEq(eventPayments, this.tenantId)));
-
-      const [sumRow] = await tx
-        .select({ paidSoFar: sql<number>`coalesce(sum(${eventPayments.amount}), 0)::int` })
-        .from(eventPayments)
-        .where(and(eq(eventPayments.eventId, eventId), tenantEq(eventPayments, this.tenantId)));
-      const totalPaid = sumRow?.paidSoFar ?? 0;
-
-      await tx
-        .update(events)
-        .set({
-          depositPaid: totalPaid >= event.depositAmount,
-          balancePaid: totalPaid >= event.totalAmount,
-        })
-        .where(this.eventWhere(eventId));
-
-      await tx.insert(eventHistory).values({
-        eventId,
-        type: 'payment_removed',
-        data: { paymentId: payment.id, amount: payment.amount, methodId: payment.methodId,
-          methodName: payment.methodName },
-        changedById,
-        tenantId: this.tenantId,
-      });
-
-      return { payment, attachmentKeys: attachments.map((a) => a.key) };
-    });
-  }
-
-  async findPaymentById(paymentId: string) {
-    const [row] = await this.db
-      .select({ id: eventPayments.id, eventId: eventPayments.eventId })
-      .from(eventPayments)
-      .innerJoin(events, and(eq(eventPayments.eventId, events.id), tenantEq(events, this.tenantId)))
-      .innerJoin(quotes, this.quoteJoin())
-      .where(
-        and(
-          eq(eventPayments.id, paymentId),
-          tenantEq(eventPayments, this.tenantId),
-          isNull(quotes.archivedAt),
-        ),
-      )
-      .limit(1);
-    return row;
-  }
-
-  findAttachmentsByPaymentIds(paymentIds: string[]) {
-    return this.db
-      .select({
-        id: eventPaymentAttachments.id,
-        paymentId: eventPaymentAttachments.paymentId,
-        key: eventPaymentAttachments.key,
-        url: eventPaymentAttachments.url,
-        fileName: eventPaymentAttachments.fileName,
-        mimeType: eventPaymentAttachments.mimeType,
-        size: eventPaymentAttachments.size,
-        createdByName: user.name,
-        createdAt: eventPaymentAttachments.createdAt,
-      })
-      .from(eventPaymentAttachments)
-      .leftJoin(user, eq(eventPaymentAttachments.createdById, user.id))
-      .where(
-        and(
-          inArray(eventPaymentAttachments.paymentId, paymentIds),
-          tenantEq(eventPaymentAttachments, this.tenantId),
-        ),
-      )
-      .orderBy(desc(eventPaymentAttachments.createdAt));
-  }
-
-  createAttachment(data: AttachmentInsert) {
-    return this.db
-      .insert(eventPaymentAttachments)
-      .values({ ...data, tenantId: this.tenantId })
-      .returning()
-      .then((r) => r[0]);
-  }
-
-  async deleteAttachment(eventId: string, attachmentId: string) {
-    return this.db.transaction(async (tx) => {
-      const [row] = await tx
-        .select({ id: eventPaymentAttachments.id, key: eventPaymentAttachments.key })
-        .from(eventPaymentAttachments)
-        .innerJoin(
-          eventPayments,
-          and(
-            eq(eventPaymentAttachments.paymentId, eventPayments.id),
-            tenantEq(eventPayments, this.tenantId),
-          ),
-        )
-        .where(
-          and(
-            eq(eventPaymentAttachments.id, attachmentId),
-            eq(eventPayments.eventId, eventId),
-            tenantEq(eventPaymentAttachments, this.tenantId),
-          ),
-        )
-        .limit(1);
-      if (!row) return undefined;
-
-      await tx
-        .delete(eventPaymentAttachments)
-        .where(
-          and(
-            eq(eventPaymentAttachments.id, attachmentId),
-            tenantEq(eventPaymentAttachments, this.tenantId),
-          ),
-        );
-      return row;
-    });
   }
 
   markCompleted(id: string, changedById: string) {

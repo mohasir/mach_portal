@@ -36,7 +36,7 @@ export const CLIENTS_ITEM: NavItem = {
 };
 
 export const PAYMENTS_ITEM: NavItem = {
-  feature: 'events',
+  feature: 'quotes',
   label: 'nav.payments',
   href: '/admin/payments',
   icon: 'payments',

@@ -1,11 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CreateEventTypeInput, EventTypesListQuery, UpdateEventTypeInput } from '@repo/schemas';
+import type {
+  CreateEventTypeInput,
+  EventTypesListQuery,
+  UpdateEventTypeInput,
+} from '@repo/schemas';
 import { useTRPC } from '@/lib/trpc/client';
 import { useApiError } from '@/lib/error/useApiError';
 
-export function useEventTypesList(query: EventTypesListQuery) {
+export function useEventTypesList(query: EventTypesListQuery, options?: { enabled?: boolean }) {
   const trpc = useTRPC();
-  return useQuery({ ...trpc.eventTypes.list.queryOptions(query), placeholderData: keepPreviousData });
+  return useQuery({
+    ...trpc.eventTypes.list.queryOptions(query),
+    placeholderData: keepPreviousData,
+    enabled: options?.enabled,
+  });
 }
 
 export function useCreateEventType() {

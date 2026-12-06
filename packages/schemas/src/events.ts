@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { listQuerySchema } from './pagination';
-import { optionalText, pastOrTodayDate } from './fields';
+import { optionalText } from './fields';
 
 // "upcoming"/"past" bucket by eventDate vs. today — a separate axis from the derived
 // upcoming/completed/cancelled `status` (events.resource.ts), which tracks completion, not time.
@@ -20,16 +20,6 @@ export const eventsCalendarQuerySchema = z.object({
 });
 export type EventsCalendarQuery = z.infer<typeof eventsCalendarQuerySchema>;
 
-export const registerEventPaymentSchema = z.object({
-  paymentMethodId: z.uuid(),
-  amount: z.number().int().positive('events.validation.amountRequired'),
-  // A payment records money already received, so it can't be dated in the future.
-  paidAt: pastOrTodayDate('events.validation.paidAtFuture'),
-  reference: optionalText(120),
-  notes: optionalText(500),
-});
-export type RegisterEventPaymentInput = z.infer<typeof registerEventPaymentSchema>;
-
 export const assignStaffSchema = z.object({
   eventId: z.uuid(),
   staffId: z.uuid(),
@@ -42,18 +32,6 @@ export const removeStaffSchema = z.object({
   staffId: z.uuid(),
 });
 export type RemoveStaffInput = z.infer<typeof removeStaffSchema>;
-
-export const removeEventPaymentSchema = z.object({
-  eventId: z.uuid(),
-  paymentId: z.uuid(),
-});
-export type RemoveEventPaymentInput = z.infer<typeof removeEventPaymentSchema>;
-
-export const removeEventPaymentAttachmentSchema = z.object({
-  eventId: z.uuid(),
-  attachmentId: z.uuid(),
-});
-export type RemoveEventPaymentAttachmentInput = z.infer<typeof removeEventPaymentAttachmentSchema>;
 
 // One entry per (quoteLine, optionGroup) being resolved — mirrors quoteLineSelectionSchema
 // (quotes.ts) but scoped to a specific line rather than a whole new line.
