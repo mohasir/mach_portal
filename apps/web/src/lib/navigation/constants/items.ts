@@ -36,11 +36,19 @@ export const CLIENTS_ITEM: NavItem = {
 };
 
 export const PAYMENTS_ITEM: NavItem = {
-  feature: 'events',
+  feature: 'quotes',
   label: 'nav.payments',
   href: '/admin/payments',
   icon: 'payments',
   guard: { [RESOURCES.PAYMENT]: [READ] },
+};
+
+export const INVOICES_ITEM: NavItem = {
+  feature: 'invoicing',
+  label: 'nav.invoices',
+  href: '/admin/invoices',
+  icon: 'invoices',
+  guard: { [RESOURCES.INVOICE]: [READ] },
 };
 
 export const QUOTES_ITEM: NavItem = {
@@ -174,6 +182,7 @@ export const NAV_ITEMS = {
   EVENTS: EVENTS_ITEM,
   CLIENTS: CLIENTS_ITEM,
   PAYMENTS: PAYMENTS_ITEM,
+  INVOICES: INVOICES_ITEM,
   QUOTES: QUOTES_ITEM,
   QUOTE_BUILDER: QUOTE_BUILDER_ITEM,
   PIPELINE: PIPELINE_ITEM,

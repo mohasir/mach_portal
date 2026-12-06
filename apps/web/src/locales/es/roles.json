@@ -95,6 +95,7 @@
       "enable": "Reactivar",
       "duplicate": "Duplicar",
       "upload_attachment": "Subir comprobante",
+      "void": "Anular",
       "view": "Ver sección",
       "manage_selections": "Elegir opciones del evento",
       "manage_line_pricing": "Personalizar cantidad y precio de línea",
@@ -162,6 +163,14 @@
       "payment_method": {
         "label": "Métodos de pago",
         "caption": "Formas de pago y datos para cobrar, usadas al registrar pagos."
+      },
+      "invoice": {
+        "label": "Facturas",
+        "caption": "Emitir, consultar y anular las facturas de las cotizaciones aprobadas."
+      },
+      "invoice_settings": {
+        "label": "Ajustes de facturación",
+        "caption": "Prefijo del número y si se cobra al facturar."
       },
       "product_category": {
         "label": "Categorías",

@@ -53,18 +53,6 @@ describe('events router owner scope', () => {
     await expect(listIds(callerFor(tenant, me))).resolves.toEqual([seed.event2Id]);
   });
 
-  it('restricts to own events when the role has no event.read grant', async () => {
-    const { tenant, me, seed } = await setup();
-    await addMemberWithGrants(me.id, tenant.id, [[RESOURCES.PAYMENT, ACTIONS.DELETE, 'all']]);
-    const caller = callerFor(tenant, me);
-    await expect(
-      caller.events.removePaymentAttachment({
-        eventId: seed.eventId,
-        attachmentId: seed.attachmentId,
-      }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-  });
-
   it('checks the scope of the gating action on mutations, not only event.read', async () => {
     const { tenant, me, seed } = await setup();
     await addMemberWithGrants(me.id, tenant.id, [
@@ -80,19 +68,5 @@ describe('events router owner scope', () => {
     await expect(
       caller.events.assignStaff({ eventId: seed.event2Id, staffId: seed.freeStaffId }),
     ).resolves.toBeDefined();
-  });
-
-  it('a payment action with scope own restricts even when event.read is all', async () => {
-    const { tenant, me, seed } = await setup();
-    await addMemberWithGrants(me.id, tenant.id, [
-      [RESOURCES.EVENT, ACTIONS.READ, 'all'],
-      [RESOURCES.PAYMENT, ACTIONS.DELETE, 'own'],
-    ]);
-    await expect(
-      callerFor(tenant, me).events.removePaymentAttachment({
-        eventId: seed.eventId,
-        attachmentId: seed.attachmentId,
-      }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND', cause: { code: 'EVENT_NOT_FOUND' } });
   });
 });

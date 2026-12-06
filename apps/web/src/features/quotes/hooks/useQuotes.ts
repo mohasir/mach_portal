@@ -67,7 +67,11 @@ export function useUpdateQuote() {
   const qc = useQueryClient();
   const mutation = useMutation(
     trpc.quotes.update.mutationOptions({
-      onSuccess: () => qc.invalidateQueries(trpc.quotes.pathFilter()),
+      onSuccess: () =>
+        Promise.all([
+          qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.payments.pathFilter()),
+        ]),
     }),
   );
   return {
@@ -86,7 +90,11 @@ export function useUpdateQuoteStage() {
     trpc.quotes.updateStage.mutationOptions({
       onSuccess: () => {
         message.success(t('pipeline.moveSuccess'));
-        return qc.invalidateQueries(trpc.quotes.pathFilter());
+        return Promise.all([
+          qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
+          qc.invalidateQueries(trpc.payments.pathFilter()),
+        ]);
       },
       onError,
     }),
@@ -107,7 +115,11 @@ export function useApproveQuote() {
     trpc.quotes.approve.mutationOptions({
       onSuccess: () => {
         message.success(t('pipeline.moveSuccess'));
-        return qc.invalidateQueries(trpc.quotes.pathFilter());
+        return Promise.all([
+          qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
+          qc.invalidateQueries(trpc.payments.pathFilter()),
+        ]);
       },
       onError,
     }),
@@ -130,7 +142,9 @@ export function useCancelQuote() {
         message.success(t('pipeline.moveSuccess'));
         return Promise.all([
           qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
           qc.invalidateQueries(trpc.events.pathFilter()),
+          qc.invalidateQueries(trpc.payments.pathFilter()),
         ]);
       },
       onError,
@@ -228,6 +242,7 @@ export function useArchiveQuote() {
       onSuccess: () =>
         Promise.all([
           qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
           qc.invalidateQueries(trpc.events.pathFilter()),
           qc.invalidateQueries(trpc.dashboard.pathFilter()),
         ]),

@@ -40,6 +40,8 @@ const GRANTED_BY_LATER_MIGRATIONS = [
   'charge_type',
   'payment_method',
   'location_settings',
+  'invoice',
+  'invoice_settings',
 ];
 
 // 0003 also created a permissionless Member role, which is no longer a base role.

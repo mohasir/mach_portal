@@ -5,13 +5,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { TRPCError } from '@trpc/server';
 import type { Database } from '../../../db';
 import * as schema from '../../../db/schema';
-import { eventPaymentAttachments, eventPayments } from '../../../db/schema';
+import { quotePaymentAttachments, quotePayments } from '../../../db/schema';
 import { settleBackgroundTasks } from '../../../lib/background';
 import { addMember, createTestTenant, createTestUser, resetDb, testDb } from '../../../test/db';
 import { seedEventsTenant, seedQuoteStages, type EventsSeed } from '../../../test/fixtures/events';
 import { testAppDatabaseUrl } from '../../../test/roles';
 import { callerFor } from '../../../test/trpcCaller';
-import { EventsService } from '../events.service';
+import { PaymentsService } from '../payments.service';
 
 // Each storage delete records whether the row it cleans up was still visible to another
 // connection at that moment, i.e. whether the request transaction had already committed.
@@ -36,9 +36,9 @@ beforeAll(() => {
   probe.rows = async (key) =>
     (
       await testDb
-        .select({ id: eventPaymentAttachments.id })
-        .from(eventPaymentAttachments)
-        .where(eq(eventPaymentAttachments.key, key))
+        .select({ id: quotePaymentAttachments.id })
+        .from(quotePaymentAttachments)
+        .where(eq(quotePaymentAttachments.key, key))
     ).length;
 });
 
@@ -50,9 +50,9 @@ const attachmentRows = (key: string) => probe.rows(key);
 const paymentRows = async (id: string) =>
   (
     await testDb
-      .select({ id: eventPayments.id })
-      .from(eventPayments)
-      .where(eq(eventPayments.id, id))
+      .select({ id: quotePayments.id })
+      .from(quotePayments)
+      .where(eq(quotePayments.id, id))
   ).length;
 
 describe('payment removals delete storage only after commit (app role)', () => {
@@ -75,11 +75,11 @@ describe('payment removals delete storage only after commit (app role)', () => {
     vi.restoreAllMocks();
   });
 
-  it('removePaymentAttachment deletes the file once the row removal has committed', async () => {
+  it('removeAttachment deletes the file once the row removal has committed', async () => {
     const caller = callerFor(tenant, { id: tenant.userId }, appDb);
     await expect(
-      caller.events.removePaymentAttachment({
-        eventId: seed.eventId,
+      caller.payments.removeAttachment({
+        quoteId: seed.quoteId,
         attachmentId: seed.attachmentId,
       }),
     ).resolves.toEqual({ ok: true });
@@ -89,10 +89,10 @@ describe('payment removals delete storage only after commit (app role)', () => {
     expect(seenRows).toEqual([0]);
   });
 
-  it('removePayment deletes the files once the payment removal has committed', async () => {
+  it('remove deletes the files once the payment removal has committed', async () => {
     const caller = callerFor(tenant, { id: tenant.userId }, appDb);
     await expect(
-      caller.events.removePayment({ eventId: seed.eventId, paymentId: seed.paymentId }),
+      caller.payments.remove({ quoteId: seed.quoteId, paymentId: seed.paymentId }),
     ).resolves.toEqual({ ok: true });
     await settleBackgroundTasks();
 
@@ -107,8 +107,8 @@ describe('payment removals delete storage only after commit (app role)', () => {
     const caller = callerFor(tenant, { id: tenant.userId }, appDb);
 
     await expect(
-      caller.events.removePaymentAttachment({
-        eventId: seed.eventId,
+      caller.payments.removeAttachment({
+        quoteId: seed.quoteId,
         attachmentId: seed.attachmentId,
       }),
     ).resolves.toEqual({ ok: true });
@@ -118,10 +118,10 @@ describe('payment removals delete storage only after commit (app role)', () => {
     expect(await attachmentRows(seed.attachmentKey)).toBe(0);
   });
 
-  it('a request that rolls back after removePaymentAttachment deletes no file', async () => {
-    const original = EventsService.prototype.removePaymentAttachment;
-    vi.spyOn(EventsService.prototype, 'removePaymentAttachment').mockImplementation(async function (
-      this: EventsService,
+  it('a request that rolls back after removeAttachment deletes no file', async () => {
+    const original = PaymentsService.prototype.removeAttachment;
+    vi.spyOn(PaymentsService.prototype, 'removeAttachment').mockImplementation(async function (
+      this: PaymentsService,
       ...args
     ) {
       await original.apply(this, args);
@@ -130,8 +130,8 @@ describe('payment removals delete storage only after commit (app role)', () => {
     const caller = callerFor(tenant, { id: tenant.userId }, appDb);
 
     await expect(
-      caller.events.removePaymentAttachment({
-        eventId: seed.eventId,
+      caller.payments.removeAttachment({
+        quoteId: seed.quoteId,
         attachmentId: seed.attachmentId,
       }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
@@ -141,10 +141,10 @@ describe('payment removals delete storage only after commit (app role)', () => {
     expect(await attachmentRows(seed.attachmentKey)).toBe(1);
   });
 
-  it('a request that rolls back after removePayment deletes no file', async () => {
-    const original = EventsService.prototype.removePayment;
-    vi.spyOn(EventsService.prototype, 'removePayment').mockImplementation(async function (
-      this: EventsService,
+  it('a request that rolls back after remove deletes no file', async () => {
+    const original = PaymentsService.prototype.remove;
+    vi.spyOn(PaymentsService.prototype, 'remove').mockImplementation(async function (
+      this: PaymentsService,
       ...args
     ) {
       await original.apply(this, args);
@@ -153,7 +153,7 @@ describe('payment removals delete storage only after commit (app role)', () => {
     const caller = callerFor(tenant, { id: tenant.userId }, appDb);
 
     await expect(
-      caller.events.removePayment({ eventId: seed.eventId, paymentId: seed.paymentId }),
+      caller.payments.remove({ quoteId: seed.quoteId, paymentId: seed.paymentId }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
     await settleBackgroundTasks();
 

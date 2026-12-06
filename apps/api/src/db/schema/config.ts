@@ -1,4 +1,5 @@
-import { boolean, pgTable, integer, numeric, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, check, pgTable, integer, numeric, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { tenantId } from './tenantColumn';
 import { tenantIsolationPolicy } from '../rls/policy';
 
@@ -21,10 +22,15 @@ export const appSettings = pgTable(
     defaultTaxRate: numeric('default_tax_rate', { mode: 'number', precision: 6, scale: 5 })
       .notNull()
       .default(0),
+    // Whether creating and invoicing a quote also registers its full payment.
+    invoiceSettlement: text('invoice_settlement').notNull().default('ask'),
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  () => [tenantIsolationPolicy('app_settings')],
+  (t) => [
+    check('app_settings_invoice_settlement_check', sql`${t.invoiceSettlement} in ('never', 'ask', 'always')`),
+    tenantIsolationPolicy('app_settings'),
+  ],
 ).enableRLS();

@@ -4,16 +4,16 @@ import { Skeleton, Tabs } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
 import { useProductCatalog } from '@/features/catalog';
+import { QuotePayments } from '@/features/payments';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useCan } from '@/lib/auth/useCan';
 import { useEvent } from '../../hooks/useEvents';
-import type { EventDetail } from '../../types';
+import type { EventDetail, EventDetailWithPayments } from '../../types';
 import { EventAttachments } from './EventAttachments';
 import { EventHeader } from './EventHeader';
 import { EventComposition } from './EventComposition';
 import { EventHistoryCard } from './EventHistoryCard';
 import { EventReschedulesCard } from './EventReschedulesCard';
-import { EventPayments, type EventDetailWithPayments } from './EventPayments';
 import { EventStaffPanel } from './EventStaffPanel';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 
@@ -68,7 +68,7 @@ export function EventDetailPage({ eventId, initialTab }: EventDetailPageProps) {
       hasPaymentsData(event) && {
         key: 'payments',
         label: t('detail.tabs.payments'),
-        children: <EventPayments event={event} />,
+        children: <QuotePayments quoteId={event.quoteId} />,
       },
     canViewPayments &&
       hasPaymentsData(event) && {

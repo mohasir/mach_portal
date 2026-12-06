@@ -17,7 +17,6 @@ import { rescheduleReasons } from './rescheduleReasons';
 import { staff } from './staff';
 import { user } from './auth';
 import { tenantId } from './tenantColumn';
-import { paymentMethods, paymentMethodTypeEnum } from './paymentMethods';
 import { tenantIsolationPolicy } from '../rls/policy';
 
 export const events = pgTable(
@@ -40,8 +39,6 @@ export const events = pgTable(
     locality: text('locality'),
     address: text('address'),
     totalAmount: integer('total_amount').notNull(),
-    depositPaid: boolean('deposit_paid').default(false).notNull(),
-    balancePaid: boolean('balance_paid').default(false).notNull(),
     notes: text('notes'),
     completedAt: timestamp('completed_at'),
     selectionsConfirmedAt: timestamp('selections_confirmed_at'),
@@ -75,34 +72,6 @@ export const eventStaff = pgTable(
     unique('event_staff_event_staff_unique').on(t.eventId, t.staffId),
     index('event_staff_tenant_idx').on(t.tenantId),
     tenantIsolationPolicy('event_staff'),
-  ],
-).enableRLS();
-
-export const eventPayments = pgTable(
-  'event_payments',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    tenantId: tenantId(),
-    eventId: uuid('event_id')
-      .notNull()
-      .references(() => events.id, { onDelete: 'cascade' }),
-    // Null for payments recorded before the catalog; name and type are copied so that editing the
-    // method never rewrites the history.
-    paymentMethodId: uuid('payment_method_id').references(() => paymentMethods.id, {
-      onDelete: 'restrict',
-    }),
-    methodName: text('method_name').notNull(),
-    methodType: paymentMethodTypeEnum('method_type').notNull(),
-    amount: integer('amount').notNull(),
-    paidAt: date('paid_at', { mode: 'string' }).notNull(),
-    reference: text('reference'),
-    notes: text('notes'),
-    createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (t) => [
-    index('event_payments_tenant_idx').on(t.tenantId),
-    tenantIsolationPolicy('event_payments'),
   ],
 ).enableRLS();
 
@@ -153,27 +122,5 @@ export const eventReschedules = pgTable(
   (t) => [
     index('event_reschedules_tenant_idx').on(t.tenantId),
     tenantIsolationPolicy('event_reschedules'),
-  ],
-).enableRLS();
-
-export const eventPaymentAttachments = pgTable(
-  'event_payment_attachments',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    tenantId: tenantId(),
-    paymentId: uuid('payment_id')
-      .notNull()
-      .references(() => eventPayments.id, { onDelete: 'cascade' }),
-    key: text('key').notNull(),
-    url: text('url').notNull(),
-    fileName: text('file_name').notNull(),
-    mimeType: text('mime_type').notNull(),
-    size: integer('size').notNull(),
-    createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (t) => [
-    index('event_payment_attachments_tenant_idx').on(t.tenantId),
-    tenantIsolationPolicy('event_payment_attachments'),
   ],
 ).enableRLS();

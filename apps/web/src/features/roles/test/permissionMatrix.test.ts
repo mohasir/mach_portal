@@ -45,18 +45,18 @@ describe('buildMatrix', () => {
 
   it('includes a resource that is new to the catalog without any matrix change', () => {
     const catalog: MatrixCatalog = {
-      resources: () => [...catalogResources(), 'invoice'],
+      resources: () => [...catalogResources(), 'report'],
       actions: (resource) =>
-        resource === 'invoice' ? ['read', 'export'] : catalogActions(resource),
+        resource === 'report' ? ['read', 'export'] : catalogActions(resource),
     };
     const matrix = buildMatrix(catalog);
     const other = matrix.find((g) => g.key === 'other');
     expect(other?.resources).toEqual([
       {
-        resource: 'invoice',
+        resource: 'report',
         actions: [
-          { action: 'read', key: 'invoice.read', scoped: false },
-          { action: 'export', key: 'invoice.export', scoped: false },
+          { action: 'read', key: 'report.read', scoped: false },
+          { action: 'export', key: 'report.export', scoped: false },
         ],
       },
     ]);
@@ -92,7 +92,9 @@ describe('buildMatrix', () => {
     expect(resourceGroup(RESOURCES.PRODUCT)).toBe('catalog');
     expect(resourceGroup(RESOURCES.TAX_RATES)).toBe('settings');
     expect(resourceGroup(RESOURCES.ROLE)).toBe('administration');
-    expect(resourceGroup('invoice')).toBe('other');
+    expect(resourceGroup('report')).toBe('other');
+    expect(resourceGroup(RESOURCES.INVOICE)).toBe('operations');
+    expect(resourceGroup(RESOURCES.INVOICE_SETTINGS)).toBe('settings');
   });
 });
 

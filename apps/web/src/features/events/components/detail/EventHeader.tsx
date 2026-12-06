@@ -16,7 +16,7 @@ import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { copyToClipboard } from '@/lib/utils/clipboard';
 import { EVENT_STATUS_COLORS, getEventDisplayStatus, isEventPastDue } from '../../helpers';
-import { useMarkEventCompleted } from '../../hooks/useEventPayments';
+import { useMarkEventCompleted } from '../../hooks/useEvents';
 import type { EventDetail } from '../../types';
 
 interface EventHeaderProps {

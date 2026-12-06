@@ -527,7 +527,7 @@ shortTxProcedure / guardedShortTxProcedure → mismas comprobaciones sin transac
 - **Admin de plataforma** sin membresía: recibe `OWNER_ACCESS` (acceso de dueño sintético, sin rol: `roleId` nulo, versión `owner:0`) y su acceso se audita (abajo).
 - **Cabecera `x-permissions-version`** (`core/express/const/headers.ts`): toda respuesta de un procedure con tenant lleva `<roleId>:<roleVersion>` (`permissionsVersion(access)`); `cors.ts` la expone (`exposedHeaders`). Cada edición de un rol incrementa su `version`, y un cambio de rol del miembro cambia el `roleId`: la web compara la cabecera con lo que tiene cargado y recarga sus permisos (`docs/frontend/architecture.md` §9.2). `tenant.permissions` (permisos completos + nombre del rol) y `tenant.permissionsVersion` usan `protectedProcedure`: cualquier miembro puede leer los suyos.
 - **Alcance "solo los suyos"** (`own`/`all`): una acción de `SCOPED_ACTIONS` (`@repo/guards`) puede otorgarse con alcance `own`. El procedure gateado por esa acción calcula el dueño a filtrar con `ownerIdFor(ctx.access, ctx.user.id, [recurso, acción])` (`lib/rbac/ownerScope.ts`; en cotizaciones el helper `ownerScope` del router, en eventos `eventOwnerId`, que suma siempre `event.read`) y lo pasa al service; el repository filtra por creador o asignado (eventos y pagos, por la cotización de la que cuelgan). Solo con alcance `all` en todos los checks se levanta el filtro; un permiso ausente también restringe. **Regla:** cada procedure combina el alcance de `read` del recurso con el **de la acción que lo gatea** y gana el más estricto (así `quote.read=own` + `quote.update=all` no modifica cotizaciones que no puede ver), y el tipo `ScopedCheck` rechaza en compilación un par que no esté en `SCOPED_ACTIONS`. El test `lib/rbac/test/scopedActions.test.ts` cubre la otra dirección: falla si un par de `SCOPED_ACTIONS` (que el editor ofrece como own/all) no lo filtra ningún procedure. Una acción entre dueños por naturaleza (ej. `quote.manage_assignment`, reasignar) **no** va en `SCOPED_ACTIONS` ni se filtra.
-- Las rutas de Express fuera de tRPC (hoy `/api/uploads/event-payments` y `/api/uploads/products`) usan el middleware `guardTenantSession` (`core/express/middleware/`), que replica la cadena `shortTxProcedure` check por check y en el mismo orden (`evaluateTenantAccess` + `resolveAccess` en una transacción corta + `can`) y deja el acceso en `res.locals.access` y el ejecutor de transacciones cortas en `res.locals.runInTenant` (§12.5). Una ruta nueva fuera de tRPC **debe** usarlo.
+- Las rutas de Express fuera de tRPC (hoy `/api/uploads/payments` y `/api/uploads/products`) usan el middleware `guardTenantSession` (`core/express/middleware/`), que replica la cadena `shortTxProcedure` check por check y en el mismo orden (`evaluateTenantAccess` + `resolveAccess` en una transacción corta + `can`) y deja el acceso en `res.locals.access` y el ejecutor de transacciones cortas en `res.locals.runInTenant` (§12.5). Una ruta nueva fuera de tRPC **debe** usarlo.
 - La superficie HTTP de Better Auth está recortada: `/sign-up/email` y los endpoints de los plugins `organization` y `admin` se bloquean por HTTP; las llamadas internas (`auth.api.*`) siguen funcionando. El alta de usuarios y organizaciones pasa por `users.create` y `tenant:create`.
 - **Login:** global (email + contraseña). Un gancho de sesión fija la organización activa: con una membresía se activa sola; con varias queda sin activa hasta `tenant.select`; sin ninguna se rechaza con `USER_NO_ORGANIZATION` (el admin de plataforma sin membresías sí entra). La web nunca lee la organización activa de `useSession`: usa `tenant.active`.
 - **Admin de plataforma** (`user.isPlatformAdmin`, la única marca de plataforma; `user.role` no cuenta): puede seleccionar cualquier organización y, si no es miembro, entra con `OWNER_ACCESS`. Todo acceso sin membresía queda en `platform_access_log` (la primera query de cada sesión y tenant, y **todas** las mutaciones); la web muestra el aviso "modo plataforma". Un admin de plataforma que además es miembro no se audita, por eso `createTenant` rechaza (`USER_IS_PLATFORM_ADMIN`) un admin inicial que lo sea.
@@ -621,7 +621,7 @@ Las FK entre tablas de negocio **no** son compuestas con `tenant_id`, así que l
   - `users.create` con un email que ya existe: si ya es miembro de este tenant, `USER_ALREADY_EXISTS`; si existe globalmente sin membresía aquí, solo un admin de plataforma puede adjuntarlo (los admins de tenant reciben `USER_ALREADY_EXISTS`, para no permitir tomar cuentas ajenas pre-registradas); no se toca su contraseña. Un email nuevo crea la cuenta con enlace de contraseña (`WEB_APP_URL`).
   - Las preferencias (`user_preferences`) son por `(tenant_id, user_id)`.
   - **Columnas heredadas:** `user.role` y `member.role` (texto) no autorizan. `user.role` solo lo escribe el plugin `admin` de Better Auth al registrarse una cuenta (`defaultRole`); `member.role` se sigue escribiendo con la clave del rol base equivalente (`legacyMemberRoleOf`, `member` para roles propios) porque la columna es `NOT NULL` y el plugin `organization` la lee. Se eliminarán en una fase posterior.
-- Subidas a R2 con prefijo por tenant: `tenant/<tenantId>/event-payments/…` y `tenant/<tenantId>/products/<productId>/…` (imágenes de producto).
+- Subidas a R2 con prefijo por tenant: `tenant/<tenantId>/payments/…` (los comprobantes anteriores conservan la clave con la que se guardaron) y `tenant/<tenantId>/products/<productId>/…` (imágenes de producto).
 
 ### 11.7 Seeds y alta de tenants
 
@@ -692,7 +692,7 @@ Cada petición con tenant retiene una conexión de principio a fin, así que una
 - Usar **`guardedShortTxProcedure(permiso)`** (o `shortTxProcedure`): hace las mismas comprobaciones, pero no abre la transacción larga; `ctx.db` **no existe** y el service recibe `ctx.runInTenant`. `protectedProcedure` lanza un error si el procedure declara `shortTx`.
 - Patrón de tres fases: (1) transacción corta que lee y valida (`runInTenant`); (2) llamada externa **sin** transacción abierta; (3) otra transacción corta que guarda el resultado. Si el guardado de la fase 3 falla tras haber subido un archivo, se borra el archivo (mejor esfuerzo) y se relanza el error original.
 - Los repositories de esas rutas se construyen dentro de cada fase con el `tx` recibido (`(tx) => new XRepository(tx, tenantId)`); nunca capturar el `tx` de una fase en otra.
-- Ver `modules/quotes/quotes.module.ts` (`quotesPdfModule`), `PaymentAttachmentUploader` en `modules/events/` y `ProductImageUploader` en `modules/products/`.
+- Ver `modules/quotes/quotes.module.ts` (`quotesPdfModule`), `PaymentAttachmentUploader` en `modules/payments/` y `ProductImageUploader` en `modules/products/`.
 
 ### 12.5 Rutas de Express
 
@@ -725,10 +725,10 @@ Spec: `docs/superpowers/specs/2026-11-13-multitenant-fase4a-features-design.md`.
 ### 13.1 Catálogo (`@repo/guards`)
 
 - `packages/guards/src/features/registry.ts`: `FEATURES` (`Record<FeatureKey, { kind, requires }>`), con `kind` `core` | `module` | `add-on` (`'addon'` en el código). `FEATURE_KEYS`, `isFeatureKey(value)` e `isToggleable(key)` (`false` para las `core`).
-- Claves: `core` = `auth`, `users`, `roles`, `settings`, `clients`, `catalog`, `dashboard`, `support`; `module` = `quotes`, `events`, `notifications`; `addon` = `priceTiers`, `configurableOptions`, `productGallery`, `unitsOfMeasure`, `extraCharges`, `clientTaxData`. **`events` requiere `quotes`** (un evento nace de una cotización aceptada: `events.quote_id` es `NOT NULL`).
+- Claves: `core` = `auth`, `users`, `roles`, `settings`, `clients`, `catalog`, `dashboard`, `support`; `module` = `quotes`, `events`, `notifications`, `invoicing`; `addon` = `priceTiers`, `configurableOptions`, `productGallery`, `unitsOfMeasure`, `extraCharges`, `clientTaxData`. **`events` requiere `quotes`** (un evento nace de una cotización aceptada: `events.quote_id` es `NOT NULL`). **`invoicing` requiere `quotes`** y no requiere `events`.
 - Las `core` están siempre activas, no tienen fila en la base y no se pueden modificar.
 - `resolveFeatures(rows, now)` (`resolve.ts`, pura): una feature está activa si `enabled`, no venció (`expires_at` `NULL` o posterior a `now`) y todas las que requiere están activas. Devuelve el conjunto de `FeatureKey` activas, núcleo incluido.
-- `resourceModules.ts`: `RESOURCE_MODULE` asocia recursos de permisos a un módulo (`quote`, `pipeline`, `charge_type` y los de configuración de cotizaciones → `quotes`; `event`, `payment`, `staff`, `event_type`, `reschedule_reason` → `events`) y `moduleOfResource(resource)` lo consulta. Es lo que hace automático el guard de módulos (§13.4).
+- `resourceModules.ts`: `RESOURCE_MODULE` asocia recursos de permisos a un módulo (`quote`, `pipeline`, `payment`, `charge_type` y los de configuración de cotizaciones → `quotes`; `event`, `staff`, `event_type`, `reschedule_reason` → `events`; `invoice`, `invoice_settings` → `invoicing`) y `moduleOfResource(resource)` lo consulta. Es lo que hace automático el guard de módulos (§13.4).
 - Los schemas Zod de la respuesta de `features.mine` están en `packages/schemas/src/features.ts` (`myFeaturesSchema`).
 
 ### 13.2 Modelo de datos y RLS
@@ -890,7 +890,7 @@ Spec: `docs/superpowers/specs/2026-12-04-metodos-de-pago-design.md`. Disponible 
 - **Tabla `payment_methods`** (RLS de aislamiento, migración `0019_payment_methods.sql`): `type` (`bank`, `wallet`, `cash`, `card`, `check`; no cambia después de crear), `name` único por organización sin distinguir mayúsculas, `details` (JSON), `notes`, `is_active`, `sort_order`. Se desactiva, no se elimina. Una organización nueva nace sin métodos.
 - **Campos por tipo:** `PAYMENT_METHOD_FIELDS` y la unión discriminada de `@repo/schemas` (`paymentMethods.ts`) validan `details` y descartan claves ajenas al tipo; la base no valida su contenido.
 - **Permisos:** recurso `payment_method` (`create`, `read`, `update`, `disable`, `enable`). `options` también lo puede llamar quien tiene `payment.create` o `payment.read`.
-- **Pagos de eventos** (migración `0020_event_payment_methods.sql`): registrar recibe `paymentMethodId`, resuelto dentro de la transacción (`PAYMENT_METHOD_NOT_FOUND`, `PAYMENT_METHOD_INACTIVE`). `event_payments` copia `method_name` y `method_type`, así el historial no cambia al renombrar. `payment_method_id` es nulo en los pagos anteriores al catálogo; el listado los filtra por `methodTypes`, y combinado con `methodIds` basta con que coincida uno.
+- **En los pagos** (migración `0020_event_payment_methods.sql`): registrar recibe `paymentMethodId`, resuelto dentro de la transacción (`PAYMENT_METHOD_NOT_FOUND`, `PAYMENT_METHOD_INACTIVE`). `quote_payments` copia `method_name` y `method_type`, así el historial no cambia al renombrar. `payment_method_id` es nulo en los pagos anteriores al catálogo; el listado los filtra por `methodTypes`, y combinado con `methodIds` basta con que coincida uno.
 
 ### 14.10 Datos del cliente (`modules/clients`, add-on `clientTaxData`)
 
@@ -903,6 +903,31 @@ Spec: `docs/superpowers/specs/2026-12-04-datos-cliente-design.md`.
 - **Con el add-on apagado** la búsqueda de clientes no considera el documento y el PDF de cotización no envía `client.document_number`.
 - **Nombre completo:** `clients.full_name` es una columna generada (`name` más `last_name`). Toda consulta que muestre el nombre de un cliente usa `clients.fullName`; `name` queda para la ficha y los formularios.
 - **Actualizar:** un campo omitido conserva su valor; vacío o `null` lo borra (`clearableValue`, `@repo/schemas`).
+
+### 14.11 Pagos en la cotización (`modules/payments`)
+
+Spec: `docs/superpowers/specs/2026-12-04-pagos-en-cotizacion-design.md`. Disponible para toda organización con cotizaciones; no requiere el módulo de eventos.
+
+- **Tablas** `quote_payments` (`quote_id` obligatorio) y `quote_payment_attachments`; `deposit_paid` y `balance_paid` viven en `quotes` (migración `0022_quote_payments.sql`, que renombra las tablas de pagos de eventos).
+- **Escrituras:** solo el módulo `payments` (`payments.register`, `remove`, `removeAttachment` y la ruta de comprobantes). Registrar y eliminar bloquean la fila de la cotización (`for update`), igual que `quotes.update`.
+- **Reglas:** registrar exige cotización aprobada y no archivada (`PAYMENT_QUOTE_NOT_APPROVED`) y no superar `total − pagado` (`PAYMENT_EXCEEDS_BALANCE`). Una cotización con pagos no se archiva y no se puede editar a un total menor que lo pagado (`QUOTE_TOTAL_BELOW_PAID`).
+- **Marcas de pagado:** `derivePaidFlags`; guardarlas no cambia `quotes.updated_at`, para no marcar el PDF como desactualizado.
+- **Alcance:** `quotePaymentOwnerId` combina el alcance de `payment.<acción>` con `quote.read`; gana el más estricto.
+- **Lecturas:** `payments.forQuote` y los detalles de cotización y evento (nulos sin `payment.read` o fuera del alcance). Si la cotización tiene evento, registrar y eliminar quedan en su historial.
+- **Reaprobación:** al aprobar otra vez una cotización cancelada que ya tenía evento, ese evento se actualiza con los datos de la cotización; notas, historial y personal asignado se conservan.
+
+### 14.12 Facturación (`modules/invoices`, módulo `invoicing`)
+
+Spec: `docs/superpowers/specs/2026-12-06-facturacion-design.md`. La factura es un documento comercial de cobro por el total de una cotización aprobada, sin requisitos de autoridad fiscal; guarda una copia fija de lo que se cobró y a quién.
+
+- **Tablas** `invoices` (índice único parcial: una sola factura no anulada por cotización; `type` reservado para notas de crédito), `invoice_lines` (copia de líneas y cargos, distinguidas por `kind`) y `document_sequences` (una fila por organización y tipo de documento: prefijo y siguiente número). `app_settings.invoice_settlement` guarda el cobro al facturar (`never`, `ask`, `always`; por defecto `ask`). Migración `0023_invoicing.sql`.
+- **Número:** `PREFIJO-000001`, tomado con un `insert … on conflict do update` que bloquea la fila de la secuencia en la misma transacción que crea la factura: sin duplicados ni saltos, y un fallo devuelve el número. El número de una factura anulada no se reutiliza.
+- **Estados:** se guardan `issued` y `voided`; `partial` y `paid` se derivan de los pagos de la cotización (`deriveInvoiceStatus`, anulada gana). Los pagos no apuntan a la factura.
+- **Escrituras:** solo el módulo `invoices` (`create`, `void`, `createAndInvoice`, `updateSettings`). Emitir y cancelar bloquean la misma fila de la cotización (`for update`): una cotización con factura activa no se cancela (`QUOTE_HAS_ACTIVE_INVOICE`) y anular libera la cotización para emitir otra.
+- **`createAndInvoice`:** en una sola transacción crea la cotización (no borrador), la pasa a enviada, la aprueba (con evento si el módulo está activo), emite la factura con el método como instrucciones de cobro y, según el ajuste, registra un pago por el total. `never` y `always` las decide el servidor (ignora `collect`); cobrar exige `payment.create`. Cualquier fallo revierte todo, número incluido.
+- **Permisos:** recursos `invoice` (`create`, `read`, `void`) e `invoice_settings` (`view`, `update`). `invoice` admite alcance «propio»: `invoiceOwnerId` combina el alcance de `invoice.<acción>` con `quote.read`, igual que los pagos.
+- **Lecturas:** `invoices.list`, `getById` y `createOptions`; el detalle de la cotización devuelve su `activeInvoice` (nulo sin `invoice.read`).
+- **Copia fija:** cliente, líneas, cargos, totales e instrucciones se copian al emitir; editar el cliente o los productos después no cambia la factura. El documento fiscal del cliente se copia solo con el add-on `clientTaxData`.
 
 ---
 

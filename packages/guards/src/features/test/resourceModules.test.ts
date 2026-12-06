@@ -13,7 +13,7 @@ describe('RESOURCE_MODULE', () => {
   it('maps quote and event resources to their modules', () => {
     expect(moduleOfResource('quote')).toBe('quotes');
     expect(moduleOfResource('pipeline_preferences')).toBe('quotes');
-    expect(moduleOfResource('payment')).toBe('events');
+    expect(moduleOfResource('payment')).toBe('quotes');
     expect(moduleOfResource('reschedule_reason')).toBe('events');
     expect(moduleOfResource('charge_type')).toBe('quotes');
     expect(moduleOfResource('location_settings')).toBe('quotes');
@@ -30,5 +30,10 @@ describe('RESOURCE_MODULE', () => {
     ]) {
       expect(moduleOfResource(r)).toBeUndefined();
     }
+  });
+
+  it('maps the invoice resources to the invoicing module', () => {
+    expect(moduleOfResource('invoice')).toBe('invoicing');
+    expect(moduleOfResource('invoice_settings')).toBe('invoicing');
   });
 });

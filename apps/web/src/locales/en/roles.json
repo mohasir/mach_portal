@@ -95,6 +95,7 @@
       "enable": "Reactivate",
       "duplicate": "Duplicate",
       "upload_attachment": "Upload receipt",
+      "void": "Void",
       "view": "View section",
       "manage_selections": "Choose event options",
       "manage_line_pricing": "Customize line quantity and price",
@@ -162,6 +163,14 @@
       "payment_method": {
         "label": "Payment methods",
         "caption": "Ways to pay and their collection details, used when registering payments."
+      },
+      "invoice": {
+        "label": "Invoices",
+        "caption": "Issue, view and void the invoices of approved quotes."
+      },
+      "invoice_settings": {
+        "label": "Invoicing settings",
+        "caption": "Number prefix and whether to charge when invoicing."
       },
       "product_category": {
         "label": "Categories",

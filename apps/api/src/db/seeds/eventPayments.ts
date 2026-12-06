@@ -2,8 +2,8 @@ import { and, asc, eq } from 'drizzle-orm';
 import { db as defaultDb, type Executor } from '../index';
 import {
   events,
-  eventPaymentAttachments,
-  eventPayments,
+  quotePaymentAttachments,
+  quotePayments,
   paymentMethods,
   quotes,
   user,
@@ -49,6 +49,7 @@ export async function seedEventPayments(
   const rows = await db
     .select({
       eventId: events.id,
+      quoteId: events.quoteId,
       eventDate: events.eventDate,
       totalAmount: events.totalAmount,
       depositAmount: quotes.depositAmount,
@@ -66,13 +67,17 @@ export async function seedEventPayments(
     return { paymentMethodId: method.id, methodName: method.name, methodType: method.type };
   };
 
+  // The latest approved quote has not received anything yet, so the demo also shows an approved
+  // quote with an open balance and no payments.
+  const unpaidQuoteId = rows.at(-1)?.quoteId;
+
   for (const row of rows) {
-    if (!row.eventDate) continue;
+    if (!row.eventDate || row.quoteId === unpaidQuoteId) continue;
 
     const [existing] = await db
-      .select({ id: eventPayments.id })
-      .from(eventPayments)
-      .where(and(eq(eventPayments.tenantId, tenantId), eq(eventPayments.eventId, row.eventId)))
+      .select({ id: quotePayments.id })
+      .from(quotePayments)
+      .where(and(eq(quotePayments.tenantId, tenantId), eq(quotePayments.quoteId, row.quoteId)))
       .limit(1);
     if (existing) {
       console.log(`  ⏭️  evento ${row.eventId} ya tiene pagos, salteando`);
@@ -82,9 +87,9 @@ export async function seedEventPayments(
     const isPast = row.eventDate < today;
     const balance = row.totalAmount - row.depositAmount;
 
-    const paymentRows: (typeof eventPayments.$inferInsert)[] = [
+    const paymentRows: (typeof quotePayments.$inferInsert)[] = [
       {
-        eventId: row.eventId,
+        quoteId: row.quoteId,
         ...nextMethod(),
         amount: row.depositAmount,
         paidAt: addDays(row.eventDate, -45),
@@ -94,7 +99,7 @@ export async function seedEventPayments(
     ];
     if (isPast && balance > 0) {
       paymentRows.push({
-        eventId: row.eventId,
+        quoteId: row.quoteId,
         ...nextMethod(),
         amount: balance,
         paidAt: addDays(row.eventDate, -1),
@@ -104,13 +109,13 @@ export async function seedEventPayments(
     }
 
     const inserted = await db
-      .insert(eventPayments)
+      .insert(quotePayments)
       .values(paymentRows)
-      .returning({ id: eventPayments.id });
+      .returning({ id: quotePayments.id });
     const depositId = inserted[0]!.id;
     const fileName = `comprobante-${row.quoteNumber}.pdf`;
-    const key = `tenant/${tenantId}/event-payments/${depositId}/${fileName}`;
-    await db.insert(eventPaymentAttachments).values({
+    const key = `tenant/${tenantId}/payments/${depositId}/${fileName}`;
+    await db.insert(quotePaymentAttachments).values({
       paymentId: depositId,
       key,
       url: `https://demo.invalid/${key}`,
@@ -121,9 +126,9 @@ export async function seedEventPayments(
       tenantId,
     });
     await db
-      .update(events)
+      .update(quotes)
       .set({ depositPaid: true, balancePaid: isPast && balance > 0 })
-      .where(and(eq(events.tenantId, tenantId), eq(events.id, row.eventId)));
+      .where(and(eq(quotes.tenantId, tenantId), eq(quotes.id, row.quoteId)));
 
     console.log(
       `  ✅ evento ${row.eventId} — ${paymentRows.length} pago(s) (${isPast ? 'saldado' : 'depósito'})`,

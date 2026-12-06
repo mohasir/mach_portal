@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { QUOTE_STAGE } from '@repo/schemas';
-import { eventPayments, events, products, quoteLines, quotes, clients } from '../../../db/schema';
+import { quotePayments, events, products, quoteLines, quotes, clients } from '../../../db/schema';
+import { eq } from 'drizzle-orm';
 import { resetDb, seedTwoTenants, testDb, testUnitId, type TestTenant } from '../../../test/db';
 import { seedQuoteStages } from '../../../test/fixtures/events';
 import { DashboardRepository } from '../dashboard.repository';
@@ -160,9 +161,18 @@ async function insertEvent(tenantId: string, quoteId: string, clientId: string) 
 }
 
 async function insertPayment(tenantId: string, eventId: string, amount: number) {
-  await testDb
-    .insert(eventPayments)
-    .values({ tenantId, eventId, methodName: 'Efectivo', methodType: 'cash', amount, paidAt: `${YEAR}-06-15` });
+  const [event] = await testDb
+    .select({ quoteId: events.quoteId })
+    .from(events)
+    .where(eq(events.id, eventId));
+  await testDb.insert(quotePayments).values({
+    tenantId,
+    quoteId: event!.quoteId,
+    methodName: 'Efectivo',
+    methodType: 'cash',
+    amount,
+    paidAt: `${YEAR}-06-15`,
+  });
 }
 
 describe('dashboard tenant isolation', () => {
@@ -233,10 +243,8 @@ describe('dashboard tenant isolation', () => {
   // must be filtered on its own, not just the base table.
   describe('stray rows', () => {
     it('ignores a B event hanging off an A quote', async () => {
-      const eventId = await insertEvent(b.id, sa.confirmedQuoteIds[2]!, sb.clientId);
-      await insertPayment(a.id, eventId, 999);
+      await insertEvent(b.id, sa.confirmedQuoteIds[2]!, sb.clientId);
       expect(await repoA.countEvents(JUNE, YEAR)).toBe(2);
-      expect(await repoA.sumRevenue(JUNE, YEAR)).toBe(500);
     });
 
     it('ignores an A event hanging off a B quote', async () => {
@@ -246,7 +254,7 @@ describe('dashboard tenant isolation', () => {
       expect(await repoA.sumRevenue(JUNE, YEAR)).toBe(500);
     });
 
-    it('ignores a B payment hanging off an A event', async () => {
+    it('ignores a B payment hanging off an A quote', async () => {
       await insertPayment(b.id, sa.eventIds[0]!, 999);
       expect(await repoA.sumRevenue(JUNE, YEAR)).toBe(500);
     });

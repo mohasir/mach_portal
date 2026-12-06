@@ -6,16 +6,16 @@ import { AppError, ErrorCodes } from '../../lib/errors';
 import { guardTenantSession } from '../../core/express/middleware/guardTenantSession';
 import { createUploadMiddleware } from '../../core/express/middleware/upload';
 import { createUploadErrorHandler } from '../../core/express/middleware/uploadErrorHandler';
-import { uploadPaymentAttachment } from './events.controller';
+import { uploadPaymentAttachment } from './payments.controller';
 
 const upload = createUploadMiddleware({
   maxSizeBytes: ATTACHMENT_MAX_SIZE_BYTES,
   allowedMimeTypes: ATTACHMENT_ALLOWED_MIME_TYPES,
-  invalidTypeError: new AppError(ErrorCodes.eventPayment.ATTACHMENT_INVALID_TYPE),
+  invalidTypeError: new AppError(ErrorCodes.payment.ATTACHMENT_INVALID_TYPE),
 });
 
 // `database` is the client the guard opens tenant transactions on; the app pool when absent.
-export function createEventAttachmentsRouter(database?: Database) {
+export function createPaymentAttachmentsRouter(database?: Database) {
   const router = Router();
 
   router.post(
@@ -27,12 +27,12 @@ export function createEventAttachmentsRouter(database?: Database) {
 
   router.use(
     createUploadErrorHandler({
-      tooLargeErrorCode: ErrorCodes.eventPayment.ATTACHMENT_TOO_LARGE,
-      uploadFailedErrorCode: ErrorCodes.eventPayment.ATTACHMENT_UPLOAD_FAILED,
+      tooLargeErrorCode: ErrorCodes.payment.ATTACHMENT_TOO_LARGE,
+      uploadFailedErrorCode: ErrorCodes.payment.ATTACHMENT_UPLOAD_FAILED,
     }),
   );
 
   return router;
 }
 
-export const eventAttachmentsRouter = createEventAttachmentsRouter();
+export const paymentAttachmentsRouter = createPaymentAttachmentsRouter();

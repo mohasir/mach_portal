@@ -3,8 +3,8 @@ import { and, eq } from 'drizzle-orm';
 import { eventsListQuerySchema } from '@repo/schemas';
 import {
   eventHistory,
-  eventPaymentAttachments,
-  eventPayments,
+  quotePaymentAttachments,
+  quotePayments,
   eventReschedules,
   eventStaff,
   events,
@@ -23,7 +23,7 @@ import { QuotesRepository } from '../../quotes/quotes.repository';
 import { RescheduleReasonsRepository } from '../../rescheduleReasons/rescheduleReasons.repository';
 import { StaffRepository } from '../../staff/staff.repository';
 import { EventsRepository } from '../events.repository';
-import { EventsService, PaymentAttachmentUploader } from '../events.service';
+import { EventsService } from '../events.service';
 import {
   DATE,
   insertPayment,
@@ -37,10 +37,10 @@ const allEvents = () => eventsListQuerySchema.parse({ segment: 'all' });
 
 const tenantRows = async (
   table:
-    | typeof eventPayments
+    | typeof quotePayments
     | typeof eventStaff
     | typeof eventReschedules
-    | typeof eventPaymentAttachments
+    | typeof quotePaymentAttachments
     | typeof notifications
     | typeof quoteLineOptions,
   tenantId: string,
@@ -132,11 +132,9 @@ describe('events tenant isolation', () => {
     it('child reads of another tenant event are empty', async () => {
       expect(await repoA.findHistory(sb.eventId)).toEqual([]);
       expect(await repoA.findStaff(sb.eventId)).toEqual([]);
-      expect(await repoA.findPayments(sb.eventId)).toEqual([]);
       expect(await repoA.findReschedules(sb.eventId)).toEqual([]);
       expect(await repoB.findHistory(sb.eventId)).toHaveLength(1);
       expect(await repoB.findStaff(sb.eventId)).toHaveLength(1);
-      expect(await repoB.findPayments(sb.eventId)).toHaveLength(1);
       expect(await repoB.findReschedules(sb.eventId)).toHaveLength(1);
     });
 
@@ -177,74 +175,9 @@ describe('events tenant isolation', () => {
       expect(rows.map((r) => r.id)).toEqual([sa.eventId]);
       expect(rows[0]?.clientName).toBe('Client A');
     });
-
-    it('payment and attachment lookups ignore another tenant rows', async () => {
-      expect(await repoA.findPaymentById(sb.paymentId)).toBeUndefined();
-      expect((await repoA.findPaymentById(sa.paymentId))?.eventId).toBe(sa.eventId);
-      const rows = await repoA.findAttachmentsByPaymentIds([sa.paymentId, sb.paymentId]);
-      expect(rows.map((r) => r.id)).toEqual([sa.attachmentId]);
-    });
   });
 
   describe('writes', () => {
-    it('registerPayment on another tenant event does nothing; own payment is stamped', async () => {
-      expect(
-        await repoA.registerPayment(
-          sb.eventId,
-          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
-          a.userId,
-        ),
-      ).toBeUndefined();
-      expect(await tenantRows(eventPayments, b.id)).toHaveLength(1);
-
-      expect(
-        await repoA.registerPayment(
-          sa.eventId,
-          { paymentMethodId: sa.paymentMethodId, amount: 700, paidAt: '2030-01-01' },
-          a.userId,
-        ),
-      ).toBe('ok');
-      expect(await tenantRows(eventPayments, a.id)).toHaveLength(2);
-      const [event] = await testDb.select().from(events).where(eq(events.id, sa.eventId));
-      expect(event).toMatchObject({ depositPaid: true, balancePaid: true });
-      const history = await historyOf(a.id);
-      expect(history.map((h) => h.type)).toContain('payment_registered');
-      expect(await historyOf(b.id)).toHaveLength(1);
-    });
-
-    it('removePayment cannot reach another tenant payment', async () => {
-      expect(await repoA.removePayment(sb.eventId, sb.paymentId, a.userId)).toBeUndefined();
-      expect(await repoA.removePayment(sa.eventId, sb.paymentId, a.userId)).toBeUndefined();
-      expect(await tenantRows(eventPayments, b.id)).toHaveLength(1);
-
-      const res = await repoA.removePayment(sa.eventId, sa.paymentId, a.userId);
-      expect(res?.attachmentKeys).toEqual([sa.attachmentKey]);
-      expect(await tenantRows(eventPayments, a.id)).toHaveLength(0);
-      expect((await historyOf(a.id)).map((h) => h.type)).toContain('payment_removed');
-    });
-
-    it('createAttachment stamps the tenant', async () => {
-      const row = await repoA.createAttachment({
-        paymentId: sa.paymentId,
-        key: 'k',
-        url: 'u',
-        fileName: 'f.png',
-        mimeType: 'image/png',
-        size: 1,
-        createdById: a.userId,
-      });
-      expect(row?.tenantId).toBe(a.id);
-    });
-
-    it('deleteAttachment cannot reach another tenant attachment', async () => {
-      expect(await repoA.deleteAttachment(sb.eventId, sb.attachmentId)).toBeUndefined();
-      expect(await repoA.deleteAttachment(sa.eventId, sb.attachmentId)).toBeUndefined();
-      expect(await tenantRows(eventPaymentAttachments, b.id)).toHaveLength(1);
-      expect((await repoA.deleteAttachment(sa.eventId, sa.attachmentId))?.key).toBe(
-        sa.attachmentKey,
-      );
-    });
-
     it('markCompleted cannot reach another tenant event; own history is stamped', async () => {
       expect(await repoA.markCompleted(sb.eventId, a.userId)).toBeUndefined();
       const [bEvent] = await testDb.select().from(events).where(eq(events.id, sb.eventId));
@@ -390,13 +323,6 @@ describe('events tenant isolation', () => {
       expect(await repoA.findForReschedule(stray)).toBeUndefined();
       expect(await repoA.findForSelectionsUpdate(stray)).toBeUndefined();
       expect((await repoA.findPendingSelectionsCandidates()).map((r) => r.id)).not.toContain(stray);
-      expect(
-        await repoA.registerPayment(
-          stray,
-          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
-          a.userId,
-        ),
-      ).toBeUndefined();
       expect(await repoA.markCompleted(stray, a.userId)).toBeUndefined();
       expect(await repoA.updateSelections(stray, [], a.userId)).toBeUndefined();
       expect(
@@ -453,15 +379,6 @@ describe('events tenant isolation', () => {
       expect(await repoA.isAccessible(stray)).toBe(false);
       expect(await repoA.findForReschedule(stray)).toBeUndefined();
       expect((await repoA.findPendingSelectionsCandidates()).map((r) => r.id)).not.toContain(stray);
-      expect(
-        await repoA.registerPayment(
-          stray,
-          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
-          a.userId,
-        ),
-      ).toBeUndefined();
-      const payment = await insertPayment(a.id, stray, 1);
-      expect(await repoA.findPaymentById(payment)).toBeUndefined();
     });
 
     it('isClosed ignores a cancelled B quote behind an A event', async () => {
@@ -472,20 +389,6 @@ describe('events tenant isolation', () => {
         clientId: sa.clientId,
       });
       expect(await repoA.isClosed(stray)).toBe(false);
-    });
-
-    it('removePayment never reads the deposit of a B quote behind an A event', async () => {
-      const stray = await insertStrayEvent({
-        tenantId: a.id,
-        quoteId: sb.freeQuoteId,
-        clientId: sa.clientId,
-        totalAmount: 100,
-      });
-      await insertPayment(a.id, stray, 100);
-      const extra = await insertPayment(a.id, stray, 50);
-      await repoA.removePayment(stray, extra, a.userId);
-      const [row] = await testDb.select().from(events).where(eq(events.id, stray));
-      expect(row).toMatchObject({ depositPaid: false, balancePaid: false });
     });
 
     it('an A event on a B client is not listed and never shows B names', async () => {
@@ -506,91 +409,13 @@ describe('events tenant isolation', () => {
       expect(await repoA.findPendingSelectionsCandidates()).toEqual([]);
     });
 
-    it('a B payment on an A event never counts for A', async () => {
-      const strayPayment = await insertPayment(b.id, sa.eventId, 600);
+    it('a B payment on the quote of an A event never counts for A', async () => {
+      await insertPayment(b.id, sa.eventId, 600);
       const list = await repoA.findPaginated(allEvents());
       expect(Number(list.items.find((e) => e.id === sa.eventId)?.totalPaid)).toBe(300);
-      expect((await repoA.findPayments(sa.eventId)).map((p) => p.id)).toEqual([sa.paymentId]);
-      expect(await repoA.findPaymentById(strayPayment)).toBeUndefined();
-      expect(await repoA.removePayment(sa.eventId, strayPayment, a.userId)).toBeUndefined();
-      // 300 + 700 fits the 1000 total only if the stray 600 is not summed.
-      expect(
-        await repoA.registerPayment(
-          sa.eventId,
-          { paymentMethodId: sa.paymentMethodId, amount: 700, paidAt: '2030-01-01' },
-          a.userId,
-        ),
-      ).toBe('ok');
-    });
-
-    it('removePayment recomputes the balance from own payments only', async () => {
-      await insertPayment(b.id, sa.eventId, 900);
-      const second = await insertPayment(a.id, sa.eventId, 100);
-      await repoA.removePayment(sa.eventId, second, a.userId);
-      const [row] = await testDb.select().from(events).where(eq(events.id, sa.eventId));
-      expect(row).toMatchObject({ depositPaid: true, balancePaid: false });
-    });
-
-    it('an A payment on a B event is not found for A', async () => {
-      const payment = await insertPayment(a.id, sb.eventId, 1);
-      expect(await repoA.findPaymentById(payment)).toBeUndefined();
-    });
-
-    it('B attachments on an A payment are ignored', async () => {
-      const [stray] = await testDb
-        .insert(eventPaymentAttachments)
-        .values({
-          tenantId: b.id,
-          paymentId: sa.paymentId,
-          key: 'stray-key',
-          url: 'u',
-          fileName: 'f',
-          mimeType: 'image/png',
-          size: 1,
-        })
-        .returning({ id: eventPaymentAttachments.id });
-      expect((await repoA.findAttachmentsByPaymentIds([sa.paymentId])).map((r) => r.id)).toEqual([
-        sa.attachmentId,
+      expect((await repoA.findById(sa.eventId))?.paymentRows.map((p) => p.id)).toEqual([
+        sa.paymentId,
       ]);
-      expect(await repoA.deleteAttachment(sa.eventId, stray!.id)).toBeUndefined();
-      const res = await repoA.removePayment(sa.eventId, sa.paymentId, a.userId);
-      expect(res?.attachmentKeys).toEqual([sa.attachmentKey]);
-    });
-
-    it('an A attachment on a B payment of an A event cannot be deleted by A', async () => {
-      const strayPayment = await insertPayment(b.id, sa.eventId, 1);
-      const [attachment] = await testDb
-        .insert(eventPaymentAttachments)
-        .values({
-          tenantId: a.id,
-          paymentId: strayPayment,
-          key: 'k',
-          url: 'u',
-          fileName: 'f',
-          mimeType: 'image/png',
-          size: 1,
-        })
-        .returning({ id: eventPaymentAttachments.id });
-      expect(await repoA.deleteAttachment(sa.eventId, attachment!.id)).toBeUndefined();
-    });
-
-    it('an A payment on a B event of an A quote is not found for A', async () => {
-      // The B event points at an A quote, so only the event filter can drop it.
-      const stray = await insertStrayEvent({
-        tenantId: b.id,
-        quoteId: sa.freeQuoteId,
-        clientId: sa.clientId,
-      });
-      const payment = await insertPayment(a.id, stray, 1);
-      expect(await repoA.findPaymentById(payment)).toBeUndefined();
-    });
-
-    it('removePayment of an A payment on a B event never writes the B event', async () => {
-      const payment = await insertPayment(a.id, sb.eventId, 1);
-      await testDb.update(events).set({ depositPaid: true }).where(eq(events.id, sb.eventId));
-      await repoA.removePayment(sb.eventId, payment, a.userId);
-      const [row] = await testDb.select().from(events).where(eq(events.id, sb.eventId));
-      expect(row?.depositPaid).toBe(true);
     });
 
     it('B assignments of A staff on an A event are ignored', async () => {
@@ -857,7 +682,7 @@ describe('events tenant isolation', () => {
 
   // FK rule: every id from the input is resolved inside the tenant before anything is written.
   describe('service', () => {
-    it('getById, markCompleted and registerPayment reject another tenant event', async () => {
+    it('getById and markCompleted reject another tenant event', async () => {
       const service = serviceFor(a);
       await expect(service.getById(sb.eventId)).rejects.toMatchObject({
         code: 'NOT_FOUND',
@@ -866,15 +691,6 @@ describe('events tenant isolation', () => {
       await expect(service.markCompleted(sb.eventId, a.userId)).rejects.toMatchObject({
         cause: { code: 'EVENT_NOT_FOUND' },
       });
-      await expect(
-        service.registerPayment(
-          sb.eventId,
-          { paymentMethodId: sa.paymentMethodId, amount: 1, paidAt: '2030-01-01' },
-          a.userId,
-        ),
-      ).rejects.toMatchObject({ cause: { code: 'EVENT_NOT_FOUND' } });
-      expect(await tenantRows(eventPayments, a.id)).toHaveLength(1);
-      expect(await tenantRows(eventPayments, b.id)).toHaveLength(1);
     });
 
     it('assignStaff rejects another tenant staff as not found and inserts nothing', async () => {
@@ -971,52 +787,6 @@ describe('events tenant isolation', () => {
       await expect(
         serviceFor(a).checkReschedule({ eventId: sb.eventId, eventDate: DATE }),
       ).rejects.toMatchObject({ cause: { code: 'EVENT_NOT_FOUND' } });
-    });
-
-    it('payment and attachment removals reject another tenant ids and keep storage intact', async () => {
-      const storage = fakeStorage();
-      const service = serviceFor(a, storage);
-      await expect(service.removePayment(sa.eventId, sb.paymentId, a.userId)).rejects.toMatchObject(
-        { cause: { code: 'EVENT_PAYMENT_NOT_FOUND' } },
-      );
-      await expect(
-        service.removePaymentAttachment({ eventId: sa.eventId, attachmentId: sb.attachmentId }),
-      ).rejects.toMatchObject({ cause: { code: 'EVENT_PAYMENT_ATTACHMENT_NOT_FOUND' } });
-      expect(storage.delete).not.toHaveBeenCalled();
-      expect(await tenantRows(eventPaymentAttachments, b.id)).toHaveLength(1);
-
-      await service.removePaymentAttachment({ eventId: sa.eventId, attachmentId: sa.attachmentId });
-      await settleBackgroundTasks();
-      expect(storage.delete).toHaveBeenCalledWith(sa.attachmentKey);
-    });
-
-    it('addPaymentAttachment rejects another tenant payment before uploading', async () => {
-      const storage = fakeStorage();
-      const uploader = new PaymentAttachmentUploader(
-        (fn) => testDb.transaction(fn),
-        (tx) => new EventsRepository(tx, a.id),
-        storage as unknown as StorageProvider,
-      );
-      const file = {
-        buffer: Buffer.from('x'),
-        mimetype: 'image/png',
-        originalname: 'p.png',
-        size: 1,
-      };
-      await expect(uploader.add(sb.paymentId, file, a.userId)).rejects.toMatchObject({
-        code: 'EVENT_PAYMENT_NOT_FOUND',
-        status: 404,
-      });
-      expect(storage.upload).not.toHaveBeenCalled();
-
-      const created = await uploader.add(sa.paymentId, file, a.userId);
-      const key = storage.upload.mock.calls[0]![0].key;
-      expect(key).toMatch(new RegExp(`^tenant/${a.id}/event-payments/[0-9a-f-]{36}\\.png$`));
-      const [row] = await testDb
-        .select()
-        .from(eventPaymentAttachments)
-        .where(eq(eventPaymentAttachments.id, created.id));
-      expect(row).toMatchObject({ tenantId: a.id, key });
     });
   });
 });

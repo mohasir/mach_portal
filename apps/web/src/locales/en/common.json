@@ -79,7 +79,8 @@
     "productGallery": "Image gallery",
     "unitsOfMeasure": "Units of measure",
     "extraCharges": "Extra charges",
-    "clientTaxData": "Client tax data"
+    "clientTaxData": "Client tax data",
+    "invoicing": "Invoicing"
   },
   "richText": {
     "toolbar": "Text formatting",

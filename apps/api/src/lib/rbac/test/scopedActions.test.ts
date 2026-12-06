@@ -20,11 +20,20 @@ function enforcedPairs(): Set<string> {
   const singleResource: [file: string, resource: string][] = [
     ['quotes/quotes.router.ts', RESOURCES.QUOTE],
     ['payments/payments.router.ts', RESOURCES.PAYMENT],
+    ['invoices/invoices.router.ts', RESOURCES.INVOICE],
   ];
   for (const [file, resource] of singleResource) {
-    for (const [, action] of read(file).matchAll(/ownerScope\(ctx, ACTIONS\.(\w+)\)/g)) {
+    const calls = read(file).matchAll(/(?:ownerScope|quoteScope|invoiceScope)\(ctx, ACTIONS\.(\w+)\)/g);
+    for (const [, action] of calls) {
       pairs.add(permissionKey(resource, actionOf(action!)));
     }
+  }
+
+  // The attachment upload route filters by quotePaymentOwnerId with its own action.
+  for (const [, action] of read('payments/payments.controller.ts').matchAll(
+    /quotePaymentOwnerId\([^,]+,[^,]+, ACTIONS\.(\w+)\)/g,
+  )) {
+    pairs.add(permissionKey(RESOURCES.PAYMENT, actionOf(action!)));
   }
 
   // eventOwnerId always applies event.read, plus the gate pair it is given.
@@ -32,13 +41,10 @@ function enforcedPairs(): Set<string> {
   if (/\[RESOURCES\.EVENT, ACTIONS\.READ\]/.test(eventScope)) {
     pairs.add(permissionKey(RESOURCES.EVENT, ACTIONS.READ));
   }
-  for (const file of ['events/events.router.ts', 'events/events.controller.ts']) {
-    const calls = read(file).matchAll(
-      /(?:ownerScope\(ctx|eventOwnerId\([^,]+,[^,]+), \[RESOURCES\.(\w+), ACTIONS\.(\w+)\]/g,
-    );
-    for (const [, resource, action] of calls) {
-      pairs.add(permissionKey(resourceOf(resource!), actionOf(action!)));
-    }
+  for (const [, resource, action] of read('events/events.router.ts').matchAll(
+    /ownerScope\(ctx, \[RESOURCES\.(\w+), ACTIONS\.(\w+)\]/g,
+  )) {
+    pairs.add(permissionKey(resourceOf(resource!), actionOf(action!)));
   }
   return pairs;
 }

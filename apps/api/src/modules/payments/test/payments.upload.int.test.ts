@@ -9,7 +9,7 @@ import { createContext } from '../../../core/trpc/context';
 import { appRouter } from '../../../core/trpc/router';
 import { db, type Database } from '../../../db';
 import * as schema from '../../../db/schema';
-import { eventPaymentAttachments, quotes } from '../../../db/schema';
+import { quotePaymentAttachments, quotes } from '../../../db/schema';
 import {
   createUserWithPassword,
   signInCookie,
@@ -30,7 +30,7 @@ import {
 } from '../../../test/fixtures/events';
 import { resolveTenantById } from '../../../lib/tenancy/tenantResolver';
 import { TEST_APP_ROLE, testAppDatabaseUrl } from '../../../test/roles';
-import { EventsRepository } from '../events.repository';
+import { PaymentsRepository } from '../payments.repository';
 
 const storage = vi.hoisted(() => ({
   upload: vi.fn(async ({ key }: { key: string }) => ({ url: `http://r2/${key}` })),
@@ -38,7 +38,8 @@ const storage = vi.hoisted(() => ({
 }));
 vi.mock('../../../lib/storage', () => ({ getStorageProvider: () => storage }));
 
-const { eventAttachmentsRouter, createEventAttachmentsRouter } = await import('../events.express');
+const { paymentAttachmentsRouter, createPaymentAttachmentsRouter } =
+  await import('../payments.express');
 
 type Reply = { status: number | null; body: unknown };
 
@@ -47,7 +48,7 @@ type Reply = { status: number | null; body: unknown };
 function post(
   paymentId: string,
   cookie?: string,
-  router: Router = eventAttachmentsRouter,
+  router: Router = paymentAttachmentsRouter,
 ): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const out: Reply = { status: null, body: undefined };
@@ -57,8 +58,8 @@ function post(
     const req = {
       method: 'POST',
       url: path,
-      originalUrl: `/api/uploads/event-payments${path}`,
-      baseUrl: '/api/uploads/event-payments',
+      originalUrl: `/api/uploads/payments${path}`,
+      baseUrl: '/api/uploads/payments',
       path,
       headers,
       file: {
@@ -88,7 +89,7 @@ function post(
 }
 
 const attachmentsOf = (tenantId: string) =>
-  db.select().from(eventPaymentAttachments).where(eq(eventPaymentAttachments.tenantId, tenantId));
+  db.select().from(quotePaymentAttachments).where(eq(quotePaymentAttachments.tenantId, tenantId));
 
 describe('payment attachment upload route', () => {
   let a: TestTenant;
@@ -139,10 +140,10 @@ describe('payment attachment upload route', () => {
     expect(await attachmentsOf(a.id)).toHaveLength(1);
   });
 
-  it('404 EVENT_PAYMENT_NOT_FOUND for a payment of another tenant; nothing uploaded or inserted', async () => {
+  it('404 PAYMENT_NOT_FOUND for a payment of another tenant; nothing uploaded or inserted', async () => {
     const cookie = await signInWithActiveOrg('owner@test.local', a.userId, b.id);
     const r = await post(sa.paymentId, cookie);
-    expect(r).toEqual({ status: 404, body: { errorCode: 'EVENT_PAYMENT_NOT_FOUND' } });
+    expect(r).toEqual({ status: 404, body: { errorCode: 'PAYMENT_NOT_FOUND' } });
     expect(storage.upload).not.toHaveBeenCalled();
     expect(await attachmentsOf(a.id)).toHaveLength(1);
     expect(await attachmentsOf(b.id)).toHaveLength(1);
@@ -154,7 +155,7 @@ describe('payment attachment upload route', () => {
     expect(r.status).toBe(201);
     expect(storage.upload).toHaveBeenCalledOnce();
     const key = storage.upload.mock.calls[0]![0].key;
-    expect(key).toMatch(new RegExp(`^tenant/${b.id}/event-payments/[0-9a-f-]{36}\\.png$`));
+    expect(key).toMatch(new RegExp(`^tenant/${b.id}/payments/[0-9a-f-]{36}\\.png$`));
     const rows = await attachmentsOf(b.id);
     expect(rows).toHaveLength(2);
     expect(rows.find((row) => row.key === key)).toMatchObject({
@@ -168,13 +169,13 @@ describe('payment attachment upload route', () => {
 
   it('removes the uploaded file when the row cannot be inserted', async () => {
     const cookie = await signInWithActiveOrg('owner@test.local', a.userId, a.id);
-    vi.spyOn(EventsRepository.prototype, 'createAttachment').mockRejectedValueOnce(
+    vi.spyOn(PaymentsRepository.prototype, 'createAttachment').mockRejectedValueOnce(
       new Error('insert failed'),
     );
     const r = await post(sa.paymentId, cookie);
     expect(r).toEqual({
       status: 500,
-      body: { errorCode: 'EVENT_PAYMENT_ATTACHMENT_UPLOAD_FAILED' },
+      body: { errorCode: 'PAYMENT_ATTACHMENT_UPLOAD_FAILED' },
     });
     const key = storage.upload.mock.calls[0]![0].key;
     expect(storage.delete).toHaveBeenCalledWith(key);
@@ -205,10 +206,10 @@ describe('payment attachment upload owner scope (parity with tRPC)', () => {
     );
   }
 
-  it("event.read own: 404 on someone else's payment in Express and NOT_FOUND in tRPC; own payment uploads", async () => {
+  it("quote.read own: 404 on someone else's payment in Express and NOT_FOUND in tRPC; own payment uploads", async () => {
     const me = await createUserWithPassword('me@test.local');
     await addMemberWithGrants(me, a.id, [
-      [RESOURCES.EVENT, ACTIONS.READ, 'own'],
+      [RESOURCES.QUOTE, ACTIONS.READ, 'own'],
       [RESOURCES.PAYMENT, ACTIONS.UPLOAD_ATTACHMENT, 'all'],
       [RESOURCES.PAYMENT, ACTIONS.DELETE, 'all'],
     ]);
@@ -220,11 +221,11 @@ describe('payment attachment upload owner scope (parity with tRPC)', () => {
     const cookie = await signInCookie('me@test.local');
 
     const r = await post(sa.paymentId, cookie);
-    expect(r).toEqual({ status: 404, body: { errorCode: 'EVENT_PAYMENT_NOT_FOUND' } });
+    expect(r).toEqual({ status: 404, body: { errorCode: 'PAYMENT_NOT_FOUND' } });
     expect(storage.upload).not.toHaveBeenCalled();
     await expect(
-      (await trpcCaller(cookie)).events.removePaymentAttachment({
-        eventId: sa.eventId,
+      (await trpcCaller(cookie)).payments.removeAttachment({
+        quoteId: sa.quoteId,
         attachmentId: sa.attachmentId,
       }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -234,15 +235,15 @@ describe('payment attachment upload owner scope (parity with tRPC)', () => {
     expect(own.status).toBe(201);
   });
 
-  it('payment.upload_attachment own restricts even when event.read is all', async () => {
+  it('payment.upload_attachment own restricts even when quote.read is all', async () => {
     const me = await createUserWithPassword('me@test.local');
     await addMemberWithGrants(me, a.id, [
-      [RESOURCES.EVENT, ACTIONS.READ, 'all'],
+      [RESOURCES.QUOTE, ACTIONS.READ, 'all'],
       [RESOURCES.PAYMENT, ACTIONS.UPLOAD_ATTACHMENT, 'own'],
     ]);
     const cookie = await signInCookie('me@test.local');
     const r = await post(sa.paymentId, cookie);
-    expect(r).toEqual({ status: 404, body: { errorCode: 'EVENT_PAYMENT_NOT_FOUND' } });
+    expect(r).toEqual({ status: 404, body: { errorCode: 'PAYMENT_NOT_FOUND' } });
     expect(storage.upload).not.toHaveBeenCalled();
   });
 });
@@ -257,7 +258,7 @@ describe('payment attachment upload route with the app role', () => {
 
   beforeAll(() => {
     appClient = postgres(testAppDatabaseUrl(), { max: 2 });
-    appRoleRouter = createEventAttachmentsRouter(
+    appRoleRouter = createPaymentAttachmentsRouter(
       drizzle(appClient, { schema }) as unknown as Database,
     );
   });
@@ -302,11 +303,11 @@ describe('payment attachment upload route with the app role', () => {
     ).map((method) => vi.spyOn(db, method));
   }
 
-  it('404 EVENT_PAYMENT_NOT_FOUND for a payment of another tenant; nothing uploaded or inserted', async () => {
+  it('404 PAYMENT_NOT_FOUND for a payment of another tenant; nothing uploaded or inserted', async () => {
     const cookie = await signInWithActiveOrg('owner@test.local', a.userId, b.id);
     const spies = await spyGlobalPool(b.id);
     const r = await post(sa.paymentId, cookie, appRoleRouter);
-    expect(r).toEqual({ status: 404, body: { errorCode: 'EVENT_PAYMENT_NOT_FOUND' } });
+    expect(r).toEqual({ status: 404, body: { errorCode: 'PAYMENT_NOT_FOUND' } });
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
     vi.restoreAllMocks();
     expect(storage.upload).not.toHaveBeenCalled();
@@ -350,13 +351,13 @@ describe('payment attachment upload route with the app role', () => {
 
   it('deletes the uploaded file and keeps the original error when the row cannot be saved', async () => {
     const cookie = await signInWithActiveOrg('owner@test.local', a.userId, a.id);
-    vi.spyOn(EventsRepository.prototype, 'createAttachment').mockRejectedValueOnce(
+    vi.spyOn(PaymentsRepository.prototype, 'createAttachment').mockRejectedValueOnce(
       new Error('insert failed'),
     );
     const r = await post(sa.paymentId, cookie, appRoleRouter);
     expect(r).toEqual({
       status: 500,
-      body: { errorCode: 'EVENT_PAYMENT_ATTACHMENT_UPLOAD_FAILED' },
+      body: { errorCode: 'PAYMENT_ATTACHMENT_UPLOAD_FAILED' },
     });
     expect(storage.upload).toHaveBeenCalledOnce();
     const key = storage.upload.mock.calls[0]![0].key;

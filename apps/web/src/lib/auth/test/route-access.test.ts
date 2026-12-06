@@ -88,6 +88,13 @@ describe('resolveRouteAccess', () => {
     });
   });
 
+  it('requires INVOICE:READ on the invoices screens', () => {
+    expect(resolveRouteAccess('/admin/invoices')).toEqual({ [RESOURCES.INVOICE]: [ACTIONS.READ] });
+    expect(resolveRouteAccess('/admin/invoices/abc-123')).toEqual({
+      [RESOURCES.INVOICE]: [ACTIONS.READ],
+    });
+  });
+
   it('requires ROLE:READ on the roles editor', () => {
     expect(resolveRouteAccess('/admin/roles')).toEqual({
       [RESOURCES.ROLE]: [ACTIONS.READ],
@@ -100,6 +107,12 @@ describe('resolveRouteFeature', () => {
     expect(resolveRouteFeature('/admin/quotes')).toBe('quotes');
     expect(resolveRouteFeature('/admin/quotes/new')).toBe('quotes');
     expect(resolveRouteFeature('/admin/pipeline')).toBe('quotes');
+    expect(resolveRouteFeature('/admin/payments')).toBe('quotes');
+  });
+
+  it('maps invoice routes to the invoicing feature', () => {
+    expect(resolveRouteFeature('/admin/invoices')).toBe('invoicing');
+    expect(resolveRouteFeature('/admin/invoices/abc-123')).toBe('invoicing');
   });
 
   it('maps event-related routes to the events feature', () => {
@@ -107,7 +120,6 @@ describe('resolveRouteFeature', () => {
       '/admin/calendar',
       '/admin/events',
       '/admin/events/abc-123',
-      '/admin/payments',
       '/admin/staff',
       '/admin/event-types',
       '/admin/reschedule-reasons',

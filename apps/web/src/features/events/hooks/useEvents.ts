@@ -1,5 +1,9 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+'use client';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { App } from 'antd';
+import { useTranslation } from 'react-i18next';
 import { paginationOf, type EventsCalendarQuery, type EventsListQuery } from '@repo/schemas';
+import { useApiError } from '@/lib/error/useApiError';
 import { useTRPC } from '@/lib/trpc/client';
 
 export function useEventsList(query: EventsListQuery) {
@@ -42,4 +46,27 @@ export function useEventsCalendar(query: EventsCalendarQuery, options?: { enable
     placeholderData: keepPreviousData,
     enabled: options?.enabled,
   });
+}
+
+export function useMarkEventCompleted() {
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+  const onError = useApiError();
+  const { message } = App.useApp();
+  const { t } = useTranslation('events');
+
+  const mutation = useMutation(
+    trpc.events.markCompleted.mutationOptions({
+      onSuccess: () => {
+        message.success(t('detail.markCompletedSuccess'));
+        return qc.invalidateQueries(trpc.events.pathFilter());
+      },
+      onError,
+    }),
+  );
+
+  return {
+    markCompleted: (id: string) => mutation.mutateAsync({ id }),
+    isPending: mutation.isPending,
+  };
 }

@@ -5,12 +5,12 @@ export interface ActiveModules {
   events: boolean;
 }
 
-// Revenue is the sum of event payments, so it follows `events`; top products are counted from
-// quote lines, so they follow `quotes`.
+// Revenue is the sum of quote payments and top products are counted from quote lines, so both
+// follow `quotes`.
 export function visibleDashboardSections({ quotes, events }: ActiveModules) {
   const metrics: DashboardMetricKey[] = [
-    ...(events ? (['eventsCount', 'revenue'] as const) : []),
-    ...(quotes ? (['quotesCount', 'closeRate'] as const) : []),
+    ...(events ? (['eventsCount'] as const) : []),
+    ...(quotes ? (['revenue', 'quotesCount', 'closeRate'] as const) : []),
   ];
   return {
     metrics,

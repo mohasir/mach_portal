@@ -3,6 +3,7 @@ import { Card, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { QUOTE_STAGE } from '@repo/schemas';
 import { useProductCatalog } from '@/features/catalog';
+import { QuotePayments, showsQuotePayments } from '@/features/payments';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { showEnvBanner } from '@/env';
 import { isAfter } from '@/lib/date';
@@ -80,6 +81,11 @@ export function QuoteDetailPage({ quoteId }: QuoteDetailPageProps) {
           />
         )}
         <div className="flex flex-col gap-6 self-start">
+          {detail.payments &&
+            showsQuotePayments({
+              stageId: detail.stageId,
+              paymentCount: detail.payments.length,
+            }) && <QuotePayments quoteId={quoteId} />}
           {detail.selectOptionsAtQuote && (
             <QuoteIncludedServicesCard detail={detail} catalog={catalog} />
           )}

@@ -20,14 +20,8 @@ export const getEventDisplayStatus = (
   event: Pick<Event, 'status' | 'eventDate'>,
 ): EventDisplayStatus => (isEventPastDue(event) ? 'pastDue' : event.status);
 
-export const PAYMENT_STATUS_COLORS: Record<NonNullable<EventDetail['paymentStatus']>, string> = {
-  pending: 'red',
-  partial: 'gold',
-  paid: 'green',
-};
-
-// Tailwind bg classes for the EventCard's left accent bar — separate from PAYMENT_STATUS_COLORS
-// above (AntD preset color names, used for the Tag) since they're different color systems.
+// Tailwind bg classes for the EventCard's left accent bar: a different color system from the AntD
+// preset names of PAYMENT_STATUS_COLORS, used for the Tag.
 export const PAYMENT_STATUS_BAR_CLASSES: Record<
   NonNullable<EventDetail['paymentStatus']>,
   string

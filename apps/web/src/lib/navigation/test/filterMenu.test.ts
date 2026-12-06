@@ -23,6 +23,7 @@ describe('filterMenuByFeatures', () => {
       '/admin/quotes',
       '/admin/events',
       '/admin/payments',
+      '/admin/invoices',
       '/admin/staff',
       '/admin/event-types',
       '/admin/reschedule-reasons',
@@ -34,7 +35,14 @@ describe('filterMenuByFeatures', () => {
   it('shows quotes items but not event items with only quotes active', () => {
     const hrefs = labels(filterMenuByFeatures(ADMIN_MENU, only('quotes')));
     expect(hrefs).toContain('/admin/quotes');
+    expect(hrefs).toContain('/admin/payments');
     expect(hrefs).not.toContain('/admin/events');
+    expect(hrefs).not.toContain('/admin/invoices');
+  });
+
+  it('shows invoices only with the invoicing module', () => {
+    const hrefs = labels(filterMenuByFeatures(ADMIN_MENU, only('quotes', 'invoicing')));
+    expect(hrefs).toContain('/admin/invoices');
   });
 
   it('drops groups left empty', () => {

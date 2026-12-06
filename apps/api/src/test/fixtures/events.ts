@@ -1,10 +1,11 @@
+import { eq } from 'drizzle-orm';
 import { QUOTE_STAGE } from '@repo/schemas';
 import {
   appSettings,
   clients,
   eventHistory,
-  eventPaymentAttachments,
-  eventPayments,
+  quotePaymentAttachments,
+  quotePayments,
   eventReschedules,
   eventStaff,
   eventTypes,
@@ -115,8 +116,8 @@ export async function seedEventsTenant(tenant: TestTenant, label: string): Promi
   const [quote, quote2, freeQuote] = await testDb
     .insert(quotes)
     .values([
-      { ...quoteBase, seq: 1, number: 'QUO-000001', stageId: QUOTE_STAGE.CONFIRMED },
-      { ...quoteBase, seq: 2, number: 'QUO-000002', stageId: QUOTE_STAGE.CONFIRMED },
+      { ...quoteBase, seq: 1, number: 'QUO-000001', stageId: QUOTE_STAGE.CONFIRMED, total: 1000 },
+      { ...quoteBase, seq: 2, number: 'QUO-000002', stageId: QUOTE_STAGE.CONFIRMED, total: 500 },
       { ...quoteBase, seq: 3, number: 'QUO-000003', stageId: QUOTE_STAGE.PENDING },
     ])
     .returning({ id: quotes.id });
@@ -157,20 +158,20 @@ export async function seedEventsTenant(tenant: TestTenant, label: string): Promi
     .values({ tenantId: t, type: 'cash', name: 'Efectivo', details: {} })
     .returning({ id: paymentMethods.id });
   const [payment] = await testDb
-    .insert(eventPayments)
+    .insert(quotePayments)
     .values({
       tenantId: t,
-      eventId: event!.id,
+      quoteId: quote!.id,
       paymentMethodId: method!.id,
       methodName: 'Efectivo',
       methodType: 'cash',
       amount: 300,
       paidAt: '2030-01-15',
     })
-    .returning({ id: eventPayments.id });
+    .returning({ id: quotePayments.id });
   const attachmentKey = `tenant/${t}/event-payments/${label}.png`;
   const [attachment] = await testDb
-    .insert(eventPaymentAttachments)
+    .insert(quotePaymentAttachments)
     .values({
       tenantId: t,
       paymentId: payment!.id,
@@ -180,7 +181,7 @@ export async function seedEventsTenant(tenant: TestTenant, label: string): Promi
       mimeType: 'image/png',
       size: 10,
     })
-    .returning({ id: eventPaymentAttachments.id });
+    .returning({ id: quotePaymentAttachments.id });
   await testDb
     .insert(eventHistory)
     .values({ tenantId: t, eventId: event!.id, type: 'completed', data: {} });
@@ -242,9 +243,20 @@ export async function insertStrayEvent(values: {
 }
 
 export async function insertPayment(tenantId: string, eventId: string, amount: number) {
+  const [event] = await testDb
+    .select({ quoteId: events.quoteId })
+    .from(events)
+    .where(eq(events.id, eventId));
   const [row] = await testDb
-    .insert(eventPayments)
-    .values({ tenantId, eventId, methodName: 'Efectivo', methodType: 'cash', amount, paidAt: '2030-01-20' })
-    .returning({ id: eventPayments.id });
+    .insert(quotePayments)
+    .values({
+      tenantId,
+      quoteId: event!.quoteId,
+      methodName: 'Efectivo',
+      methodType: 'cash',
+      amount,
+      paidAt: '2030-01-20',
+    })
+    .returning({ id: quotePayments.id });
   return row!.id;
 }

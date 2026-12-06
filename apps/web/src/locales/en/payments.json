@@ -20,6 +20,7 @@
   },
   "columns": {
     "paidAt": "Date",
+    "quote": "Quote",
     "client": "Client",
     "eventType": "Event type",
     "eventDate": "Event date",
@@ -45,5 +46,55 @@
       "count": "Payments"
     },
     "empty": "No income for this range"
+  },
+  "quote": {
+    "title": "Payment Status",
+    "total": "Quote total",
+    "paid": "Paid",
+    "balance": "Balance",
+    "status": {
+      "pending": "Pending",
+      "partial": "Partial",
+      "paid": "Paid"
+    },
+    "register": {
+      "title": "Register payment",
+      "method": "Method",
+      "methodPlaceholder": "Select…",
+      "percent": "Percentage",
+      "percentPlaceholder": "Pick a %",
+      "amount": "Amount",
+      "date": "Date",
+      "reference": "Reference",
+      "referencePlaceholder": "Check #, transfer…",
+      "notes": "Notes",
+      "submit": "Register",
+      "noMethods": "There are no payment methods yet.",
+      "noMethodsAsk": "Ask an administrator to set them up.",
+      "noMethodsLink": "Set up payment methods"
+    },
+    "history": {
+      "title": "Payment history",
+      "empty": "No payments registered",
+      "registeredBy": "Registered by {{name}}"
+    },
+    "registered": "Payment registered",
+    "remove": "Delete payment",
+    "removed": "Payment deleted",
+    "removeConfirmTitle": "Delete this payment?",
+    "removeConfirmContent": "This action cannot be undone.",
+    "attachments": {
+      "upload": "Receipt",
+      "uploadModalTitle": "Upload receipt",
+      "dragText": "Drag a file here, or click to select",
+      "dragHint": "Images or PDF, up to {{maxSize}}MB",
+      "uploaded": "Receipt uploaded",
+      "remove": "Remove receipt",
+      "removed": "Receipt removed",
+      "removeConfirmTitle": "Remove receipt?",
+      "removeConfirmContent": "This action cannot be undone.",
+      "invalidType": "That file type isn't allowed. Use an image or a PDF",
+      "tooLarge": "The file exceeds the maximum allowed size (10MB)"
+    }
   }
 }

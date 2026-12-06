@@ -4,7 +4,7 @@ import { QUOTE_STAGE, quotesBoardQuerySchema, quotesListQuerySchema } from '@rep
 import {
   appSettings,
   clients,
-  eventPayments,
+  quotePayments,
   eventTypes,
   events,
   optionGroups,
@@ -140,12 +140,11 @@ async function seedTenant(tenant: TestTenant, label: string): Promise<Seeded> {
       quoteId: confirmed!.id,
       clientId: client!.id,
       totalAmount: 1000,
-      depositPaid: true,
     })
     .returning({ id: events.id });
-  await testDb.insert(eventPayments).values({
+  await testDb.insert(quotePayments).values({
     tenantId: tenant.id,
-    eventId: event!.id,
+    quoteId: confirmed!.id,
     methodName: 'Efectivo',
     methodType: 'cash',
     amount: 500,
@@ -177,7 +176,13 @@ function lineFor(s: Seeded): PricedQuoteLine {
 }
 
 function quoteData(tenant: TestTenant, clientId?: string, eventTypeId?: string | null) {
-  return { clientId, eventTypeId: eventTypeId ?? null, createdById: tenant.userId };
+  return {
+    clientId,
+    eventTypeId: eventTypeId ?? null,
+    createdById: tenant.userId,
+    total: 1000,
+    depositAmount: 0,
+  };
 }
 
 const numberFor = (seq: number) => `QUO-${String(seq).padStart(6, '0')}`;
@@ -267,9 +272,9 @@ describe('quotes tenant isolation', () => {
       expect(await repoB.countLines(sb.quoteId)).toBe(1);
     });
 
-    it('hasEventPayments does not see another tenant payments', async () => {
-      expect(await repoA.hasEventPayments(sb.confirmedQuoteId)).toBe(false);
-      expect(await repoB.hasEventPayments(sb.confirmedQuoteId)).toBe(true);
+    it('hasPayments does not see another tenant payments', async () => {
+      expect(await repoA.hasPayments(sb.confirmedQuoteId)).toBe(false);
+      expect(await repoB.hasPayments(sb.confirmedQuoteId)).toBe(true);
     });
 
     it('availability checks only see the tenant bookings', async () => {
@@ -353,15 +358,15 @@ describe('quotes tenant isolation', () => {
         .insert(events)
         .values({ tenantId: b.id, quoteId: sa.quoteId, clientId: sb.clientId, totalAmount: 1 })
         .returning({ id: events.id });
-      await testDb.insert(eventPayments).values({
+      await testDb.insert(quotePayments).values({
         tenantId: b.id,
-        eventId: strayEvent!.id,
+        quoteId: sa.quoteId,
         methodName: 'Efectivo',
         methodType: 'cash',
         amount: 1,
         paidAt: '2030-01-01',
       });
-      expect(await repoA.hasEventPayments(sa.quoteId)).toBe(false);
+      expect(await repoA.hasPayments(sa.quoteId)).toBe(false);
       expect((await repoA.findById(sa.quoteId))?.quoteRow.eventId).toBeNull();
       const list = await repoA.findPaginated(quotesListQuerySchema.parse({}));
       expect(list.items.find((q) => q.id === sa.quoteId)?.eventId).toBeNull();
@@ -369,7 +374,7 @@ describe('quotes tenant isolation', () => {
       expect(board.find((q) => q.id === sa.quoteId)?.eventId).toBeNull();
     });
 
-    it('an A payment on an A event of a B quote is not reported for that quote', async () => {
+    it('an A payment on a B quote is not reported for that quote', async () => {
       await testDb.delete(events).where(eq(events.id, sb.eventId));
       const [strayEvent] = await testDb
         .insert(events)
@@ -380,47 +385,15 @@ describe('quotes tenant isolation', () => {
           totalAmount: 1,
         })
         .returning({ id: events.id });
-      await testDb.insert(eventPayments).values({
+      await testDb.insert(quotePayments).values({
         tenantId: a.id,
-        eventId: strayEvent!.id,
+        quoteId: sb.confirmedQuoteId,
         methodName: 'Efectivo',
         methodType: 'cash',
         amount: 1,
         paidAt: '2030-01-01',
       });
-      expect(await repoA.hasEventPayments(sb.confirmedQuoteId)).toBe(false);
-    });
-
-    it('an A payment on a B event of an A quote is not reported', async () => {
-      const [strayEvent] = await testDb
-        .insert(events)
-        .values({ tenantId: b.id, quoteId: sa.quoteId, clientId: sb.clientId, totalAmount: 1 })
-        .returning({ id: events.id });
-      await testDb.insert(eventPayments).values({
-        tenantId: a.id,
-        eventId: strayEvent!.id,
-        methodName: 'Efectivo',
-        methodType: 'cash',
-        amount: 1,
-        paidAt: '2030-01-01',
-      });
-      expect(await repoA.hasEventPayments(sa.quoteId)).toBe(false);
-    });
-
-    it('a B payment on an A event of an A quote is not reported', async () => {
-      const [ownEvent] = await testDb
-        .insert(events)
-        .values({ tenantId: a.id, quoteId: sa.quoteId, clientId: sa.clientId, totalAmount: 1 })
-        .returning({ id: events.id });
-      await testDb.insert(eventPayments).values({
-        tenantId: b.id,
-        eventId: ownEvent!.id,
-        methodName: 'Efectivo',
-        methodType: 'cash',
-        amount: 1,
-        paidAt: '2030-01-01',
-      });
-      expect(await repoA.hasEventPayments(sa.quoteId)).toBe(false);
+      expect(await repoA.hasPayments(sb.confirmedQuoteId)).toBe(false);
     });
 
     it('a B quote pointing at an A client is not listed, boarded or booked for A', async () => {

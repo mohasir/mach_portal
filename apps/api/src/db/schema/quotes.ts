@@ -84,6 +84,8 @@ export const quotes = pgTable(
       .notNull()
       .default(0.5),
     depositAmount: integer('deposit_amount').notNull().default(0),
+    depositPaid: boolean('deposit_paid').default(false).notNull(),
+    balancePaid: boolean('balance_paid').default(false).notNull(),
     stageId: integer('stage_id')
       .notNull()
       .default(1) // QUOTE_STAGE.PENDING

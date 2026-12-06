@@ -73,6 +73,12 @@ function configNotFound() {
 function notFound() {
   return new TRPCError({ code: 'NOT_FOUND', cause: new AppError(ErrorCodes.quote.NOT_FOUND) });
 }
+function hasActiveInvoice() {
+  return new TRPCError({
+    code: 'BAD_REQUEST',
+    cause: new AppError(ErrorCodes.quote.HAS_ACTIVE_INVOICE),
+  });
+}
 const missingRefCodes = {
   client: ErrorCodes.client.NOT_FOUND,
   eventType: ErrorCodes.eventType.NOT_FOUND,
@@ -424,6 +430,12 @@ export class QuotesService {
     if (!updated) throw notFound();
     if ('missingRef' in updated) throw refNotFound(updated);
     if ('invalidLine' in updated) throw invalidLineRef(updated);
+    if ('belowPaid' in updated) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        cause: new AppError(ErrorCodes.quote.TOTAL_BELOW_PAID),
+      });
+    }
 
     // Editing a quote that's already a finished sales document (see canGeneratePdf) leaves
     // its PDF out of date — regenerate it in the background so the save itself doesn't wait
@@ -445,6 +457,7 @@ export class QuotesService {
 
     const updated = await this.repo.updateStage(id, fromStageId, stageId, userId);
     if (!updated) throw notFound();
+    if ('hasActiveInvoice' in updated) throw hasActiveInvoice();
     return quoteResource(updated);
   }
 
@@ -496,6 +509,7 @@ export class QuotesService {
     this.assertTransition(fromStageId, QUOTE_STAGE.CANCELLED);
     const updated = await this.repo.updateStage(id, fromStageId, QUOTE_STAGE.CANCELLED, userId);
     if (!updated) throw notFound();
+    if ('hasActiveInvoice' in updated) throw hasActiveInvoice();
     await this.notificationsRepo.create({
       type: 'quote_cancelled',
       data: { quoteNumber: updated.number, source: 'user', actor },
@@ -507,17 +521,20 @@ export class QuotesService {
   }
 
   async canArchive(id: string, ownerId?: string) {
-    const hasPayments = await this.repo.hasEventPayments(id, ownerId);
-    return { canArchive: !hasPayments };
+    const blocked =
+      (await this.repo.hasPayments(id, ownerId)) ||
+      (await this.repo.hasActiveInvoice(id, ownerId));
+    return { canArchive: !blocked };
   }
 
   async archive(id: string, userId: string, ownerId?: string) {
-    if (await this.repo.hasEventPayments(id, ownerId)) {
+    if (await this.repo.hasPayments(id, ownerId)) {
       throw new TRPCError({
         code: 'BAD_REQUEST',
         cause: new AppError(ErrorCodes.quote.HAS_PAYMENTS),
       });
     }
+    if (await this.repo.hasActiveInvoice(id, ownerId)) throw hasActiveInvoice();
     const archived = await this.repo.archiveById(id, userId, ownerId);
     if (!archived) throw notFound();
     return archived;

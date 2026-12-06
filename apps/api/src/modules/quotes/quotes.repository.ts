@@ -41,7 +41,8 @@ import {
   clients,
   eventTypes,
   events,
-  eventPayments,
+  invoices,
+  quotePayments,
   products,
   productPriceTiers,
   unitsOfMeasure,
@@ -63,6 +64,7 @@ import {
   quoteLineWithUnitColumns,
   type PublicQuote,
 } from './quotes.resource';
+import { derivePaidFlags } from '../payments/payments.resource';
 
 // A referenced id from the input that does not resolve inside the tenant.
 export type MissingRef = { missingRef: 'client' | 'eventType' | 'user' };
@@ -131,6 +133,8 @@ const assignedToUser = alias(user, 'assigned_to_user');
 const assignmentFromUser = alias(user, 'assignment_from_user');
 const assignmentToUser = alias(user, 'assignment_to_user');
 const assignmentChangedByUser = alias(user, 'assignment_changed_by_user');
+
+type BelowPaid = { belowPaid: true };
 
 export class QuotesRepository {
   constructor(
@@ -358,20 +362,36 @@ export class QuotesRepository {
       .then((r) => r[0]);
   }
 
-  // Archiving is blocked once real money has been recorded against the quote's event —
+  // Archiving is blocked once real money has been recorded against the quote —
   // that history has to stay visible/counted, so the correct action there is cancel, not
   // archive. Scoped by ownerId to avoid leaking a payment's existence on a quote the
   // caller doesn't own (archiveById's own 404 handles that).
-  async hasEventPayments(quoteId: string, ownerId?: string): Promise<boolean> {
+  async hasPayments(quoteId: string, ownerId?: string): Promise<boolean> {
     const [row] = await this.db
-      .select({ id: eventPayments.id })
-      .from(eventPayments)
-      .innerJoin(events, and(eq(eventPayments.eventId, events.id), tenantEq(events, this.tenantId)))
-      .innerJoin(quotes, and(eq(events.quoteId, quotes.id), tenantEq(quotes, this.tenantId)))
+      .select({ id: quotePayments.id })
+      .from(quotePayments)
+      .innerJoin(quotes, and(eq(quotePayments.quoteId, quotes.id), tenantEq(quotes, this.tenantId)))
       .where(
         and(
-          eq(events.quoteId, quoteId),
-          tenantEq(eventPayments, this.tenantId),
+          eq(quotePayments.quoteId, quoteId),
+          tenantEq(quotePayments, this.tenantId),
+          this.ownerFilter(ownerId),
+        ),
+      )
+      .limit(1);
+    return !!row;
+  }
+
+  async hasActiveInvoice(quoteId: string, ownerId?: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: invoices.id })
+      .from(invoices)
+      .innerJoin(quotes, and(eq(invoices.quoteId, quotes.id), tenantEq(quotes, this.tenantId)))
+      .where(
+        and(
+          eq(invoices.quoteId, quoteId),
+          tenantEq(invoices, this.tenantId),
+          ne(invoices.status, 'voided'),
           this.ownerFilter(ownerId),
         ),
       )
@@ -444,7 +464,7 @@ export class QuotesRepository {
           createdByName: user.name,
           assignedToName: assignedToUser.name,
           eventId: events.id,
-          depositPaid: events.depositPaid,
+          depositPaid: quotes.depositPaid,
         })
         .from(quotes)
         .innerJoin(clients, this.clientJoin())
@@ -833,18 +853,25 @@ export class QuotesRepository {
 
   async replaceLines(
     id: string,
-    quoteData: QuoteValues,
+    quoteData: QuoteValues & { total: number; depositAmount: number },
     lines: PricedQuoteLine[],
     newClient?: CreateClientInput,
     charges: PricedQuoteCharge[] = [],
-  ): Promise<PublicQuote | MissingRef | InvalidLine | undefined> {
+  ): Promise<PublicQuote | MissingRef | InvalidLine | BelowPaid | undefined> {
     return this.db.transaction(async (tx) => {
+      // Locked so a payment cannot be registered against the total this edit is replacing.
       const [existing] = await tx
         .select({ id: quotes.id })
         .from(quotes)
         .where(this.quoteWhere(id))
-        .limit(1);
+        .for('update');
       if (!existing) return undefined;
+      const [paid] = await tx
+        .select({ value: sql<number>`coalesce(sum(${quotePayments.amount}), 0)::int` })
+        .from(quotePayments)
+        .where(and(eq(quotePayments.quoteId, id), tenantEq(quotePayments, this.tenantId)));
+      const totalPaid = paid?.value ?? 0;
+      if (quoteData.total < totalPaid) return { belowPaid: true };
       const missing = await this.findMissingRef(tx, quoteData, newClient);
       if (missing) return missing;
       const unitIds = await this.resolveLineUnits(tx, id, lines);
@@ -852,7 +879,7 @@ export class QuotesRepository {
       const clientId = await this.resolveClientId(tx, quoteData.clientId, newClient);
       const [quote] = await tx
         .update(quotes)
-        .set({ ...quoteData, clientId })
+        .set({ ...quoteData, ...derivePaidFlags(totalPaid, quoteData), clientId })
         .where(this.quoteWhere(id))
         .returning(publicQuoteColumns);
       if (!quote) return undefined;
@@ -870,6 +897,28 @@ export class QuotesRepository {
 
   updateStage(id: string, fromStageId: QuoteStageId, toStageId: QuoteStageId, userId: string) {
     return this.db.transaction(async (tx) => {
+      if (toStageId === QUOTE_STAGE.CANCELLED) {
+        // The quote lock is shared with invoice emission, so a cancellation and an emission of
+        // the same quote run one after the other and the second one sees the first.
+        const [locked] = await tx
+          .select({ id: quotes.id })
+          .from(quotes)
+          .where(this.quoteWhere(id))
+          .for('update');
+        if (!locked) return undefined;
+        const [active] = await tx
+          .select({ id: invoices.id })
+          .from(invoices)
+          .where(
+            and(
+              eq(invoices.quoteId, id),
+              tenantEq(invoices, this.tenantId),
+              ne(invoices.status, 'voided'),
+            ),
+          )
+          .limit(1);
+        if (active) return { hasActiveInvoice: true as const };
+      }
       const [updated] = await tx
         .update(quotes)
         .set({ stageId: toStageId, isDraft: false })
@@ -887,7 +936,7 @@ export class QuotesRepository {
     });
   }
 
-  // Approve → create the derived event, atomically (mach-bar-domain.md §11). The transition
+  // Approve → create or refresh the derived event, atomically (mach-bar-domain.md §11). The transition
   // matrix (no CONFIRMED→CONFIRMED edge) is what keeps this idempotent in practice — a second
   // approve on an already-confirmed quote never reaches here. `eventData` is null when the events
   // module is off: the quote is confirmed and no event is derived from it.
@@ -912,7 +961,15 @@ export class QuotesRepository {
         tenantId: this.tenantId,
       });
       if (eventData) {
-        await tx.insert(events).values({ ...eventData, quoteId: id, tenantId: this.tenantId });
+        // A quote that was cancelled and approved again already has its event.
+        await tx
+          .insert(events)
+          .values({ ...eventData, quoteId: id, tenantId: this.tenantId })
+          .onConflictDoUpdate({
+            target: events.quoteId,
+            set: eventData,
+            setWhere: tenantEq(events, this.tenantId),
+          });
       }
       return updated;
     });

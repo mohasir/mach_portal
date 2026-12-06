@@ -3,7 +3,7 @@ import { Empty, Image } from 'antd';
 import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
-import type { EventDetailWithPayments } from './EventPayments';
+import type { EventDetailWithPayments } from '../../types';
 
 interface EventAttachmentsProps {
   event: EventDetailWithPayments;

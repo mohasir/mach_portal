@@ -1,0 +1,88 @@
+{
+  "title": "Facturas",
+  "filters": {
+    "status": "Estado",
+    "date": "Fecha de emisión",
+    "client": "Cliente"
+  },
+  "status": {
+    "issued": "Emitida",
+    "partial": "Pago parcial",
+    "paid": "Pagada",
+    "voided": "Anulada"
+  },
+  "columns": {
+    "number": "Número",
+    "quote": "Cotización",
+    "client": "Cliente",
+    "issuedAt": "Emitida",
+    "total": "Total",
+    "status": "Estado"
+  },
+  "card": {
+    "issuedAt": "Emitida el {{date}}"
+  },
+  "empty": "No hay facturas para este filtro",
+  "detail": {
+    "notFound": "La factura no existe o no tienes acceso",
+    "viewQuote": "Ver cotización",
+    "client": "Cliente",
+    "document": "{{type}}: {{number}}",
+    "lines": "Detalle",
+    "charges": "Cargos adicionales",
+    "subtotal": "Subtotal",
+    "discount": "Descuento",
+    "tax": "Impuestos",
+    "total": "Total",
+    "issuedAt": "Emitida el {{date}}",
+    "paymentInstructions": "Instrucciones de cobro",
+    "payments": "Pagos",
+    "voided": "Anulada el {{date}}",
+    "voidReason": "Motivo: {{reason}}"
+  },
+  "void": {
+    "action": "Anular",
+    "title": "Anular factura",
+    "description": "La factura {{number}} quedará anulada y su número no se volverá a usar. La cotización podrá facturarse de nuevo.",
+    "reason": "Motivo",
+    "reasonPlaceholder": "Por qué se anula esta factura",
+    "submit": "Anular factura",
+    "done": "Factura anulada"
+  },
+  "validation": {
+    "reasonRequired": "Indica el motivo de la anulación",
+    "reasonTooLong": "El motivo es demasiado largo",
+    "prefixInvalid": "Usa de 1 a 10 letras o números"
+  },
+  "generate": {
+    "action": "Generar factura",
+    "done": "Factura generada"
+  },
+  "createAndInvoice": {
+    "action": "Crear y facturar",
+    "title": "Crear y facturar",
+    "method": "Instrucciones de cobro",
+    "methodCaption": "El método de pago que verá el cliente en la factura",
+    "collect": "Registrar el cobro total ahora",
+    "collectCaption": "Registra un pago por el total con este método",
+    "always": "Se registrará el cobro total con este método",
+    "submit": "Crear y facturar",
+    "done": "Cotización creada y facturada",
+    "noMethods": "Crea un método de pago para poder facturar"
+  },
+  "tag": {
+    "label": "Factura {{number}}"
+  },
+  "settings": {
+    "title": "Facturación",
+    "prefix": "Prefijo de las facturas",
+    "prefixCaption": "Letras o números antes del consecutivo, por ejemplo INV-000001",
+    "settlementTitle": "Cobro al facturar",
+    "settlementCaption": "Qué pasa con el pago cuando se crea y factura una cotización",
+    "settlement": {
+      "never": "No cobrar",
+      "ask": "Preguntar cada vez",
+      "always": "Cobrar siempre"
+    }
+  }
+}

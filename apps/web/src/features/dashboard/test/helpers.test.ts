@@ -13,7 +13,7 @@ describe('visibleDashboardSections', () => {
 
   it('hides the quote-derived cards without quotes', () => {
     expect(visibleDashboardSections({ quotes: false, events: true })).toEqual({
-      metrics: ['eventsCount', 'revenue'],
+      metrics: ['eventsCount'],
       upcomingEvents: true,
       quotesByMonth: false,
       topProducts: false,
@@ -22,7 +22,7 @@ describe('visibleDashboardSections', () => {
 
   it('hides the event-derived cards without events', () => {
     expect(visibleDashboardSections({ quotes: true, events: false })).toEqual({
-      metrics: ['quotesCount', 'closeRate'],
+      metrics: ['revenue', 'quotesCount', 'closeRate'],
       upcomingEvents: false,
       quotesByMonth: true,
       topProducts: true,

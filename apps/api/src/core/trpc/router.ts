@@ -16,6 +16,7 @@ import { locationSettingsRouter } from '../../modules/locationSettings/locationS
 import { quotesRouter } from '../../modules/quotes/quotes.router';
 import { eventsRouter } from '../../modules/events/events.router';
 import { paymentsRouter } from '../../modules/payments/payments.router';
+import { invoicesRouter } from '../../modules/invoices/invoices.router';
 import { templatesRouter } from '../../modules/templates/templates.router';
 import { notificationsRouter } from '../../modules/notifications/notifications.router';
 import { tenantRouter } from '../../modules/tenant/tenant.router';
@@ -44,6 +45,7 @@ export const appRouter = router({
   quotes: quotesRouter,
   events: eventsRouter,
   payments: paymentsRouter,
+  invoices: invoicesRouter,
   templates: templatesRouter,
   notifications: notificationsRouter,
   console: consoleRouter,

@@ -98,10 +98,78 @@ describe('db:seed --demo=local', () => {
 
   it('registers every seeded payment against a method of its own tenant', async () => {
     const orphans = await testDb.execute(sql`
-      SELECT p.id FROM event_payments p
+      SELECT p.id FROM quote_payments p
       LEFT JOIN payment_methods m ON m.id = p.payment_method_id AND m.tenant_id = p.tenant_id
       WHERE m.id IS NULL`);
     expect(orphans).toHaveLength(0);
+  });
+
+  it('seeds payments only on approved quotes, within their total and matching their flags', async () => {
+    const wrong = await testDb.execute(sql`
+      SELECT q.number, q.stage_id, q.total, q.deposit_amount, q.deposit_paid, q.balance_paid,
+             coalesce(sum(p.amount), 0)::int AS paid
+      FROM quotes q LEFT JOIN quote_payments p ON p.quote_id = q.id
+      GROUP BY q.id
+      HAVING (count(p.id) > 0 AND q.stage_id <> ${QUOTE_STAGE.CONFIRMED})
+        OR coalesce(sum(p.amount), 0) > q.total
+        OR q.deposit_paid <> (coalesce(sum(p.amount), 0) > 0
+                              AND coalesce(sum(p.amount), 0) >= q.deposit_amount)
+        OR q.balance_paid <> (coalesce(sum(p.amount), 0) > 0
+                              AND coalesce(sum(p.amount), 0) >= q.total)`);
+    expect([...wrong]).toEqual([]);
+    expect(await countAll('quote_payments')).toBeGreaterThan(0);
+  });
+
+  it('seeds invoices through real emission: one live per approved quote, consecutive numbers, all four states', async () => {
+    const rows = await testDb.execute<{
+      tenant_id: string;
+      number: string;
+      seq: number;
+      status: string;
+      total: number;
+      quote_total: number;
+      stage_id: number;
+      paid: number;
+    }>(sql`
+      SELECT i.tenant_id, i.number, i.seq, i.status, i.total, q.total AS quote_total,
+             q.stage_id, coalesce(sum(p.amount), 0)::int AS paid
+      FROM invoices i
+      JOIN quotes q ON q.id = i.quote_id
+      LEFT JOIN quote_payments p ON p.quote_id = q.id
+      GROUP BY i.id, q.id
+      ORDER BY i.tenant_id, i.seq`);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const tenant of [norte, sur]) {
+      const own = rows.filter((r) => r.tenant_id === tenant);
+      expect(own.map((r) => r.seq), tenant).toEqual(own.map((_, i) => i + 1));
+      expect(own.map((r) => r.number)[0], tenant).toBe('INV-000001');
+      const shown = new Set(
+        own.map((r) =>
+          r.status === 'voided'
+            ? 'voided'
+            : r.paid === 0
+              ? 'issued'
+              : r.paid >= r.total
+                ? 'paid'
+                : 'partial',
+        ),
+      );
+      expect([...shown].sort(), tenant).toEqual(['issued', 'paid', 'partial', 'voided']);
+    }
+    for (const row of rows) {
+      expect(row.stage_id).toBe(QUOTE_STAGE.CONFIRMED);
+      expect(row.total).toBe(row.quote_total);
+    }
+    const duplicated = await testDb.execute(sql`
+      SELECT quote_id FROM invoices WHERE status <> 'voided' GROUP BY quote_id HAVING count(*) > 1`);
+    expect([...duplicated]).toEqual([]);
+    const sequences = await testDb.execute<{ tenant_id: string; next_value: number }>(
+      sql`SELECT tenant_id, next_value FROM document_sequences`,
+    );
+    for (const sequence of sequences) {
+      const count = rows.filter((r) => r.tenant_id === sequence.tenant_id).length;
+      expect(sequence.next_value).toBe(count + 1);
+    }
   });
 
   it('every tenant-scoped table has rows for both tenants and none for anyone else', async () => {
@@ -131,8 +199,8 @@ describe('db:seed --demo=local', () => {
       ['events', 'quotes', 'quote_id'],
       ['event_staff', 'events', 'event_id'],
       ['event_staff', 'staff', 'staff_id'],
-      ['event_payments', 'events', 'event_id'],
-      ['event_payment_attachments', 'event_payments', 'payment_id'],
+      ['quote_payments', 'quotes', 'quote_id'],
+      ['quote_payment_attachments', 'quote_payments', 'payment_id'],
       ['event_history', 'events', 'event_id'],
       ['event_reschedules', 'events', 'event_id'],
       ['event_reschedules', 'reschedule_reasons', 'reason_id'],

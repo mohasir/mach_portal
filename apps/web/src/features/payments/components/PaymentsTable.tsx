@@ -50,7 +50,7 @@ export function PaymentsTable() {
   const total = paginationOf(data)?.total;
   const search = table.query.search;
 
-  const goToEvent = (row: Payment) => router.push(`/admin/events/${row.eventId}`);
+  const goToQuote = (row: Payment) => router.push(`/admin/quotes/${row.quoteId}`);
   const setFilter = (patch: Partial<PaymentsFilters>) => setFilters({ ...filters, ...patch });
 
   return (
@@ -72,8 +72,8 @@ export function PaymentsTable() {
         rowKey="id"
         columns={columns}
         mobileRenderType="card"
-        renderCard={(row) => <PaymentRowCard row={row} onClick={() => goToEvent(row)} />}
-        onRow={(row) => ({ onClick: () => goToEvent(row), className: 'cursor-pointer' })}
+        renderCard={(row) => <PaymentRowCard row={row} onClick={() => goToQuote(row)} />}
+        onRow={(row) => ({ onClick: () => goToQuote(row), className: 'cursor-pointer' })}
         dataSource={data?.items}
         loading={isLoading}
         total={total}

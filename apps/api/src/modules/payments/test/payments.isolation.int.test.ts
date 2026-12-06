@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { paymentsIncomeQuerySchema, paymentsListQuerySchema } from '@repo/schemas';
-import { events } from '../../../db/schema';
+import { events, quotes } from '../../../db/schema';
 import { resetDb, seedTwoTenants, testDb, type TestTenant } from '../../../test/db';
 import {
   insertPayment,
@@ -57,7 +57,7 @@ describe('payments tenant isolation', () => {
   });
 
   describe('stray rows', () => {
-    it('a B payment on an A event is not listed, counted or summed', async () => {
+    it('a B payment on an A quote is not listed, counted or summed', async () => {
       await insertPayment(b.id, sa.eventId, 600);
       const res = await repoA.findPaginated(list());
       expect(res.items.map((p) => p.id)).toEqual([sa.paymentId]);
@@ -67,23 +67,21 @@ describe('payments tenant isolation', () => {
       ]);
     });
 
-    it('an A payment on a B event is not listed, counted or summed', async () => {
-      // The B event points at an A quote and client, so only the event filter can drop it.
+    it('an A payment on a quote with a B event is listed without that event', async () => {
       const stray = await insertStrayEvent({
         tenantId: b.id,
         quoteId: sa.freeQuoteId,
         clientId: sa.clientId,
       });
-      await insertPayment(a.id, stray, 600);
+      const payment = await insertPayment(a.id, stray, 600);
       const res = await repoA.findPaginated(list());
-      expect(res.items.map((p) => p.id)).toEqual([sa.paymentId]);
-      expect(res.total).toBe(1);
-      expect(await repoA.findIncome(income())).toEqual([
-        expect.objectContaining({ totalAmount: 300, count: 1 }),
-      ]);
+      expect(res.items.find((p) => p.id === payment)).toMatchObject({
+        eventId: null,
+        eventDate: null,
+      });
     });
 
-    it('an A payment on an A event of a B quote is not listed, counted or summed', async () => {
+    it('an A payment on a B quote is not listed, counted or summed', async () => {
       const stray = await insertStrayEvent({
         tenantId: a.id,
         quoteId: sb.freeQuoteId,
@@ -98,13 +96,13 @@ describe('payments tenant isolation', () => {
       ]);
     });
 
-    it('an A event on a B client is dropped and a B event type is never shown', async () => {
+    it('a quote on a B client is dropped and a B event type is never shown', async () => {
       await testDb
         .update(events)
         .set({ eventTypeId: sb.eventTypeId })
         .where(eq(events.id, sa.eventId));
       expect((await repoA.findPaginated(list())).items[0]?.eventTypeName).toBeNull();
-      await testDb.update(events).set({ clientId: sb.clientId }).where(eq(events.id, sa.eventId));
+      await testDb.update(quotes).set({ clientId: sb.clientId }).where(eq(quotes.id, sa.quoteId));
       const res = await repoA.findPaginated(list());
       expect(res.items).toEqual([]);
       expect(res.total).toBe(0);

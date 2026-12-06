@@ -45,7 +45,12 @@ type Column = { name: string; udt: string; type: string };
 
 // A value for every NOT NULL column without a default, so a row can be built for any table
 // without knowing its business rules (foreign keys are skipped while seeding, see seedRow).
-function placeholder({ udt, type }: Column): string {
+// Text columns a check constraint limits to a fixed set of values.
+const VALUE_OVERRIDES: Record<string, string> = { 'invoice_lines.kind': `'line'` };
+
+function placeholder({ udt, type }: Column, table: string, name: string): string {
+  const override = VALUE_OVERRIDES[`${table}.${name}`];
+  if (override) return override;
   if (type === 'USER-DEFINED') return `(enum_range(NULL::${q(udt)}))[1]`;
   switch (udt) {
     case 'text':
@@ -85,7 +90,7 @@ async function requiredColumns(table: string): Promise<Column[]> {
 
 function insertStatement(table: string, columns: Column[], tenantId: string) {
   const names = ['tenant_id', ...columns.map((c) => c.name)].map(q).join(', ');
-  const values = [`'${tenantId}'`, ...columns.map(placeholder)].join(', ');
+  const values = [`'${tenantId}'`, ...columns.map((c) => placeholder(c, table, c.name))].join(', ');
   return `INSERT INTO ${q(table)} (${names}) VALUES (${values})`;
 }
 
