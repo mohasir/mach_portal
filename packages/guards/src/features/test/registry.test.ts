@@ -40,4 +40,8 @@ describe('FEATURES', () => {
   it('offers extra charges as an add-on of its own', () => {
     expect(FEATURES.extraCharges).toEqual({ kind: 'addon', requires: [] });
   });
+
+  it('makes invoicing a module that needs quotes but not events', () => {
+    expect(FEATURES.invoicing).toEqual({ kind: 'module', requires: ['quotes'] });
+  });
 });

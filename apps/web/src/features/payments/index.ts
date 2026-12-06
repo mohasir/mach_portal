@@ -1,4 +1,5 @@
 export { PaymentsPage } from './components/PaymentsPage';
+export { NoPaymentMethodsAlert } from './components/QuotePayments/NoPaymentMethodsAlert';
 export { QuotePayments } from './components/QuotePayments/QuotePayments';
 export { PAYMENT_STATUS_COLORS, showsQuotePayments } from './helpers';
 export { useQuotePayments } from './hooks/usePayments';

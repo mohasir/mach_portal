@@ -1,17 +1,27 @@
 'use client';
 import { useRef, useState } from 'react';
+import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
 import { App, Button, Card } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { TRPCClientError } from '@trpc/client';
 import { QUOTE_STAGE, type QuoteStageId } from '@repo/schemas';
+import { ACTIONS, RESOURCES } from '@repo/guards';
 import type { Product } from '@/features/catalog';
+import {
+  CreateInvoiceSheet,
+  canCreateAndInvoice,
+  useCreateAndInvoice,
+  useInvoiceCreateOptions,
+  type CreateInvoiceValues,
+} from '@/features/invoices';
 import type { EventType } from '@/features/event-types';
 import { useConfirmModal, type ConfirmModalType } from '@/components/shared/ConfirmDialogs';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { QuoteNumberHeader } from '@/components/shared/QuoteNumberHeader';
 import { showEnvBanner } from '@/env';
 import { useLocationSettings } from '@/features/settings';
+import { useCan } from '@/lib/auth/useCan';
 import { useFeature } from '@/lib/auth/useFeature';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
@@ -57,6 +67,7 @@ export function QuoteBuilderContent({
 }: QuoteBuilderContentProps) {
   const { t } = useTranslation('quotes');
   const { t: tc } = useTranslation('common');
+  const { t: tInvoices } = useTranslation('invoices');
   const { message, modal } = App.useApp();
   const router = useRouter();
   const isDesktop = useIsDesktop();
@@ -70,6 +81,10 @@ export function QuoteBuilderContent({
   const { createQuote } = useCreateQuote();
   const { updateQuote } = useUpdateQuote();
   const [pendingAction, setPendingAction] = useState<'draft' | 'send' | null>(null);
+  const can = useCan();
+  const invoicingActive = useFeature('invoicing');
+  const [invoiceSheetOpen, setInvoiceSheetOpen] = useState(false);
+  const { createAndInvoice, isPending: isInvoicing } = useCreateAndInvoice();
 
   const readOnly = !!stageId && stageId !== QUOTE_STAGE.PENDING && stageId !== QUOTE_STAGE.QUOTED;
   // The "create quote" action only makes sense while there's still a draft to graduate from —
@@ -85,6 +100,16 @@ export function QuoteBuilderContent({
 
   const { data: locationSettings } = useLocationSettings();
   const canSend = isQuoteReadyToSend(state, locationSettings);
+
+  // Only a brand-new quote can be created and invoiced in one step.
+  const mayInvoice =
+    invoicingActive &&
+    !quoteId &&
+    can({ [RESOURCES.INVOICE]: [ACTIONS.CREATE], [RESOURCES.QUOTE]: [ACTIONS.UPDATE] });
+  const canCollect = can({ [RESOURCES.PAYMENT]: [ACTIONS.CREATE] });
+  const { data: invoiceOptions } = useInvoiceCreateOptions(mayInvoice);
+  const canInvoice =
+    mayInvoice && canCreateAndInvoice({ settlement: invoiceOptions?.settlement, canCollect });
 
   // create/update don't have their own onError (see useQuotes.ts) — a failed client lookup can
   // fail on `newClient.*` (owned by ClientSection) as easily as on a top-level quote field, so
@@ -164,6 +189,30 @@ export function QuoteBuilderContent({
     }
     message.success(t('builder.created'));
     router.push(isNew ? '/admin/quotes?view=pipeline' : `/admin/quotes/${id}`);
+  };
+
+  const handleOpenInvoiceSheet = () => {
+    if (!canSend) return;
+    if (hasInvalidCharges) {
+      message.error(t('builder.errors.chargeInvalid'));
+      return;
+    }
+    setInvoiceSheetOpen(true);
+  };
+
+  const handleCreateAndInvoice = async (values: CreateInvoiceValues) => {
+    try {
+      const result = await createAndInvoice({
+        data: toCreateInput(state, false, locationSettings),
+        paymentMethodId: values.paymentMethodId,
+        collect: values.collect,
+        paidAt: dayjs().format('YYYY-MM-DD'),
+      });
+      router.push(`/admin/invoices/${result.invoiceId}`);
+    } catch (error) {
+      setInvoiceSheetOpen(false);
+      reportSaveError(error);
+    }
   };
 
   const handleCopyLink = async () => {
@@ -296,6 +345,15 @@ export function QuoteBuilderContent({
                       {t('builder.createQuote')}
                     </Button>
                   )}
+                  {canInvoice && (
+                    <Button
+                      className="flex-1"
+                      disabled={!canSend || pendingAction !== null}
+                      onClick={handleOpenInvoiceSheet}
+                    >
+                      {tInvoices('createAndInvoice.action')}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -310,7 +368,7 @@ export function QuoteBuilderContent({
               <span className="font-semibold text-lg">{money(totals.total)}</span>
             </div>
             {!readOnly && (
-              <div className="flex mb-4 gap-2">
+              <div className="flex mb-4 flex-wrap gap-2">
                 <Button
                   className="flex-1"
                   type={isUpdateAction ? 'primary' : undefined}
@@ -332,10 +390,29 @@ export function QuoteBuilderContent({
                     {t('builder.createQuote')}
                   </Button>
                 )}
+                {canInvoice && (
+                  <Button
+                    className="basis-full"
+                    disabled={!canSend || pendingAction !== null}
+                    onClick={handleOpenInvoiceSheet}
+                  >
+                    {tInvoices('createAndInvoice.action')}
+                  </Button>
+                )}
               </div>
             )}
           </div>
         </>
+      )}
+      {canInvoice && (
+        <CreateInvoiceSheet
+          open={invoiceSheetOpen}
+          settlement={invoiceOptions?.settlement}
+          canCollect={canCollect}
+          isPending={isInvoicing}
+          onClose={() => setInvoiceSheetOpen(false)}
+          onSubmit={(values) => void handleCreateAndInvoice(values)}
+        />
       )}
       {exitContextHolder}
     </div>

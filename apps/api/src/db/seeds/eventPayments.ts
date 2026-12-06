@@ -67,8 +67,12 @@ export async function seedEventPayments(
     return { paymentMethodId: method.id, methodName: method.name, methodType: method.type };
   };
 
+  // The latest approved quote has not received anything yet, so the demo also shows an approved
+  // quote with an open balance and no payments.
+  const unpaidQuoteId = rows.at(-1)?.quoteId;
+
   for (const row of rows) {
-    if (!row.eventDate) continue;
+    if (!row.eventDate || row.quoteId === unpaidQuoteId) continue;
 
     const [existing] = await db
       .select({ id: quotePayments.id })

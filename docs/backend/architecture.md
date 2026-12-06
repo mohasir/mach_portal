@@ -725,10 +725,10 @@ Spec: `docs/superpowers/specs/2026-11-13-multitenant-fase4a-features-design.md`.
 ### 13.1 Catálogo (`@repo/guards`)
 
 - `packages/guards/src/features/registry.ts`: `FEATURES` (`Record<FeatureKey, { kind, requires }>`), con `kind` `core` | `module` | `add-on` (`'addon'` en el código). `FEATURE_KEYS`, `isFeatureKey(value)` e `isToggleable(key)` (`false` para las `core`).
-- Claves: `core` = `auth`, `users`, `roles`, `settings`, `clients`, `catalog`, `dashboard`, `support`; `module` = `quotes`, `events`, `notifications`; `addon` = `priceTiers`, `configurableOptions`, `productGallery`, `unitsOfMeasure`, `extraCharges`, `clientTaxData`. **`events` requiere `quotes`** (un evento nace de una cotización aceptada: `events.quote_id` es `NOT NULL`).
+- Claves: `core` = `auth`, `users`, `roles`, `settings`, `clients`, `catalog`, `dashboard`, `support`; `module` = `quotes`, `events`, `notifications`, `invoicing`; `addon` = `priceTiers`, `configurableOptions`, `productGallery`, `unitsOfMeasure`, `extraCharges`, `clientTaxData`. **`events` requiere `quotes`** (un evento nace de una cotización aceptada: `events.quote_id` es `NOT NULL`). **`invoicing` requiere `quotes`** y no requiere `events`.
 - Las `core` están siempre activas, no tienen fila en la base y no se pueden modificar.
 - `resolveFeatures(rows, now)` (`resolve.ts`, pura): una feature está activa si `enabled`, no venció (`expires_at` `NULL` o posterior a `now`) y todas las que requiere están activas. Devuelve el conjunto de `FeatureKey` activas, núcleo incluido.
-- `resourceModules.ts`: `RESOURCE_MODULE` asocia recursos de permisos a un módulo (`quote`, `pipeline`, `payment`, `charge_type` y los de configuración de cotizaciones → `quotes`; `event`, `staff`, `event_type`, `reschedule_reason` → `events`) y `moduleOfResource(resource)` lo consulta. Es lo que hace automático el guard de módulos (§13.4).
+- `resourceModules.ts`: `RESOURCE_MODULE` asocia recursos de permisos a un módulo (`quote`, `pipeline`, `payment`, `charge_type` y los de configuración de cotizaciones → `quotes`; `event`, `staff`, `event_type`, `reschedule_reason` → `events`; `invoice`, `invoice_settings` → `invoicing`) y `moduleOfResource(resource)` lo consulta. Es lo que hace automático el guard de módulos (§13.4).
 - Los schemas Zod de la respuesta de `features.mine` están en `packages/schemas/src/features.ts` (`myFeaturesSchema`).
 
 ### 13.2 Modelo de datos y RLS
@@ -915,6 +915,19 @@ Spec: `docs/superpowers/specs/2026-12-04-pagos-en-cotizacion-design.md`. Disponi
 - **Alcance:** `quotePaymentOwnerId` combina el alcance de `payment.<acción>` con `quote.read`; gana el más estricto.
 - **Lecturas:** `payments.forQuote` y los detalles de cotización y evento (nulos sin `payment.read` o fuera del alcance). Si la cotización tiene evento, registrar y eliminar quedan en su historial.
 - **Reaprobación:** al aprobar otra vez una cotización cancelada que ya tenía evento, ese evento se actualiza con los datos de la cotización; notas, historial y personal asignado se conservan.
+
+### 14.12 Facturación (`modules/invoices`, módulo `invoicing`)
+
+Spec: `docs/superpowers/specs/2026-12-06-facturacion-design.md`. La factura es un documento comercial de cobro por el total de una cotización aprobada, sin requisitos de autoridad fiscal; guarda una copia fija de lo que se cobró y a quién.
+
+- **Tablas** `invoices` (índice único parcial: una sola factura no anulada por cotización; `type` reservado para notas de crédito), `invoice_lines` (copia de líneas y cargos, distinguidas por `kind`) y `document_sequences` (una fila por organización y tipo de documento: prefijo y siguiente número). `app_settings.invoice_settlement` guarda el cobro al facturar (`never`, `ask`, `always`; por defecto `ask`). Migración `0023_invoicing.sql`.
+- **Número:** `PREFIJO-000001`, tomado con un `insert … on conflict do update` que bloquea la fila de la secuencia en la misma transacción que crea la factura: sin duplicados ni saltos, y un fallo devuelve el número. El número de una factura anulada no se reutiliza.
+- **Estados:** se guardan `issued` y `voided`; `partial` y `paid` se derivan de los pagos de la cotización (`deriveInvoiceStatus`, anulada gana). Los pagos no apuntan a la factura.
+- **Escrituras:** solo el módulo `invoices` (`create`, `void`, `createAndInvoice`, `updateSettings`). Emitir y cancelar bloquean la misma fila de la cotización (`for update`): una cotización con factura activa no se cancela (`QUOTE_HAS_ACTIVE_INVOICE`) y anular libera la cotización para emitir otra.
+- **`createAndInvoice`:** en una sola transacción crea la cotización (no borrador), la pasa a enviada, la aprueba (con evento si el módulo está activo), emite la factura con el método como instrucciones de cobro y, según el ajuste, registra un pago por el total. `never` y `always` las decide el servidor (ignora `collect`); cobrar exige `payment.create`. Cualquier fallo revierte todo, número incluido.
+- **Permisos:** recursos `invoice` (`create`, `read`, `void`) e `invoice_settings` (`view`, `update`). `invoice` admite alcance «propio»: `invoiceOwnerId` combina el alcance de `invoice.<acción>` con `quote.read`, igual que los pagos.
+- **Lecturas:** `invoices.list`, `getById` y `createOptions`; el detalle de la cotización devuelve su `activeInvoice` (nulo sin `invoice.read`).
+- **Copia fija:** cliente, líneas, cargos, totales e instrucciones se copian al emitir; editar el cliente o los productos después no cambia la factura. El documento fiscal del cliente se copia solo con el add-on `clientTaxData`.
 
 ---
 

@@ -23,3 +23,4 @@ export * from './charges';
 export * from './location';
 export * from './paymentMethods';
 export * from './payments';
+export * from './invoices';

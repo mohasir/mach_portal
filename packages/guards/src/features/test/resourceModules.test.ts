@@ -31,4 +31,9 @@ describe('RESOURCE_MODULE', () => {
       expect(moduleOfResource(r)).toBeUndefined();
     }
   });
+
+  it('maps the invoice resources to the invoicing module', () => {
+    expect(moduleOfResource('invoice')).toBe('invoicing');
+    expect(moduleOfResource('invoice_settings')).toBe('invoicing');
+  });
 });

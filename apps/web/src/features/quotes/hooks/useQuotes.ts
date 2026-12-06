@@ -92,6 +92,7 @@ export function useUpdateQuoteStage() {
         message.success(t('pipeline.moveSuccess'));
         return Promise.all([
           qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
           qc.invalidateQueries(trpc.payments.pathFilter()),
         ]);
       },
@@ -116,6 +117,7 @@ export function useApproveQuote() {
         message.success(t('pipeline.moveSuccess'));
         return Promise.all([
           qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
           qc.invalidateQueries(trpc.payments.pathFilter()),
         ]);
       },
@@ -140,6 +142,7 @@ export function useCancelQuote() {
         message.success(t('pipeline.moveSuccess'));
         return Promise.all([
           qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
           qc.invalidateQueries(trpc.events.pathFilter()),
           qc.invalidateQueries(trpc.payments.pathFilter()),
         ]);
@@ -239,6 +242,7 @@ export function useArchiveQuote() {
       onSuccess: () =>
         Promise.all([
           qc.invalidateQueries(trpc.quotes.pathFilter()),
+          qc.invalidateQueries(trpc.invoices.pathFilter()),
           qc.invalidateQueries(trpc.events.pathFilter()),
           qc.invalidateQueries(trpc.dashboard.pathFilter()),
         ]),

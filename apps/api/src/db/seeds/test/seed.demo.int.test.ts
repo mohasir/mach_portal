@@ -120,6 +120,58 @@ describe('db:seed --demo=local', () => {
     expect(await countAll('quote_payments')).toBeGreaterThan(0);
   });
 
+  it('seeds invoices through real emission: one live per approved quote, consecutive numbers, all four states', async () => {
+    const rows = await testDb.execute<{
+      tenant_id: string;
+      number: string;
+      seq: number;
+      status: string;
+      total: number;
+      quote_total: number;
+      stage_id: number;
+      paid: number;
+    }>(sql`
+      SELECT i.tenant_id, i.number, i.seq, i.status, i.total, q.total AS quote_total,
+             q.stage_id, coalesce(sum(p.amount), 0)::int AS paid
+      FROM invoices i
+      JOIN quotes q ON q.id = i.quote_id
+      LEFT JOIN quote_payments p ON p.quote_id = q.id
+      GROUP BY i.id, q.id
+      ORDER BY i.tenant_id, i.seq`);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const tenant of [norte, sur]) {
+      const own = rows.filter((r) => r.tenant_id === tenant);
+      expect(own.map((r) => r.seq), tenant).toEqual(own.map((_, i) => i + 1));
+      expect(own.map((r) => r.number)[0], tenant).toBe('INV-000001');
+      const shown = new Set(
+        own.map((r) =>
+          r.status === 'voided'
+            ? 'voided'
+            : r.paid === 0
+              ? 'issued'
+              : r.paid >= r.total
+                ? 'paid'
+                : 'partial',
+        ),
+      );
+      expect([...shown].sort(), tenant).toEqual(['issued', 'paid', 'partial', 'voided']);
+    }
+    for (const row of rows) {
+      expect(row.stage_id).toBe(QUOTE_STAGE.CONFIRMED);
+      expect(row.total).toBe(row.quote_total);
+    }
+    const duplicated = await testDb.execute(sql`
+      SELECT quote_id FROM invoices WHERE status <> 'voided' GROUP BY quote_id HAVING count(*) > 1`);
+    expect([...duplicated]).toEqual([]);
+    const sequences = await testDb.execute<{ tenant_id: string; next_value: number }>(
+      sql`SELECT tenant_id, next_value FROM document_sequences`,
+    );
+    for (const sequence of sequences) {
+      const count = rows.filter((r) => r.tenant_id === sequence.tenant_id).length;
+      expect(sequence.next_value).toBe(count + 1);
+    }
+  });
+
   it('every tenant-scoped table has rows for both tenants and none for anyone else', async () => {
     expect(tenantTables.length).toBeGreaterThan(20);
     for (const table of tenantTables) {

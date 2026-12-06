@@ -12,7 +12,10 @@ import { IconTag } from '@/components/shared/IconTag';
 import { QuoteNumberHeader } from '@/components/shared/QuoteNumberHeader';
 import { ShareButton } from '@/components/shared/ShareButton';
 import { useActionConfirm } from '@/components/shared/ConfirmDialogs/useActionConfirm';
-import { useCanRegeneratePdf } from '@/lib/auth/useCan';
+import { ACTIONS, RESOURCES } from '@repo/guards';
+import { InvoiceTag, canGenerateInvoice, useGenerateInvoice } from '@/features/invoices';
+import { useFeature } from '@/lib/auth/useFeature';
+import { useCan, useCanRegeneratePdf } from '@/lib/auth/useCan';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { copyToClipboard } from '@/lib/utils/clipboard';
@@ -42,6 +45,7 @@ export function QuoteDetailCard({
   showPdfAction,
 }: QuoteDetailCardProps) {
   const { t } = useTranslation('quotes');
+  const { t: tInvoices } = useTranslation('invoices');
   const { message } = App.useApp();
   const router = useRouter();
   const { date, dateTime, time } = useDateFormatter();
@@ -50,6 +54,17 @@ export function QuoteDetailCard({
   const canRegeneratePdf = useCanRegeneratePdf();
   const { regeneratePdf, isPending: isRegeneratingPdf } = useRegenerateQuotePdf();
   const [confirm, confirmContextHolder] = useActionConfirm();
+  const can = useCan();
+  const invoicingActive = useFeature('invoicing');
+  const { generateInvoice, isPending: isGeneratingInvoice } = useGenerateInvoice();
+  const showGenerateInvoice =
+    invoicingActive &&
+    canGenerateInvoice({
+      stageId: detail.stageId,
+      isArchived: detail.isArchived,
+      hasActiveInvoice: !!detail.activeInvoice,
+      canCreate: can({ [RESOURCES.INVOICE]: [ACTIONS.CREATE] }),
+    });
 
   const handleCopyNumber = async () => {
     const ok = await copyToClipboard(detail.number);
@@ -146,6 +161,20 @@ export function QuoteDetailCard({
         <Typography.Text type="secondary" className="text-xs">
           {t('detail.pdfGeneratedAt', { date: dateTime(detail.pdfGeneratedAt) })}
         </Typography.Text>
+      )}
+      {invoicingActive && detail.activeInvoice && (
+        <div>
+          <InvoiceTag id={detail.activeInvoice.id} number={detail.activeInvoice.number} />
+        </div>
+      )}
+      {showGenerateInvoice && (
+        <Button
+          className="self-start"
+          loading={isGeneratingInvoice}
+          onClick={() => void generateInvoice(detail.id)}
+        >
+          {tInvoices('generate.action')}
+        </Button>
       )}
     </div>
   );

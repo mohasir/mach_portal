@@ -12,6 +12,8 @@ import { RESOURCES, ACTIONS, can, type ScopedAction } from '@repo/guards';
 import { router, guardedProcedure, guardedShortTxProcedure } from '../../core/trpc/trpc';
 import type { ResolvedAccess } from '../../lib/rbac/access';
 import { ownerIdFor } from '../../lib/rbac/ownerScope';
+import { invoicesModule } from '../invoices/invoices.module';
+import { invoiceOwnerId } from '../invoices/invoices.scope';
 import { paymentsModule } from '../payments/payments.module';
 import { quotePaymentOwnerId } from '../payments/payments.scope';
 import { quotesModule, quotesPdfModule } from './quotes.module';
@@ -71,8 +73,15 @@ export const quotesRouter = router({
           quotePaymentOwnerId(ctx.access, ctx.user.id, ACTIONS.READ),
         )
       : undefined;
+    const activeInvoice = can(ctx.access, { [RESOURCES.INVOICE]: [ACTIONS.READ] })
+      ? await invoicesModule(ctx).findActiveForQuote(
+          detail.id,
+          invoiceOwnerId(ctx.access, ctx.user.id, ACTIONS.READ),
+        )
+      : null;
     return {
       ...detail,
+      activeInvoice,
       payments: summary?.payments ?? null,
       totalPaid: summary?.totalPaid ?? null,
       paymentStatus: summary?.paymentStatus ?? null,

@@ -19,6 +19,7 @@ import type { SeedAppSettings } from './config';
 import { seedTenantDefaults } from './defaults';
 import { seedEventPayments } from './eventPayments';
 import { seedEvents } from './events';
+import { seedInvoices } from './invoices';
 import { seedLocationSettings } from './location';
 import { SEED_PAYMENT_METHODS, seedPaymentMethods, type SeedPaymentMethod } from './paymentMethods';
 import { seedQuoteStages } from './quoteStages';
@@ -308,6 +309,7 @@ export async function seedDemoTenant(
   );
   await seedEvents(tenantId, db);
   await seedEventPayments(tenantId, admin, db);
+  await seedInvoices(tenantId, admin, db);
   await seedEventActivity(
     tenantId,
     {

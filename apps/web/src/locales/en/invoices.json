@@ -1,0 +1,88 @@
+{
+  "title": "Invoices",
+  "filters": {
+    "status": "Status",
+    "date": "Issue date",
+    "client": "Client"
+  },
+  "status": {
+    "issued": "Issued",
+    "partial": "Partially paid",
+    "paid": "Paid",
+    "voided": "Voided"
+  },
+  "columns": {
+    "number": "Number",
+    "quote": "Quote",
+    "client": "Client",
+    "issuedAt": "Issued",
+    "total": "Total",
+    "status": "Status"
+  },
+  "card": {
+    "issuedAt": "Issued on {{date}}"
+  },
+  "empty": "No invoices match this filter",
+  "detail": {
+    "notFound": "The invoice does not exist or you do not have access",
+    "viewQuote": "View quote",
+    "client": "Client",
+    "document": "{{type}}: {{number}}",
+    "lines": "Details",
+    "charges": "Additional charges",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "tax": "Taxes",
+    "total": "Total",
+    "issuedAt": "Issued on {{date}}",
+    "paymentInstructions": "Payment instructions",
+    "payments": "Payments",
+    "voided": "Voided on {{date}}",
+    "voidReason": "Reason: {{reason}}"
+  },
+  "void": {
+    "action": "Void",
+    "title": "Void invoice",
+    "description": "Invoice {{number}} will be voided and its number will not be used again. The quote can be invoiced again.",
+    "reason": "Reason",
+    "reasonPlaceholder": "Why this invoice is being voided",
+    "submit": "Void invoice",
+    "done": "Invoice voided"
+  },
+  "validation": {
+    "reasonRequired": "Enter the reason for voiding",
+    "reasonTooLong": "The reason is too long",
+    "prefixInvalid": "Use 1 to 10 letters or numbers"
+  },
+  "generate": {
+    "action": "Generate invoice",
+    "done": "Invoice generated"
+  },
+  "createAndInvoice": {
+    "action": "Create and invoice",
+    "title": "Create and invoice",
+    "method": "Payment instructions",
+    "methodCaption": "The payment method the client will see on the invoice",
+    "collect": "Register the full payment now",
+    "collectCaption": "Registers a payment for the total with this method",
+    "always": "The full payment will be registered with this method",
+    "submit": "Create and invoice",
+    "done": "Quote created and invoiced",
+    "noMethods": "Create a payment method to be able to invoice"
+  },
+  "tag": {
+    "label": "Invoice {{number}}"
+  },
+  "settings": {
+    "title": "Invoicing",
+    "prefix": "Invoice prefix",
+    "prefixCaption": "Letters or numbers before the sequence, for example INV-000001",
+    "settlementTitle": "Payment when invoicing",
+    "settlementCaption": "What happens with the payment when a quote is created and invoiced",
+    "settlement": {
+      "never": "Do not collect",
+      "ask": "Ask every time",
+      "always": "Always collect"
+    }
+  }
+}

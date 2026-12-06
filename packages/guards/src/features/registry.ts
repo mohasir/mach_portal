@@ -18,6 +18,8 @@ const DEFINITIONS = {
   // An event is born from an accepted quote (events.quote_id is NOT NULL).
   events: { kind: 'module', requires: ['quotes'] },
   notifications: { kind: 'module', requires: [] },
+  // An invoice is issued from an approved quote, so it needs the quotes module but not events.
+  invoicing: { kind: 'module', requires: ['quotes'] },
   priceTiers: { kind: 'addon', requires: [] },
   configurableOptions: { kind: 'addon', requires: [] },
   productGallery: { kind: 'addon', requires: [] },

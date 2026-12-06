@@ -341,6 +341,9 @@ describe('0001 on a legacy database with data', () => {
       tenant_location_areas: 0,
       tenant_branding: 0,
       payment_methods: 0,
+      invoices: 0,
+      invoice_lines: 0,
+      document_sequences: 0,
     });
   });
 
@@ -553,11 +556,11 @@ describe('0001 backfill edge cases', () => {
     const post = await verifyMultitenant(db.url);
     // Migrated only up to 0003, so the RLS checks (0005), the feature tables (0006) and the
     // later tables (units_of_measure, 0009; product_categories, 0010; product_images, 0011;
-    // charge_types and quote_charges, 0015; tenant_location and its areas, 0016; platform_audit_log, 0017; tenant_branding, 0018; payment_methods, 0019; quote_payments and their attachments, 0022)
+    // charge_types and quote_charges, 0015; tenant_location and its areas, 0016; platform_audit_log, 0017; tenant_branding, 0018; payment_methods, 0019; quote_payments and their attachments, 0022; invoices, their lines and document_sequences, 0023)
     // legitimately fail
     // here.
     const rlsProblem =
-      /row level security|policy|^tenant_(features?|profile)\w*: missing table$|^(units_of_measure|product_categories|product_images|charge_types|quote_charges|tenant_location|tenant_location_areas|platform_audit_log|tenant_branding|payment_methods|quote_payments|quote_payment_attachments): missing table/;
+      /row level security|policy|^tenant_(features?|profile)\w*: missing table$|^(units_of_measure|product_categories|product_images|charge_types|quote_charges|tenant_location|tenant_location_areas|platform_audit_log|tenant_branding|payment_methods|quote_payments|quote_payment_attachments|invoices|invoice_lines|document_sequences): missing table/;
     expect(post.problems.filter((p) => !rlsProblem.test(p))).toEqual([
       'member: 2 row(s) without role_id',
       `organization: 1 without an owner role that has a member (${SLUG})`,

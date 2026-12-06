@@ -25,6 +25,7 @@ const {
   VIEW_TOP_PRODUCTS,
   RESCHEDULE,
   VIEW_RESCHEDULES,
+  VOID,
 } = ACTIONS;
 const CRUD = [CREATE, READ, UPDATE, DELETE] as const;
 // Settings resources are singleton rows or fixed catalogs — no create/delete.
@@ -64,6 +65,9 @@ export const permissionsMatrix = [
   { resource: RESOURCES.CHARGE_TYPE, actions: [CREATE, READ, UPDATE, DISABLE, ENABLE] },
   // No delete: payments keep pointing at a method that is no longer offered.
   { resource: RESOURCES.PAYMENT_METHOD, actions: [CREATE, READ, UPDATE, DISABLE, ENABLE] },
+  // No update or delete: an issued invoice is a frozen copy and is voided instead.
+  { resource: RESOURCES.INVOICE, actions: [CREATE, READ, VOID] },
+  { resource: RESOURCES.INVOICE_SETTINGS, actions: VIEW_UPDATE },
   { resource: RESOURCES.EVENT_TYPE, actions: CRUD },
   { resource: RESOURCES.RESCHEDULE_REASON, actions: [VIEW, ...CRUD] },
   { resource: RESOURCES.TAX_RATES, actions: VIEW_UPDATE },

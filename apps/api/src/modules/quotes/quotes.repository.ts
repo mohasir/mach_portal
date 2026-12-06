@@ -41,6 +41,7 @@ import {
   clients,
   eventTypes,
   events,
+  invoices,
   quotePayments,
   products,
   productPriceTiers,
@@ -374,6 +375,23 @@ export class QuotesRepository {
         and(
           eq(quotePayments.quoteId, quoteId),
           tenantEq(quotePayments, this.tenantId),
+          this.ownerFilter(ownerId),
+        ),
+      )
+      .limit(1);
+    return !!row;
+  }
+
+  async hasActiveInvoice(quoteId: string, ownerId?: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: invoices.id })
+      .from(invoices)
+      .innerJoin(quotes, and(eq(invoices.quoteId, quotes.id), tenantEq(quotes, this.tenantId)))
+      .where(
+        and(
+          eq(invoices.quoteId, quoteId),
+          tenantEq(invoices, this.tenantId),
+          ne(invoices.status, 'voided'),
           this.ownerFilter(ownerId),
         ),
       )
@@ -879,6 +897,28 @@ export class QuotesRepository {
 
   updateStage(id: string, fromStageId: QuoteStageId, toStageId: QuoteStageId, userId: string) {
     return this.db.transaction(async (tx) => {
+      if (toStageId === QUOTE_STAGE.CANCELLED) {
+        // The quote lock is shared with invoice emission, so a cancellation and an emission of
+        // the same quote run one after the other and the second one sees the first.
+        const [locked] = await tx
+          .select({ id: quotes.id })
+          .from(quotes)
+          .where(this.quoteWhere(id))
+          .for('update');
+        if (!locked) return undefined;
+        const [active] = await tx
+          .select({ id: invoices.id })
+          .from(invoices)
+          .where(
+            and(
+              eq(invoices.quoteId, id),
+              tenantEq(invoices, this.tenantId),
+              ne(invoices.status, 'voided'),
+            ),
+          )
+          .limit(1);
+        if (active) return { hasActiveInvoice: true as const };
+      }
       const [updated] = await tx
         .update(quotes)
         .set({ stageId: toStageId, isDraft: false })

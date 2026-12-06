@@ -125,4 +125,16 @@ describe('ROLE_TEMPLATES', () => {
     expect(perms).toContainEqual({ resource: 'quote', action: 'manage_assignment', scope: 'all' });
     expect(perms.some((p) => p.resource === 'role')).toBe(false);
   });
+
+  it('gives invoices to admin in full and lets operators create and read their own', () => {
+    const grants = (key: string, resource: string) =>
+      template(key)
+        .permissions.filter((p) => p.resource === resource)
+        .map((p) => `${p.action}:${p.scope}`)
+        .sort();
+    expect(grants(ROLES.ADMIN, 'invoice')).toEqual(['create:all', 'read:all', 'void:all']);
+    expect(grants(ROLES.OPERATOR, 'invoice')).toEqual(['create:own', 'read:own']);
+    expect(grants(ROLES.ADMIN, 'invoice_settings')).toEqual(['update:all', 'view:all']);
+    expect(grants(ROLES.OPERATOR, 'invoice_settings')).toEqual([]);
+  });
 });

@@ -14,6 +14,8 @@ export const RESOURCE_MODULE: Partial<Record<ResourceType, FeatureKey>> = {
   // The operating location only shapes quotes and the events copied from them.
   [RESOURCES.LOCATION_SETTINGS]: 'quotes',
   [RESOURCES.PAYMENT]: 'quotes',
+  [RESOURCES.INVOICE]: 'invoicing',
+  [RESOURCES.INVOICE_SETTINGS]: 'invoicing',
   [RESOURCES.EVENT]: 'events',
   [RESOURCES.STAFF]: 'events',
   [RESOURCES.EVENT_TYPE]: 'events',

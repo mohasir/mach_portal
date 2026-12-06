@@ -17,6 +17,7 @@ import esSettings from '@/locales/es/settings.json';
 import esQuotes from '@/locales/es/quotes.json';
 import esEvents from '@/locales/es/events.json';
 import esPayments from '@/locales/es/payments.json';
+import esInvoices from '@/locales/es/invoices.json';
 import esNotifications from '@/locales/es/notifications.json';
 import esSupport from '@/locales/es/support.json';
 import esTenant from '@/locales/es/tenant.json';
@@ -42,6 +43,7 @@ import enSettings from '@/locales/en/settings.json';
 import enQuotes from '@/locales/en/quotes.json';
 import enEvents from '@/locales/en/events.json';
 import enPayments from '@/locales/en/payments.json';
+import enInvoices from '@/locales/en/invoices.json';
 import enNotifications from '@/locales/en/notifications.json';
 import enSupport from '@/locales/en/support.json';
 import enTenant from '@/locales/en/tenant.json';
@@ -75,6 +77,7 @@ i18n.use(initReactI18next).init({
       quotes: esQuotes,
       events: esEvents,
       payments: esPayments,
+      invoices: esInvoices,
       notifications: esNotifications,
       support: esSupport,
       tenant: esTenant,
@@ -102,6 +105,7 @@ i18n.use(initReactI18next).init({
       quotes: enQuotes,
       events: enEvents,
       payments: enPayments,
+      invoices: enInvoices,
       notifications: enNotifications,
       support: enSupport,
       tenant: enTenant,
@@ -132,6 +136,7 @@ i18n.use(initReactI18next).init({
     'quotes',
     'events',
     'payments',
+    'invoices',
     'notifications',
     'support',
     'tenant',

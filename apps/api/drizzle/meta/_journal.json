@@ -162,6 +162,13 @@
       "when": 1796427682943,
       "tag": "0022_quote_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796580007583,
+      "tag": "0023_invoicing",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,7 @@ export const ACTIONS = {
   VIEW_TOP_PRODUCTS: 'view_top_products',
   RESCHEDULE: 'reschedule',
   VIEW_RESCHEDULES: 'view_reschedules',
+  VOID: 'void',
 } as const;
 
 export type ActionType = (typeof ACTIONS)[keyof typeof ACTIONS];

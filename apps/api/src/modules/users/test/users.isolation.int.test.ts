@@ -822,6 +822,8 @@ describe('users tenant isolation (membership scope)', () => {
         ['event', 'read', 'own'],
         ['event', 'manage_staff_assignments', 'own'],
         ['event', 'view_reschedules', 'own'],
+        ['invoice', 'create', 'own'],
+        ['invoice', 'read', 'own'],
       ] as const;
 
       it('cannot assign the owner role', async () => {

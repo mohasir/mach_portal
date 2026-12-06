@@ -20,9 +20,10 @@ function enforcedPairs(): Set<string> {
   const singleResource: [file: string, resource: string][] = [
     ['quotes/quotes.router.ts', RESOURCES.QUOTE],
     ['payments/payments.router.ts', RESOURCES.PAYMENT],
+    ['invoices/invoices.router.ts', RESOURCES.INVOICE],
   ];
   for (const [file, resource] of singleResource) {
-    const calls = read(file).matchAll(/(?:ownerScope|quoteScope)\(ctx, ACTIONS\.(\w+)\)/g);
+    const calls = read(file).matchAll(/(?:ownerScope|quoteScope|invoiceScope)\(ctx, ACTIONS\.(\w+)\)/g);
     for (const [, action] of calls) {
       pairs.add(permissionKey(resource, actionOf(action!)));
     }
