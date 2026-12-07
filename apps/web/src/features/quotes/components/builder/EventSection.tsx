@@ -16,6 +16,7 @@ import { WrapperCard } from '@/components/shared/WrapperCard';
 import { WrapperDatePicker } from '@/components/shared/WrapperDatePicker';
 import { WrapperTimePicker } from '@/components/shared/WrapperTimePicker';
 import { disabledPastDate, disabledPastTime } from '@/lib/date';
+import { useFeature } from '@/lib/auth/useFeature';
 import { useQuoteBuilder, type QuoteBuilderState } from '../../hooks/useQuoteBuilder';
 import { useQuoteAvailability } from '../../hooks/useQuotes';
 
@@ -38,6 +39,7 @@ export function EventSection({ eventTypes, readOnly, quoteId }: EventSectionProp
   const [form] = Form.useForm<EventFormValues>();
   const eventDate = Form.useWatch('eventDate', form);
   const eventTime = Form.useWatch('eventTime', form);
+  const eventsActive = useFeature('events');
   const { data: locationSettings } = useLocationSettings();
   const locationActive = isLocationActive(locationSettings);
   const askAddress = locationActive && locationSettings.askAddress;
@@ -50,7 +52,7 @@ export function EventSection({ eventTypes, readOnly, quoteId }: EventSectionProp
   const eventDateStr = eventDate?.format('YYYY-MM-DD');
   const eventTimeStr = eventTime?.format('HH:mm');
   const { data: availability, isFetching: isCheckingAvailability } = useQuoteAvailability(
-    eventDateStr,
+    eventsActive ? eventDateStr : undefined,
     eventTimeStr,
     quoteId,
   );
@@ -151,31 +153,33 @@ export function EventSection({ eventTypes, readOnly, quoteId }: EventSectionProp
       requiredMark={false}
       className="flex flex-col gap-4"
     >
-      <WrapperCard title={t('builder.event.eventDetailsGroupTitle')}>
-        <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-          {eventTypeField}
-          {eventDateField}
-          {eventTimeField}
-        </div>
-        {hasConflicts && (
-          <WrapperAlert
-            type="warning"
-            closeable={false}
-            description={
-              <div className="flex flex-col gap-2">
-                <span>{t('builder.event.availabilityConflictDescription')}</span>
-                <ul className="list-disc pl-4">
-                  {conflicts.map((conflict) => (
-                    <li key={conflict.id}>
-                      {conflict.clientName} — {conflict.eventTypeName ?? '—'}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            }
-          />
-        )}
-      </WrapperCard>
+      {eventsActive && (
+        <WrapperCard title={t('builder.event.eventDetailsGroupTitle')}>
+          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+            {eventTypeField}
+            {eventDateField}
+            {eventTimeField}
+          </div>
+          {hasConflicts && (
+            <WrapperAlert
+              type="warning"
+              closeable={false}
+              description={
+                <div className="flex flex-col gap-2">
+                  <span>{t('builder.event.availabilityConflictDescription')}</span>
+                  <ul className="list-disc pl-4">
+                    {conflicts.map((conflict) => (
+                      <li key={conflict.id}>
+                        {conflict.clientName} — {conflict.eventTypeName ?? '—'}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              }
+            />
+          )}
+        </WrapperCard>
+      )}
 
       {showPlaceCard && (
         <WrapperCard title={t('builder.event.addressGroupTitle')}>

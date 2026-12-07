@@ -15,6 +15,7 @@ import { useUsersList } from '@/features/users';
 import { useSession } from '@/lib/auth/client';
 import { useLocaleStore } from '@/lib/stores/locale.store';
 import { useCanReassignQuote } from '@/lib/auth/useCan';
+import { useFeature } from '@/lib/auth/useFeature';
 import type { QuotesViewTab } from '../../quotesView.store';
 import type { QuotesPageFilters } from '../../types';
 
@@ -41,6 +42,7 @@ export function QuotesFilterChips({
   // Users who only see their own quotes have nobody else to filter by.
   const canFilterByAssignee = useCanReassignQuote();
   const { data: users } = useUsersList({ sortBy: 'name', sortDir: 'asc' }, canFilterByAssignee);
+  const eventsActive = useFeature('events');
   const { data: eventTypes } = useEventTypesList({
     page: 1,
     pageSize: 100,
@@ -86,12 +88,14 @@ export function QuotesFilterChips({
           onChange={(ids) => onChange({ assignedToIds: toFilter(ids) })}
         />
       )}
-      <FilterChipSelect
-        label={t('filters.eventType')}
-        options={(eventTypes?.items ?? []).map((type) => ({ value: type.id, label: type.name }))}
-        value={filters.eventTypeIds ?? []}
-        onChange={(ids) => onChange({ eventTypeIds: toFilter(ids) })}
-      />
+      {eventsActive && (
+        <FilterChipSelect
+          label={t('filters.eventType')}
+          options={(eventTypes?.items ?? []).map((type) => ({ value: type.id, label: type.name }))}
+          value={filters.eventTypeIds ?? []}
+          onChange={(ids) => onChange({ eventTypeIds: toFilter(ids) })}
+        />
+      )}
       <FilterChipToggle
         label={t('filters.drafts')}
         checked={!!filters.isDraft}

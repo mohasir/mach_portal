@@ -1,6 +1,6 @@
 'use client';
-import type { ComponentProps } from 'react';
-import { Col, Form, Input, InputNumber, Row, Switch, type FormInstance } from 'antd';
+import { useState, type ComponentProps } from 'react';
+import { Collapse, Form, Input, InputNumber, Switch, type FormInstance } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
 import { ACTIONS, RESOURCES } from '@repo/guards';
@@ -23,10 +23,13 @@ import { maxLengthValidator } from '@/lib/format/markdown';
 import {
   buildProductPayload,
   costFieldMode,
+  hasAdvancedFieldError,
   taxFormValues,
   type ProductFormValues,
   type ProductPayload,
 } from '../helpers';
+
+const ADVANCED_KEY = 'advanced';
 
 interface ProductFormProps {
   form: FormInstance<ProductFormValues>;
@@ -49,6 +52,7 @@ export function ProductForm({
 }: ProductFormProps) {
   const { t } = useTranslation('catalog');
   const vocabulary = useCatalogVocabulary();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const priceTiersEnabled = useFeature('priceTiers');
   const unitsEnabled = useFeature('unitsOfMeasure');
   const can = useCan();
@@ -79,6 +83,9 @@ export function ProductForm({
         ...initialValues,
       }}
       onFinish={handleFinish}
+      onFinishFailed={({ errorFields }) => {
+        if (hasAdvancedFieldError(errorFields)) setAdvancedOpen(true);
+      }}
       requiredMark={false}
     >
       <Form.Item
@@ -108,45 +115,12 @@ export function ProductForm({
         />
       </Form.Item>
 
-      <Form.Item
-        name="longDescription"
-        label={<FieldLabel title={t('product.form.longDescription')} />}
-        rules={[
-          {
-            validator: maxLengthValidator(
-              LONG_DESCRIPTION_MAX,
-              t('validation.longDescriptionTooLong', { max: LONG_DESCRIPTION_MAX }),
-            ),
-          },
-        ]}
-      >
-        <RichTextEditor
-          size="tall"
-          maxLength={LONG_DESCRIPTION_MAX}
-          aria-label={t('product.form.longDescription')}
-          placeholder={t('product.form.longDescriptionPlaceholder', vocabulary)}
+      <Form.Item name="categoryId" label={<FieldLabel title={t('product.form.category')} />}>
+        <CategorySelect
+          current={currentCategory}
+          placeholder={t('product.form.categoryPlaceholder')}
         />
       </Form.Item>
-
-      <Row gutter={12}>
-        <Col xs={24} sm={12}>
-          <Form.Item
-            name="sku"
-            label={<FieldLabel title={t('product.form.sku')} />}
-            rules={[{ max: SKU_MAX, message: t('validation.skuInvalid') }]}
-          >
-            <Input maxLength={SKU_MAX} placeholder={t('product.form.skuPlaceholder')} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} sm={12}>
-          <Form.Item name="categoryId" label={<FieldLabel title={t('product.form.category')} />}>
-            <CategorySelect
-              current={currentCategory}
-              placeholder={t('product.form.categoryPlaceholder')}
-            />
-          </Form.Item>
-        </Col>
-      </Row>
 
       {unitsEnabled && (
         <Form.Item
@@ -160,83 +134,126 @@ export function ProductForm({
       )}
 
       <Form.Item
-        name="minQuantity"
-        label={<FieldLabel title={t('product.form.minQuantity')} required />}
-        extra={t('product.form.minQuantityCaption', vocabulary)}
-        rules={[
-          { required: true, message: t('validation.minQuantityInvalid') },
-          { type: 'number', min: 1, message: t('validation.minQuantityInvalid') },
+        name="price"
+        label={<FieldLabel title={t('product.form.price')} />}
+        extra={t('product.form.priceCaption', vocabulary)}
+        rules={[{ type: 'number', min: 0, message: t('validation.priceInvalid') }]}
+      >
+        <MoneyInput min={0} step={5} className="w-full" placeholder="0.00" />
+      </Form.Item>
+
+      <Collapse
+        ghost
+        activeKey={advancedOpen ? [ADVANCED_KEY] : []}
+        onChange={(keys) => setAdvancedOpen(keys.includes(ADVANCED_KEY))}
+        classNames={{ header: 'px-0', body: 'px-0' }}
+        items={[
+          {
+            key: ADVANCED_KEY,
+            label: <span className="font-medium">{t('product.form.advanced')}</span>,
+            // Kept mounted so its values are submitted and validated while closed.
+            forceRender: true,
+            children: (
+              <>
+                <Form.Item
+                  name="longDescription"
+                  label={<FieldLabel title={t('product.form.longDescription')} />}
+                  rules={[
+                    {
+                      validator: maxLengthValidator(
+                        LONG_DESCRIPTION_MAX,
+                        t('validation.longDescriptionTooLong', { max: LONG_DESCRIPTION_MAX }),
+                      ),
+                    },
+                  ]}
+                >
+                  <RichTextEditor
+                    size="tall"
+                    maxLength={LONG_DESCRIPTION_MAX}
+                    aria-label={t('product.form.longDescription')}
+                    placeholder={t('product.form.longDescriptionPlaceholder', vocabulary)}
+                  />
+                </Form.Item>
+
+                <Form.Item
+                  name="sku"
+                  label={<FieldLabel title={t('product.form.sku')} />}
+                  rules={[{ max: SKU_MAX, message: t('validation.skuInvalid') }]}
+                >
+                  <Input maxLength={SKU_MAX} placeholder={t('product.form.skuPlaceholder')} />
+                </Form.Item>
+
+                <Form.Item
+                  name="minQuantity"
+                  label={<FieldLabel title={t('product.form.minQuantity')} required />}
+                  extra={t('product.form.minQuantityCaption', vocabulary)}
+                  rules={[
+                    { required: true, message: t('validation.minQuantityInvalid') },
+                    { type: 'number', min: 1, message: t('validation.minQuantityInvalid') },
+                  ]}
+                >
+                  <InputNumber min={1} precision={0} className="w-full" suffix={unit?.code} />
+                </Form.Item>
+
+                {costMode !== 'hidden' && (
+                  <Form.Item
+                    name="cost"
+                    label={<FieldLabel title={t('product.form.cost')} />}
+                    extra={t('product.form.costCaption')}
+                    rules={[{ type: 'number', min: 0, message: t('validation.costInvalid') }]}
+                  >
+                    <MoneyInput
+                      min={0}
+                      step={5}
+                      className="w-full"
+                      placeholder="0.00"
+                      disabled={costMode === 'read'}
+                    />
+                  </Form.Item>
+                )}
+
+                <Form.Item
+                  name="taxRatePercent"
+                  label={<FieldLabel title={t('product.form.taxRate')} />}
+                  extra={t('product.form.taxRateCaption', vocabulary)}
+                  rules={[
+                    { type: 'number', min: 0, max: 100, message: t('validation.taxRateInvalid') },
+                  ]}
+                >
+                  <InputNumber
+                    min={0}
+                    max={100}
+                    step={0.001}
+                    precision={3}
+                    suffix="%"
+                    disabled={taxExempt}
+                    className="w-full"
+                  />
+                </Form.Item>
+
+                <SwitchRow
+                  className="mb-4"
+                  title={t('product.form.taxExempt')}
+                  caption={t('product.form.taxExemptCaption')}
+                  control={
+                    <Form.Item name="taxExempt" valuePropName="checked" noStyle>
+                      <Switch />
+                    </Form.Item>
+                  }
+                />
+
+                <SwitchRow
+                  title={t('product.form.isPremium')}
+                  control={
+                    <Form.Item name="isPremium" valuePropName="checked" noStyle>
+                      <Switch />
+                    </Form.Item>
+                  }
+                />
+              </>
+            ),
+          },
         ]}
-      >
-        <InputNumber min={1} precision={0} className="w-full" suffix={unit?.code} />
-      </Form.Item>
-
-      <Row gutter={12}>
-        <Col xs={24} sm={costMode === 'hidden' ? 24 : 12}>
-          <Form.Item
-            name="price"
-            label={<FieldLabel title={t('product.form.price')} />}
-            extra={t('product.form.priceCaption', vocabulary)}
-            rules={[{ type: 'number', min: 0, message: t('validation.priceInvalid') }]}
-          >
-            <MoneyInput min={0} step={5} className="w-full" placeholder="0.00" />
-          </Form.Item>
-        </Col>
-        {costMode !== 'hidden' && (
-          <Col xs={24} sm={12}>
-            <Form.Item
-              name="cost"
-              label={<FieldLabel title={t('product.form.cost')} />}
-              extra={t('product.form.costCaption')}
-              rules={[{ type: 'number', min: 0, message: t('validation.costInvalid') }]}
-            >
-              <MoneyInput
-                min={0}
-                step={5}
-                className="w-full"
-                placeholder="0.00"
-                disabled={costMode === 'read'}
-              />
-            </Form.Item>
-          </Col>
-        )}
-      </Row>
-
-      <Form.Item
-        name="taxRatePercent"
-        label={<FieldLabel title={t('product.form.taxRate')} />}
-        extra={t('product.form.taxRateCaption', vocabulary)}
-        rules={[{ type: 'number', min: 0, max: 100, message: t('validation.taxRateInvalid') }]}
-      >
-        <InputNumber
-          min={0}
-          max={100}
-          step={0.001}
-          precision={3}
-          suffix="%"
-          disabled={taxExempt}
-          className="w-full"
-        />
-      </Form.Item>
-
-      <SwitchRow
-        className="mb-4"
-        title={t('product.form.taxExempt')}
-        caption={t('product.form.taxExemptCaption')}
-        control={
-          <Form.Item name="taxExempt" valuePropName="checked" noStyle>
-            <Switch />
-          </Form.Item>
-        }
-      />
-
-      <SwitchRow
-        title={t('product.form.isPremium')}
-        control={
-          <Form.Item name="isPremium" valuePropName="checked" noStyle>
-            <Switch />
-          </Form.Item>
-        }
       />
     </Form>
   );

@@ -1,3 +1,4 @@
+import { formatPhone } from '@repo/geo';
 import {
   PAYMENT_METHOD_FIELDS,
   summarizeLineTaxes,
@@ -7,6 +8,7 @@ import {
 import type {
   InvoicePdfPaymentInstructions,
   InvoicePdfRequest,
+  InvoicePdfSignature,
   QuotePdfClient,
 } from '../../lib/pdfService/types';
 import { dateInBusinessTimezone } from '../../lib/utils/date';
@@ -30,6 +32,7 @@ const INSTRUCTION_NAME_MAX = 60;
 const INSTRUCTION_LINES_MAX = 8;
 const INSTRUCTION_LINE_MAX = 320;
 const NOTES_MAX = 1000;
+const SIGNATURE_TEXT_MAX = 60;
 
 const present = (value: string | null | undefined) => value?.trim() || undefined;
 
@@ -37,7 +40,7 @@ function buildClient(row: InvoiceDetailRow): QuotePdfClient {
   const details = configured({
     document_number: present(row.documentNumber),
     address: present(row.clientAddress),
-    phone: present(row.clientPhone),
+    phone: present(row.clientPhone && formatPhone(row.clientPhone)),
     email: present(row.clientEmail),
   });
   return {
@@ -95,6 +98,17 @@ function buildPaymentInstructions(
   return { name: fit(name, INSTRUCTION_NAME_MAX), ...(details.length > 0 && { details }) };
 }
 
+function buildSignature({ signature }: InvoicePdfContext): InvoicePdfSignature | undefined {
+  if (!signature) return undefined;
+  const name = present(signature.name);
+  const title = present(signature.title);
+  return {
+    url: signature.url,
+    ...(name && { name: fit(name, SIGNATURE_TEXT_MAX) }),
+    ...(title && { title: fit(title, SIGNATURE_TEXT_MAX) }),
+  };
+}
+
 export function buildInvoicePdfPayload(
   row: InvoiceDetailRow,
   lines: InvoiceLineRow[],
@@ -105,6 +119,7 @@ export function buildInvoicePdfPayload(
   const footer = buildFooter(context);
   const instructions = buildPaymentInstructions(row, locale);
   const notes = present(context.notes);
+  const signature = buildSignature(context);
   const items = lines.filter((l) => l.kind === 'line');
 
   return {
@@ -131,5 +146,6 @@ export function buildInvoicePdfPayload(
     })),
     ...(instructions && { payment_instructions: instructions }),
     ...(notes && { notes: fit(notes, NOTES_MAX) }),
+    ...(signature && { signature }),
   };
 }

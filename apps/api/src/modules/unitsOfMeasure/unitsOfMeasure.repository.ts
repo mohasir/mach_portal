@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, ne, or, sql, type SQL, isNull } from 'drizzle-orm';
 import type { CreateUnitInput, UnitsOfMeasureListQuery, UpdateUnitInput } from '@repo/schemas';
 import type { Executor } from '../../db';
 import { products, quoteLines, unitsOfMeasure } from '../../db/schema';
@@ -26,7 +26,7 @@ export class UnitsOfMeasureRepository {
     const match = and(
       eq(products.uomId, unitsOfMeasure.id),
       tenantEq(products, this.tenantId),
-      activeOnly ? eq(products.isActive, true) : undefined,
+      activeOnly ? and(eq(products.isActive, true), isNull(products.deletedAt)) : undefined,
     );
     return sql<boolean>`exists (select 1 from ${products} where ${match})`;
   }
@@ -129,7 +129,7 @@ export class UnitsOfMeasureRepository {
         and(
           eq(products.uomId, id),
           tenantEq(products, this.tenantId),
-          activeOnly ? eq(products.isActive, true) : undefined,
+          activeOnly ? and(eq(products.isActive, true), isNull(products.deletedAt)) : undefined,
         ),
       )
       .limit(1)

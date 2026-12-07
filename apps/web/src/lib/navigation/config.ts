@@ -43,7 +43,7 @@ export const ADMIN_MENU: NavGroup[] = [
 ];
 
 export const NAV_BOTTOM_MENU = {
-  leftItems: [NAV_ITEMS.DASHBOARD, NAV_ITEMS.CALENDAR],
+  leftItems: [NAV_ITEMS.DASHBOARD, NAV_ITEMS.CATALOG_PRODUCTS],
   rightItems: [NAV_ITEMS.QUOTES, NAV_ITEMS.OPTIONS],
 };
 

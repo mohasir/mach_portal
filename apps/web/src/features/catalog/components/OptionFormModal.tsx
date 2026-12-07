@@ -2,12 +2,8 @@
 import { useEffect } from 'react';
 import { Button, Form } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
-import { ACTIONS, RESOURCES } from '@repo/guards';
 import type { UpdateOptionInput } from '@repo/schemas';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
-import { useActionConfirm } from '@/components/shared/ConfirmDialogs';
-import { useCan } from '@/lib/auth/useCan';
 import { useOptionMutations } from '../hooks/useOptionMutations';
 import { OptionForm } from './OptionForm';
 import type { CatalogOption } from '../types';
@@ -21,11 +17,7 @@ interface OptionFormModalProps {
 
 export function OptionFormModal({ optionGroupId, option, open, onClose }: OptionFormModalProps) {
   const { t } = useTranslation('catalog');
-  const { createOption, updateOption, deleteOption, isDeleting, isPending } = useOptionMutations();
-  const can = useCan();
-  const [confirm, confirmContextHolder] = useActionConfirm();
-  const canDelete =
-    !!option && !option.isUsed && can({ [RESOURCES.PRODUCT_OPTION]: [ACTIONS.DELETE] });
+  const { createOption, updateOption, isPending } = useOptionMutations();
   const [form] = Form.useForm<UpdateOptionInput>();
 
   useEffect(() => {
@@ -42,18 +34,6 @@ export function OptionFormModal({ optionGroupId, option, open, onClose }: Option
     }
   };
 
-  const onDelete = () =>
-    option &&
-    confirm({
-      title: t('option.deleteConfirm.title'),
-      content: t('option.deleteConfirm.content'),
-      danger: true,
-      onOk: async () => {
-        await deleteOption(option.id);
-        onClose();
-      },
-    });
-
   return (
     <>
       <WrapperDialog
@@ -66,18 +46,6 @@ export function OptionFormModal({ optionGroupId, option, open, onClose }: Option
             <Button type="primary" block loading={isPending} onClick={() => form.submit()}>
               {t('form.save')}
             </Button>
-            {canDelete && (
-              <Button
-                danger
-                block
-                className="mt-2"
-                icon={<Trash2 size={16} />}
-                loading={isDeleting}
-                onClick={onDelete}
-              >
-                {t('actions.deletePermanently')}
-              </Button>
-            )}
           </div>
         }
       >
@@ -96,7 +64,6 @@ export function OptionFormModal({ optionGroupId, option, open, onClose }: Option
           </div>
         )}
       </WrapperDialog>
-      {confirmContextHolder}
     </>
   );
 }

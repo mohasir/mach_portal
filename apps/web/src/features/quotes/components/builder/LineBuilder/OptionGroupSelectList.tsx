@@ -2,6 +2,7 @@
 import { Tag } from 'antd';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { isCatalogItemOffered } from '@repo/schemas';
 import type { OptionGroup } from '@/features/catalog';
 
 interface OptionGroupSelectListProps {
@@ -84,6 +85,9 @@ export function OptionGroupSelectList({
             >
               {checkBadge}
               <span>{option.name}</span>
+              {!isCatalogItemOffered(option) && (
+                <span className="text-muted text-xs">({t('builder.lines.unavailable')})</span>
+              )}
             </button>
           );
         })}

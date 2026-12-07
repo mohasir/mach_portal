@@ -136,6 +136,10 @@ const assignmentChangedByUser = alias(user, 'assignment_changed_by_user');
 
 type BelowPaid = { belowPaid: true };
 
+// A deleted row is refused wherever an inactive one is.
+const offeredNow = (table: typeof products | typeof optionGroups | typeof options) =>
+  sql<boolean>`(${table.isActive} and ${table.deletedAt} is null)`;
+
 export class QuotesRepository {
   constructor(
     private db: Executor,
@@ -601,15 +605,6 @@ export class QuotesRepository {
     return Math.max(maxRow?.value ?? 0, (settings?.quoteSeqStart ?? 1) - 1) + 1;
   }
 
-  // Used by events.service.ts (updateSelections) to know which productId each quoteLineId
-  // belongs to, and to confirm a given line actually belongs to this quote.
-  findLinesByQuoteId(quoteId: string) {
-    return this.db
-      .select({ id: quoteLines.id, productId: quoteLines.productId })
-      .from(quoteLines)
-      .where(and(eq(quoteLines.quoteId, quoteId), tenantEq(quoteLines, this.tenantId)));
-  }
-
   async findProductUnits(productIds: string[]): Promise<Map<string, string>> {
     const uniqueIds = [...new Set(productIds)];
     if (uniqueIds.length === 0) return new Map();
@@ -639,7 +634,7 @@ export class QuotesRepository {
       this.db
         .select({
           id: products.id,
-          isActive: products.isActive,
+          isActive: offeredNow(products),
           price: products.price,
           minQuantity: products.minQuantity,
         })
@@ -664,7 +659,7 @@ export class QuotesRepository {
           productId: optionGroups.productId,
           selectionType: optionGroups.selectionType,
           maxSelect: optionGroups.maxSelect,
-          isActive: optionGroups.isActive,
+          isActive: offeredNow(optionGroups),
         })
         .from(optionGroups)
         .where(
@@ -678,7 +673,7 @@ export class QuotesRepository {
           .select({
             id: options.id,
             optionGroupId: options.optionGroupId,
-            isActive: options.isActive,
+            isActive: offeredNow(options),
           })
           .from(options)
           .where(and(inArray(options.optionGroupId, groupIds), tenantEq(options, this.tenantId)))

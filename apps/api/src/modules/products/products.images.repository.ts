@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, sql, isNull } from 'drizzle-orm';
 import type { Executor } from '../../db';
 import { productImages, products } from '../../db/schema';
 import { tenantEq } from '../../lib/tenancy/tenantEq';
@@ -33,7 +33,13 @@ export class ProductImagesRepository {
     return this.db
       .select({ id: products.id })
       .from(products)
-      .where(and(eq(products.id, productId), tenantEq(products, this.tenantId)))
+      .where(
+        and(
+          eq(products.id, productId),
+          tenantEq(products, this.tenantId),
+          isNull(products.deletedAt),
+        ),
+      )
       .limit(1)
       .then((r) => r[0]);
   }
@@ -44,7 +50,13 @@ export class ProductImagesRepository {
     return this.db
       .select({ id: products.id })
       .from(products)
-      .where(and(eq(products.id, productId), tenantEq(products, this.tenantId)))
+      .where(
+        and(
+          eq(products.id, productId),
+          tenantEq(products, this.tenantId),
+          isNull(products.deletedAt),
+        ),
+      )
       .for('update')
       .then((r) => r[0]);
   }

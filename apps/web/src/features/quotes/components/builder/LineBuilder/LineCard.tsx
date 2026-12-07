@@ -1,7 +1,8 @@
 'use client';
-import { Button, Collapse, InputNumber, Select } from 'antd';
+import { Button, Collapse, InputNumber, Select, Tag } from 'antd';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { isCatalogItemOffered } from '@repo/schemas';
 import type { Product } from '@/features/catalog';
 import { MoneyInput } from '@/components/shared/Inputs/MoneyInput';
 import { formatQuantity } from '@/lib/format/quantity';
@@ -31,7 +32,7 @@ interface LineCardProps {
 export function LineCard({
   line,
   product,
-  readOnly,
+  readOnly: formReadOnly,
   canEditPricing,
   onRemove,
   onChange,
@@ -43,6 +44,9 @@ export function LineCard({
   const minQuantity = lineMinQuantity(product, canEditPricing);
   const tierPicker = usesTierPicker(product, priceTiersEnabled);
   const quantityLocked = isQuantityLocked(product, priceTiersEnabled);
+  // The API keeps such a line only as it is, so it can be removed but not edited.
+  const unavailable = !isCatalogItemOffered(product);
+  const readOnly = formReadOnly || unavailable;
 
   const handleTierChange = (quantity: number) => {
     const tier = product.priceTiers.find((pt) => pt.quantity === quantity);
@@ -64,8 +68,15 @@ export function LineCard({
       items={[
         {
           key: 'line',
-          label: product.name,
-          extra: !readOnly && (
+          label: unavailable ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {product.name}
+              <Tag className="m-0">{t('builder.lines.unavailable')}</Tag>
+            </span>
+          ) : (
+            product.name
+          ),
+          extra: !formReadOnly && (
             <Button
               type="text"
               size="small"

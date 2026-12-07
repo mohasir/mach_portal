@@ -10,6 +10,8 @@ import { IconBadge } from '@/components/shared/IconBadge';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 import { useCan } from '@/lib/auth/useCan';
 import { useOptionGroupMutations } from '../hooks/useOptionGroupMutations';
+import { useRetireItem } from '../hooks/useRetireItem';
+import { retireLabelKey } from '../helpers';
 import { useSortableRow } from '../hooks/useSortableRow';
 import { useCatalogSortable } from '../hooks/useCatalogSortable';
 import { ReorderControl } from './ReorderControl';
@@ -30,21 +32,29 @@ export function OptionGroupPanel({ group, onEdit }: OptionGroupPanelProps) {
   const canCreate = can({ [RESOURCES.PRODUCT]: [ACTIONS.CREATE] });
   const canDisable = can({ [RESOURCES.PRODUCT]: [ACTIONS.DISABLE] });
   const canEnable = can({ [RESOURCES.PRODUCT]: [ACTIONS.ENABLE] });
-  const { disableOptionGroup, enableOptionGroup } = useOptionGroupMutations();
+  const canDelete = can({ [RESOURCES.PRODUCT_OPTION]: [ACTIONS.DELETE] });
+  const { disableOptionGroup, enableOptionGroup, deleteOptionGroup } = useOptionGroupMutations();
+  const { retire, choices, holder } = useRetireItem({
+    isActive: group.isActive,
+    canDisable,
+    canDelete,
+    disableConfirm: {
+      title: t('optionGroup.disableConfirm.title'),
+      content: t('optionGroup.disableConfirm.content'),
+    },
+    deleteConfirm: {
+      title: t('optionGroup.deleteConfirm.title'),
+      content: t('optionGroup.deleteConfirm.content'),
+    },
+    onDisable: () => disableOptionGroup(group.id),
+    onDelete: () => deleteOptionGroup(group.id),
+  });
   const [confirm, confirmContextHolder] = useActionConfirm();
   const sortable = useCatalogSortable();
   const { setNodeRef, style, isDragging, dragHandleProps } = useSortableRow(group.id, sortable);
   const [editingOption, setEditingOption] = useState<CatalogOption | null>(null);
   const [isCreateOptionOpen, setCreateOptionOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-
-  const handleDisable = () =>
-    confirm({
-      title: t('optionGroup.disableConfirm.title'),
-      content: t('optionGroup.disableConfirm.content'),
-      danger: true,
-      onOk: () => disableOptionGroup(group.id),
-    });
 
   const handleEnable = () =>
     confirm({
@@ -107,31 +117,26 @@ export function OptionGroupPanel({ group, onEdit }: OptionGroupPanelProps) {
               aria-label={tc('edit')}
             />
           )}
-          {group.isActive
-            ? canDisable && (
-                <Button
-                  type="text"
-                  danger
-                  shape="square"
-                  icon={
-                    <IconBadge
-                      icon={TbTrashFilled}
-                      shape="square"
-                      className="bg-error/20 text-error"
-                    />
-                  }
-                  onClick={handleDisable}
-                  aria-label={t('actions.deactivate')}
-                />
-              )
-            : canEnable && (
-                <Button
-                  type="text"
-                  icon={<TbRestore size={16} />}
-                  onClick={handleEnable}
-                  aria-label={t('actions.activate')}
-                />
-              )}
+          {!group.isActive && canEnable && (
+            <Button
+              type="text"
+              icon={<TbRestore size={16} />}
+              onClick={handleEnable}
+              aria-label={t('actions.activate')}
+            />
+          )}
+          {retire && (
+            <Button
+              type="text"
+              danger
+              shape="square"
+              icon={
+                <IconBadge icon={TbTrashFilled} shape="square" className="bg-error/20 text-error" />
+              }
+              onClick={retire}
+              aria-label={t(retireLabelKey(choices))}
+            />
+          )}
         </div>
       </div>
 
@@ -152,6 +157,7 @@ export function OptionGroupPanel({ group, onEdit }: OptionGroupPanelProps) {
       />
 
       {confirmContextHolder}
+      {holder}
     </div>
   );
 }

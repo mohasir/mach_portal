@@ -2,7 +2,7 @@
 import { Empty } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
-import type { Product } from '@/features/catalog';
+import { productForLine, type Product } from '@/features/catalog';
 import { nextLineKey } from '../../../helpers';
 import { useLineConfig } from '../../../hooks/useLineConfig';
 import { buildNewLine, withCurrentUnitOnRepricing } from '../../../lineHelpers';
@@ -44,7 +44,7 @@ export function LineBuilder({ catalog, readOnly, canEditPricing }: LineBuilderPr
             <LineCard
               key={line.key}
               line={line}
-              product={product}
+              product={productForLine(product, Object.values(line.selections).flat())}
               readOnly={readOnly}
               canEditPricing={canEditPricing}
               onRemove={() => removeLine(line.key)}

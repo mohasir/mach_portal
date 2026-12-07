@@ -8,6 +8,7 @@ import { IconTag } from '@/components/shared/IconTag';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
 import { useQuoteStages } from '@/features/settings';
+import { useFeature } from '@/lib/auth/useFeature';
 import { useQuoteRowActions } from '../../hooks/useQuoteRowActions';
 import type { Quote } from '../../types';
 import { CopyableQuoteNumber } from '../CopyableQuoteNumber';
@@ -19,6 +20,7 @@ export function useQuotesColumns(): TableColumnsType<Quote> {
   const { money } = useMoneyFormatter();
   const { stageMap } = useQuoteStages();
   const rowActions = useQuoteRowActions();
+  const eventsActive = useFeature('events');
 
   return [
     {
@@ -28,13 +30,17 @@ export function useQuotesColumns(): TableColumnsType<Quote> {
       render: (value: Quote['number']) => <CopyableQuoteNumber number={value} />,
     },
     { title: t('columns.client'), dataIndex: 'clientName', key: 'clientName' },
-    {
-      title: t('columns.eventDate'),
-      dataIndex: 'eventDate',
-      key: 'eventDate',
-      responsive: ['md'],
-      render: (value: Quote['eventDate']) => (value ? date(value) : '—'),
-    },
+    ...(eventsActive
+      ? [
+          {
+            title: t('columns.eventDate'),
+            dataIndex: 'eventDate',
+            key: 'eventDate',
+            responsive: ['md' as const],
+            render: (value: Quote['eventDate']) => (value ? date(value) : '—'),
+          },
+        ]
+      : []),
     {
       title: t('columns.stage'),
       dataIndex: 'stageId',

@@ -24,6 +24,9 @@ export function useProductMutations() {
   const enable = useMutation(
     trpc.products.enable.mutationOptions({ onSuccess: invalidate, onError }),
   );
+  const remove = useMutation(
+    trpc.products.delete.mutationOptions({ onSuccess: invalidate, onError }),
+  );
   const reorder = useMutation(
     trpc.products.reorder.mutationOptions({ onSuccess: invalidate, onError }),
   );
@@ -34,6 +37,7 @@ export function useProductMutations() {
     duplicateProduct: (id: string) => duplicate.mutateAsync({ id }),
     disableProduct: (id: string) => disable.mutateAsync({ id }),
     enableProduct: (id: string) => enable.mutateAsync({ id }),
+    deleteProduct: (id: string) => remove.mutateAsync({ id }),
     reorderProducts: (ids: string[]) => reorder.mutateAsync({ ids }),
     isPending: create.isPending || update.isPending,
     isDuplicating: duplicate.isPending,

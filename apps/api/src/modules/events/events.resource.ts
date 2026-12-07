@@ -49,6 +49,7 @@ export type EventWithNames = PublicEvent & {
   quoteNumber: string;
   quoteCancelled: boolean;
   quoteTotal: number;
+  quoteCreatedAt: Date;
   totalPaid: number;
   createdByName: string | null;
   assignedToName: string | null;
@@ -199,6 +200,7 @@ export const buildEventDetail = (
     selectionsIncomplete && !eventRow.completedAt && !eventRow.quoteCancelled;
   return {
     ...eventListItemResource(eventRow),
+    quoteCreatedAt: eventRow.quoteCreatedAt,
     lines: buildQuoteLineDetails(lineRows, optionRows),
     staff: staffRows,
     payments,

@@ -13,7 +13,12 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { QUOTE_STAGE, type InvoiceSettlement, type InvoicesListQuery } from '@repo/schemas';
+import {
+  QUOTE_STAGE,
+  type InvoiceSettlement,
+  type InvoicesListQuery,
+  type UpdateInvoiceSettingsInput,
+} from '@repo/schemas';
 import type { Executor } from '../../db';
 import {
   appSettings,
@@ -258,7 +263,13 @@ export class InvoicesRepository {
         )
         .limit(1),
       this.db
-        .select({ settlement: appSettings.invoiceSettlement, notes: appSettings.invoiceNotes })
+        .select({
+          settlement: appSettings.invoiceSettlement,
+          notes: appSettings.invoiceNotes,
+          signatureUrl: appSettings.invoiceSignatureUrl,
+          signatureName: appSettings.invoiceSignatureName,
+          signatureTitle: appSettings.invoiceSignatureTitle,
+        })
         .from(appSettings)
         .where(tenantEq(appSettings, this.tenantId))
         .limit(1),
@@ -267,14 +278,40 @@ export class InvoicesRepository {
       prefix: sequence?.prefix ?? DEFAULT_INVOICE_PREFIX,
       settlement: (app?.settlement ?? 'ask') as InvoiceSettlement,
       notes: app?.notes ?? '',
+      signatureUrl: app?.signatureUrl ?? null,
+      signatureName: app?.signatureName ?? '',
+      signatureTitle: app?.signatureTitle ?? '',
     };
   }
 
-  updateSettings(prefix: string, settlement: InvoiceSettlement, notes: string) {
+  // Returns the key of the file it replaced, so the caller can delete it once this commits.
+  async replaceSignature(signature: { url: string; key: string } | null) {
+    const [current] = await this.db
+      .select({ key: appSettings.invoiceSignatureKey })
+      .from(appSettings)
+      .where(tenantEq(appSettings, this.tenantId))
+      .for('update');
+    if (!current) return 'not-found' as const;
+    await this.db
+      .update(appSettings)
+      .set({
+        invoiceSignatureUrl: signature?.url ?? null,
+        invoiceSignatureKey: signature?.key ?? null,
+      })
+      .where(tenantEq(appSettings, this.tenantId));
+    return { previousKey: current.key };
+  }
+
+  updateSettings({ prefix, settlement, notes, ...signer }: UpdateInvoiceSettingsInput) {
     return this.db.transaction(async (tx) => {
       const updated = await tx
         .update(appSettings)
-        .set({ invoiceSettlement: settlement, invoiceNotes: notes || null })
+        .set({
+          invoiceSettlement: settlement,
+          invoiceNotes: notes || null,
+          invoiceSignatureName: signer.signatureName || null,
+          invoiceSignatureTitle: signer.signatureTitle || null,
+        })
         .where(tenantEq(appSettings, this.tenantId))
         .returning({ tenantId: appSettings.tenantId });
       if (updated.length === 0) return 'not-found' as const;

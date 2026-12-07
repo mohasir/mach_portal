@@ -1,6 +1,6 @@
 'use client';
 import { useTranslation } from 'react-i18next';
-import { ProductThumb, type Product } from '@/features/catalog';
+import { ProductThumb, productForLine, type Product } from '@/features/catalog';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 import type { QuoteDetail } from '../../types';
 import { QuoteLineItem } from '../QuoteLineItem';
@@ -19,8 +19,9 @@ export function QuoteIncludedServicesCard({ detail, catalog }: QuoteIncludedServ
         {detail.lines.map((line) => {
           const product = catalog.find((p) => p.id === line.productId);
           if (!product) return null;
-          const groups = product.optionGroups
-            .map((group) => {
+          const selectedIds = line.selections.flatMap((s) => s.optionIds);
+          const groups = productForLine(product, selectedIds, detail.createdAt)
+            .optionGroups.map((group) => {
               const isIncluded = group.selectionType === 'included';
               const selection = line.selections.find((s) => s.optionGroupId === group.id);
               const options = isIncluded

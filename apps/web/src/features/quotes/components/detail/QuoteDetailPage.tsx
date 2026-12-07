@@ -2,7 +2,7 @@
 import { Card, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { QUOTE_STAGE } from '@repo/schemas';
-import { useProductCatalog } from '@/features/catalog';
+import { useFullCatalog } from '@/features/catalog';
 import { QuotePayments, showsQuotePayments } from '@/features/payments';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { showEnvBanner } from '@/env';
@@ -22,7 +22,7 @@ export function QuoteDetailPage({ quoteId }: QuoteDetailPageProps) {
   const { t } = useTranslation('quotes');
   const isDesktop = useIsDesktop();
   const { data: detail, isLoading: quoteLoading } = useQuote(quoteId);
-  const { data: catalog, isLoading: catalogLoading } = useProductCatalog();
+  const { data: catalog, isLoading: catalogLoading } = useFullCatalog();
   const { generatePdf, isPending: isGeneratingPdf } = useGenerateQuotePdf();
 
   if (quoteLoading || catalogLoading || !detail || !catalog) {

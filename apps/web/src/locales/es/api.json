@@ -57,8 +57,6 @@
     "PAYMENT_METHOD_INACTIVE": "El método de pago está inactivo.",
     "PAYMENT_METHOD_INVALID_ORDER": "La lista de métodos de pago cambió. Actualiza la página e intenta de nuevo.",
     "OPTION_NOT_FOUND": "El ítem no existe",
-    "OPTION_GROUP_IN_USE": "La sección ya se usó en cotizaciones, no se puede eliminar. Desactivala en su lugar",
-    "OPTION_IN_USE": "El ítem ya se usó en cotizaciones, no se puede eliminar. Desactivalo en su lugar",
     "EVENT_TYPE_NOT_FOUND": "El tipo de evento no existe",
     "EVENT_TYPE_ALREADY_EXISTS": "Ya existe un tipo de evento con ese nombre",
     "RESCHEDULE_REASON_NOT_FOUND": "Motivo de reprogramación no encontrado",
@@ -125,7 +123,10 @@
     "FEATURE_UNKNOWN_KEY": "La función no existe",
     "FEATURE_NOT_TOGGLEABLE": "Esta función no se puede habilitar ni deshabilitar",
     "FEATURE_MISSING_DEPENDENCY": "No se puede habilitar: falta una función requerida activa",
-    "FEATURE_HAS_DEPENDENTS": "No se puede deshabilitar: otras funciones activas la necesitan"
+    "FEATURE_HAS_DEPENDENTS": "No se puede deshabilitar: otras funciones activas la necesitan",
+    "INVOICE_SIGNATURE_INVALID_IMAGE": "La firma no es una imagen PNG, JPEG o WebP válida",
+    "INVOICE_SIGNATURE_TOO_LARGE": "La firma es demasiado pesada (máximo 2 MB una vez convertida)",
+    "INVOICE_SIGNATURE_UPLOAD_FAILED": "No se pudo subir la firma"
   },
   "console": {
     "validation": {

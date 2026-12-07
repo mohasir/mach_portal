@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Button, InputNumber, Select, Tag } from 'antd';
 import { Eye, ListChecks, Minus, Plus, SquarePen, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ProductThumb, type Product } from '@/features/catalog';
+import { isCatalogItemOffered } from '@repo/schemas';
+import { ProductThumb, groupsToSelect, type Product } from '@/features/catalog';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
 import { IconBadge } from '@/components/shared/IconBadge';
 import { IconButton } from '@/components/shared/IconButton';
@@ -52,8 +53,10 @@ export function QuickLineCard(props: QuickLineCardProps) {
   const minQuantity = lineMinQuantity(product, mode === 'edit' && props.canEditPricing);
   const tierPicker = usesTierPicker(product, priceTiersEnabled);
   const quantityLocked = isQuantityLocked(product, priceTiersEnabled);
+  // The API keeps such a line only as it is, so it can be removed but not edited.
+  const unavailable = mode === 'edit' && !isCatalogItemOffered(product);
 
-  const selectGroups = product.optionGroups.filter((group) => group.selectionType === 'select');
+  const selectGroups = groupsToSelect(product);
   const completedGroups =
     mode === 'selection'
       ? selectGroups.filter(
@@ -106,6 +109,7 @@ export function QuickLineCard(props: QuickLineCardProps) {
       >
         <div className="flex items-start justify-between gap-2">
           <span className="truncate text-base font-medium">{product.name}</span>
+          {unavailable && <Tag className="m-0 shrink-0">{t('builder.lines.unavailable')}</Tag>}
           {mode === 'edit' && (
             <Button
               type="text"
@@ -147,7 +151,7 @@ export function QuickLineCard(props: QuickLineCardProps) {
         </div>
 
         <div className="flex flex-col gap-2 min-[375px]:flex-row min-[375px]:items-center min-[375px]:justify-between">
-          {mode === 'edit' && tierPicker ? (
+          {mode === 'edit' && !unavailable && tierPicker ? (
             <Select
               className="w-36 py-1"
               size="small"
@@ -158,7 +162,7 @@ export function QuickLineCard(props: QuickLineCardProps) {
                 label: formatQuantity(tier.quantity, product.unit),
               }))}
             />
-          ) : mode === 'edit' ? (
+          ) : mode === 'edit' && !unavailable ? (
             <InputNumber
               className="w-36"
               size="small"
@@ -174,7 +178,7 @@ export function QuickLineCard(props: QuickLineCardProps) {
             <span className="text-base text-gray-500">{formatQuantity(line.quantity, unit)}</span>
           )}
           <div className="flex items-center gap-2">
-            {mode === 'edit' && props.canEditPricing && (
+            {mode === 'edit' && !unavailable && props.canEditPricing && (
               <Button
                 type="text"
                 size="small"

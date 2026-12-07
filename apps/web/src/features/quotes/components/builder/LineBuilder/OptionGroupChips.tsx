@@ -1,6 +1,7 @@
 'use client';
 import { Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { isCatalogItemOffered } from '@repo/schemas';
 import type { OptionGroup } from '@/features/catalog';
 
 interface OptionGroupChipsProps {
@@ -51,6 +52,9 @@ export function OptionGroupChips({
               onChange={() => toggle(option.id)}
             >
               {option.name}
+              {!isIncluded && !readOnly && !isCatalogItemOffered(option) && (
+                <span className="ml-1 text-xs">({t('builder.lines.unavailable')})</span>
+              )}
             </Tag.CheckableTag>
           );
         })}

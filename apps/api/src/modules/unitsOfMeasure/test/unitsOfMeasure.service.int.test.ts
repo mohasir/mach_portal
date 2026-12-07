@@ -261,6 +261,17 @@ describe('UnitsOfMeasureService', () => {
   });
 
   describe('disable and enable', () => {
+    it('disables a unit that only a deleted product uses', async () => {
+      const id = await testUnitId(tenantId, 'sem');
+      const productId = await insertProduct(tenantId, id);
+      await testDb
+        .update(products)
+        .set({ deletedAt: new Date() })
+        .where(eq(products.id, productId));
+
+      expect((await service.disable(id)).isActive).toBe(false);
+    });
+
     it('deactivates and reactivates a system unit no active product uses', async () => {
       const id = await testUnitId(tenantId, 'gal');
       expect((await service.disable(id)).isActive).toBe(false);

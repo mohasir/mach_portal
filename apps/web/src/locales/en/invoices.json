@@ -57,11 +57,13 @@
     "reasonRequired": "Enter the reason for voiding",
     "reasonTooLong": "The reason is too long",
     "notesTooLong": "The notes are too long",
-    "prefixInvalid": "Use 1 to 10 letters or numbers"
+    "prefixInvalid": "Use 1 to 10 letters or numbers",
+    "signatureTextTooLong": "60 characters at most"
   },
   "generate": {
     "action": "Generate invoice",
-    "done": "Invoice generated"
+    "done": "Invoice generated",
+    "withoutMethod": "The invoice will have no payment instructions."
   },
   "createAndInvoice": {
     "action": "Create and invoice",
@@ -91,6 +93,26 @@
     },
     "notes": "Invoice notes",
     "notesCaption": "Text printed at the bottom of every invoice, for example that it is not a tax document. Up to 1000 characters.",
-    "notesPlaceholder": "Optional"
+    "notesPlaceholder": "Optional",
+    "signature": {
+      "title": "Signature",
+      "caption": "Printed at the end of every invoice",
+      "name": "Name of who signs",
+      "role": "Title",
+      "optional": "Optional",
+      "empty": "No signature",
+      "upload": "Upload signature",
+      "replace": "Replace",
+      "remove": "Remove",
+      "hint": "PNG, JPEG or WebP, {{size}} MB at most. A transparent background looks best.",
+      "invalidType": "Use a PNG, JPEG or WebP image",
+      "tooLarge": "The image is over {{size}} MB",
+      "uploaded": "Signature saved",
+      "removed": "Signature removed",
+      "removeConfirm": {
+        "title": "Remove the signature?",
+        "content": "PDFs generated from now on will have no signature."
+      }
+    }
   }
 }

@@ -1,12 +1,13 @@
 'use client';
 import { useState } from 'react';
-import { Button, Radio, Skeleton, Switch } from 'antd';
+import { Button, Skeleton, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { InvoiceSettlement } from '@repo/schemas';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
 import { NoPaymentMethodsAlert } from '@/features/payments';
-import { PAYMENT_METHOD_ICONS, usePaymentMethodOptions } from '@/features/payment-methods';
+import { usePaymentMethodOptions } from '@/features/payment-methods';
 import { showsCollectSwitch } from '../helpers';
+import { PaymentMethodPicker } from './PaymentMethodPicker';
 
 export interface CreateInvoiceValues {
   paymentMethodId: string;
@@ -64,33 +65,7 @@ export function CreateInvoiceSheet({
         {noMethods && <NoPaymentMethodsAlert />}
         {(isLoading || !methods) && <Skeleton active paragraph={{ rows: 3 }} />}
         {!!methods?.length && (
-          <div className="flex flex-col gap-2">
-            <div>
-              <div className="font-medium">{t('createAndInvoice.method')}</div>
-              <div className="text-xs text-gray-500">{t('createAndInvoice.methodCaption')}</div>
-            </div>
-            <Radio.Group
-              value={methodId}
-              onChange={(event) => setMethodId(event.target.value as string)}
-              className="flex flex-col gap-2"
-            >
-              {methods.map((method) => {
-                const MethodIcon = PAYMENT_METHOD_ICONS[method.type];
-                return (
-                  <Radio
-                    key={method.id}
-                    value={method.id}
-                    className="m-0 w-full rounded-lg border border-gray-200 p-3"
-                  >
-                    <span className="flex items-center gap-2">
-                      <MethodIcon size={16} className="shrink-0" />
-                      {method.name}
-                    </span>
-                  </Radio>
-                );
-              })}
-            </Radio.Group>
-          </div>
+          <PaymentMethodPicker methods={methods} value={methodId} onChange={setMethodId} />
         )}
         {settlement && showsCollectSwitch(settlement) && canCollect && (
           <label className="flex items-center justify-between gap-3">

@@ -30,7 +30,10 @@ export function OptionGroupForm({ form, initialValues, onSubmit }: OptionGroupFo
         <Input placeholder={t('optionGroup.form.labelPlaceholder')} />
       </Form.Item>
 
-      <Form.Item name="selectionType" label={<FieldLabel title={t('optionGroup.form.selectionType')} />}>
+      <Form.Item
+        name="selectionType"
+        label={<FieldLabel title={t('optionGroup.form.selectionType')} />}
+      >
         <Segmented
           block
           options={[

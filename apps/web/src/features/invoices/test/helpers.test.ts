@@ -7,6 +7,7 @@ import {
   canRegenerateInvoicePdf,
   canVoidInvoice,
   invoiceStatusColor,
+  canSubmitInvoiceSheet,
 } from '../helpers';
 
 describe('invoice status', () => {
@@ -62,5 +63,20 @@ describe('invoice pdf', () => {
       expect(locale.settings.notes).toBeTruthy();
       expect(locale.settings.notesCaption).toBeTruthy();
     }
+  });
+});
+
+describe('canSubmitInvoiceSheet', () => {
+  it('asks for a method while the organization has any', () => {
+    expect(canSubmitInvoiceSheet({ methodCount: 2, methodId: undefined })).toBe(false);
+    expect(canSubmitInvoiceSheet({ methodCount: 2, methodId: 'm1' })).toBe(true);
+  });
+
+  it('lets an organization without methods invoice without payment instructions', () => {
+    expect(canSubmitInvoiceSheet({ methodCount: 0, methodId: undefined })).toBe(true);
+  });
+
+  it('waits until the methods are known', () => {
+    expect(canSubmitInvoiceSheet({ methodCount: undefined, methodId: undefined })).toBe(false);
   });
 });

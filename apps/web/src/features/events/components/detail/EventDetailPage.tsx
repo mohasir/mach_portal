@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { Skeleton, Tabs } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
-import { useProductCatalog } from '@/features/catalog';
+import { useFullCatalog } from '@/features/catalog';
 import { QuotePayments } from '@/features/payments';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useCan } from '@/lib/auth/useCan';
@@ -37,7 +37,7 @@ export function EventDetailPage({ eventId, initialTab }: EventDetailPageProps) {
   const router = useRouter();
   const can = useCan();
   const { data: event, isLoading: isEventLoading } = useEvent(eventId);
-  const { data: catalog, isLoading: isCatalogLoading } = useProductCatalog();
+  const { data: catalog, isLoading: isCatalogLoading } = useFullCatalog();
 
   const title = event?.clientName ?? t('title');
   const onBack = () => router.push('/admin/events');

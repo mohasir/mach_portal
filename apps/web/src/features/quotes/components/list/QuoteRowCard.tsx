@@ -17,6 +17,7 @@ import { useQuoteRowActions } from '../../hooks/useQuoteRowActions';
 import type { Quote } from '../../types';
 import { CopyableQuoteNumber } from '../CopyableQuoteNumber';
 import { WrapperCard } from '@/components/shared/WrapperCard';
+import { useFeature } from '@/lib/auth/useFeature';
 
 interface QuoteRowCardProps {
   row: Quote;
@@ -32,6 +33,7 @@ export function QuoteRowCard({ row, onClick }: QuoteRowCardProps) {
   const { stageMap } = useQuoteStages();
   const rowActions = useQuoteRowActions();
   const can = useCan();
+  const eventsActive = useFeature('events');
   const stage = stageMap.get(row.stageId as QuoteStageId);
   const canEdit =
     !row.isArchived &&
@@ -62,8 +64,10 @@ export function QuoteRowCard({ row, onClick }: QuoteRowCardProps) {
       </div>
       <div className="mt-1 text-base text-gray-500">{row.clientName}</div>
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-xs text-gray-500">{row.eventDate ? date(row.eventDate) : '—'}</span>
-        <span className="font-medium">{money(row.total)}</span>
+        {eventsActive && (
+          <span className="text-xs text-gray-500">{row.eventDate ? date(row.eventDate) : '—'}</span>
+        )}
+        <span className="ml-auto font-medium">{money(row.total)}</span>
       </div>
       <Divider className="my-2" />
       {/* Also stops the sheet portal content from bubbling clicks up to the Card's

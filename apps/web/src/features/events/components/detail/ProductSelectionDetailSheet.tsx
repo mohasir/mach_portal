@@ -1,6 +1,6 @@
 'use client';
 import { useTranslation } from 'react-i18next';
-import type { Product } from '@/features/catalog';
+import { productForLine, type Product } from '@/features/catalog';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
 import { OptionGroupSelectList } from '@/features/quotes';
 import type { EventDetail } from '../../types';
@@ -9,6 +9,7 @@ import { ProductSheetHeader } from './ProductSheetHeader';
 interface ProductSelectionDetailSheetProps {
   line: EventDetail['lines'][number];
   product: Product;
+  quoteCreatedAt: Date | string;
   open: boolean;
   onClose: () => void;
 }
@@ -16,16 +17,20 @@ interface ProductSelectionDetailSheetProps {
 export function ProductSelectionDetailSheet({
   line,
   product,
+  quoteCreatedAt,
   open,
   onClose,
 }: ProductSelectionDetailSheetProps) {
   const { t } = useTranslation('events');
 
-  const groups = product.optionGroups.filter((group) => {
-    if (group.selectionType === 'included') return group.options.length > 0;
-    const selection = line.selections.find((s) => s.optionGroupId === group.id);
-    return !!selection?.optionIds.length;
-  });
+  const selectedIds = line.selections.flatMap((s) => s.optionIds);
+  const groups = productForLine(product, selectedIds, quoteCreatedAt).optionGroups.filter(
+    (group) => {
+      if (group.selectionType === 'included') return group.options.length > 0;
+      const selection = line.selections.find((s) => s.optionGroupId === group.id);
+      return !!selection?.optionIds.length;
+    },
+  );
 
   return (
     <WrapperDialog open={open} onClose={onClose} title={t('detail.selections.detailTitle')}>

@@ -333,58 +333,15 @@ describe('products tenant isolation', () => {
     expect(strays.map((t) => t.quantity).sort()).toEqual([10, 50]);
   });
 
-  describe('usage, permanent delete and duplicate', () => {
-    it('findUsage lists only the ids used by quote lines of the tenant', async () => {
-      await useInQuote(b, sb.productId, sb.groupId, sb.optionId);
-      const usageA = await repoA.findUsage();
-      expect([...usageA.optionIds, ...usageA.groupIds]).toEqual([]);
-      const usageB = await repoB.findUsage();
-      expect([...usageB.optionIds]).toEqual([sb.optionId]);
-      expect([...usageB.groupIds]).toEqual([sb.groupId]);
-    });
-
-    it('isOptionUsed and isOptionGroupUsed ignore usage recorded by another tenant', async () => {
-      // A stray B line pointing at A rows: only B sees the rows as used.
-      await useInQuote(b, sa.productId, sa.groupId, sa.optionId);
-      expect(await repoA.isOptionUsed(sa.optionId)).toBe(false);
-      expect(await repoA.isOptionGroupUsed(sa.groupId)).toBe(false);
-      expect(await repoB.isOptionUsed(sa.optionId)).toBe(true);
-      expect(await repoB.isOptionGroupUsed(sa.groupId)).toBe(true);
-    });
-
-    it('deleteOption and deleteOptionGroup cannot remove another tenant rows', async () => {
-      expect(await repoA.deleteOption(sb.optionId)).toBeUndefined();
-      expect(await repoA.deleteOptionGroup(sb.groupId)).toBeUndefined();
-      expect(await testDb.select().from(options).where(eq(options.id, sb.optionId))).toHaveLength(
-        1,
-      );
-      expect(
-        await testDb.select().from(optionGroups).where(eq(optionGroups.id, sb.groupId)),
-      ).toHaveLength(1);
-    });
-
-    it('deleteOption and deleteOptionGroup remove the tenant own rows', async () => {
-      expect(await repoA.deleteOption(sa.optionId)).toEqual({ id: sa.optionId });
-      expect(await testDb.select().from(options).where(eq(options.id, sa.optionId))).toHaveLength(
-        0,
-      );
-      expect(await repoA.deleteOptionGroup(sa.groupId)).toEqual({ id: sa.groupId });
-      expect(
-        await testDb.select().from(optionGroups).where(eq(optionGroups.id, sa.groupId)),
-      ).toHaveLength(0);
-    });
-
-    it('the service refuses to delete an option or group used by a quote', async () => {
-      await useInQuote(a, sa.productId, sa.groupId, sa.optionId);
-      const service = new ProductsService(repoA, true);
-      await expect(service.deleteOption(sa.optionId)).rejects.toMatchObject({
-        code: 'CONFLICT',
-        cause: { code: 'OPTION_IN_USE' },
-      });
-      await expect(service.deleteOptionGroup(sa.groupId)).rejects.toMatchObject({
-        code: 'CONFLICT',
-        cause: { code: 'OPTION_GROUP_IN_USE' },
-      });
+  describe('delete and duplicate', () => {
+    it('soft deletes cannot mark another tenant rows', async () => {
+      expect(await repoA.softDeleteOption(sb.optionId)).toBeUndefined();
+      expect(await repoA.softDeleteOptionGroup(sb.groupId)).toBeUndefined();
+      expect(await repoA.softDeleteProduct(sb.productId)).toBeUndefined();
+      const tree = await repoB.findTree(true);
+      expect(tree.productRows).toHaveLength(1);
+      expect(tree.groupRows).toHaveLength(1);
+      expect(tree.optionRows).toHaveLength(1);
     });
 
     it('the service answers NOT_FOUND when deleting an option of another tenant', async () => {
@@ -394,14 +351,6 @@ describe('products tenant isolation', () => {
         code: 'NOT_FOUND',
         cause: { code: 'OPTION_NOT_FOUND' },
       });
-    });
-
-    it('catalog flags isUsed only from the tenant own quote lines', async () => {
-      await useInQuote(a, sa.productId, sa.groupId, sa.optionId);
-      await useInQuote(b, sb.productId, sb.groupId, sb.optionId);
-      const [product] = await new ProductsService(repoA, true).catalog(true);
-      expect(product?.optionGroups.map((g) => g.isUsed)).toEqual([true]);
-      expect(product?.optionGroups[0]?.options.map((o) => o.isUsed)).toEqual([true]);
     });
 
     it('findProductById does not see another tenant product', async () => {

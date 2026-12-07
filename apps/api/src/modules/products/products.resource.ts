@@ -25,6 +25,7 @@ export const publicProductColumns = {
   minQuantity: products.minQuantity,
   taxRate: products.taxRate,
   taxExempt: products.taxExempt,
+  deletedAt: products.deletedAt,
 } as const;
 
 // Added to the selection only for callers holding product_cost.read.
@@ -71,6 +72,7 @@ export const publicOptionGroupColumns = {
   maxSelect: optionGroups.maxSelect,
   isActive: optionGroups.isActive,
   sortOrder: optionGroups.sortOrder,
+  deletedAt: optionGroups.deletedAt,
 } as const;
 
 export const publicOptionColumns = {
@@ -80,6 +82,7 @@ export const publicOptionColumns = {
   description: options.description,
   isActive: options.isActive,
   sortOrder: options.sortOrder,
+  deletedAt: options.deletedAt,
 } as const;
 
 // A row read with `productCostColumns` carries `cost`; one read with `publicProductColumns` does not.
@@ -164,6 +167,7 @@ export const productResource = (
   minQuantity: row.minQuantity,
   taxRate: row.taxRate,
   taxExempt: row.taxExempt,
+  deletedAt: row.deletedAt,
   images: images.map(productImageResource),
   quotable,
   ...(canSeeCost ? { cost: row.cost ?? null } : {}),
@@ -209,6 +213,7 @@ export const optionGroupResource = (row: PublicOptionGroup) => ({
   maxSelect: row.maxSelect,
   isActive: row.isActive,
   sortOrder: row.sortOrder,
+  deletedAt: row.deletedAt,
 });
 
 export const optionResource = (row: PublicOption) => ({
@@ -218,6 +223,7 @@ export const optionResource = (row: PublicOption) => ({
   description: row.description,
   isActive: row.isActive,
   sortOrder: row.sortOrder,
+  deletedAt: row.deletedAt,
 });
 
 export type ProductResource = ReturnType<typeof productResource>;
@@ -227,11 +233,6 @@ export type OptionResource = ReturnType<typeof optionResource>;
 
 export type OptionGroupWithOptions = OptionGroupResource & { options: OptionResource[] };
 
-// Ids already referenced by quote lines; those rows can only be deactivated, never deleted.
-export type CatalogUsage = {
-  optionIds: Set<string>;
-  groupIds: Set<string>;
-};
 export type ProductWithGroups = ProductResource & {
   priceTiers: TierResource[];
   optionGroups: OptionGroupWithOptions[];
@@ -307,26 +308,3 @@ export const buildPricesList = (
       visibility,
     ),
   );
-
-export type CatalogProduct = Omit<ProductWithGroups, 'optionGroups'> & {
-  optionGroups: (Omit<OptionGroupWithOptions, 'options'> & {
-    isUsed: boolean;
-    options: (OptionResource & { isUsed: boolean })[];
-  })[];
-};
-
-export const withCatalogUsage = (
-  tree: ProductWithGroups[],
-  usage: CatalogUsage,
-): CatalogProduct[] =>
-  tree.map((product) => ({
-    ...product,
-    optionGroups: product.optionGroups.map((group) => ({
-      ...group,
-      isUsed: usage.groupIds.has(group.id),
-      options: group.options.map((option) => ({
-        ...option,
-        isUsed: usage.optionIds.has(option.id),
-      })),
-    })),
-  }));

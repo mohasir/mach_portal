@@ -49,3 +49,13 @@ describe('product option delete permission', () => {
     expect(canDeleteOption(ROLES.OPERATOR)).toBe(false);
   });
 });
+
+describe('product delete permission', () => {
+  const canDelete = (role: string) => templateCan(role, { [RESOURCES.PRODUCT]: [ACTIONS.DELETE] });
+
+  it('superadmin and admin can delete products; operator cannot', () => {
+    expect(canDelete(ROLES.SUPERADMIN)).toBe(true);
+    expect(canDelete(ROLES.ADMIN)).toBe(true);
+    expect(canDelete(ROLES.OPERATOR)).toBe(false);
+  });
+});

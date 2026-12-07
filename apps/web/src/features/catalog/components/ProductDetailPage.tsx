@@ -17,9 +17,10 @@ import { useFeature } from '@/lib/auth/useFeature';
 import { formatQuantity, unitNoun } from '@/lib/format/quantity';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
 import { toDisplayPercent } from '@/lib/utils/percent';
-import { getDetailTabs } from '../helpers';
+import { getDetailTabs, retireLabelKey } from '../helpers';
 import { useProduct } from '../hooks/useCatalog';
 import { useProductMutations } from '../hooks/useProductMutations';
+import { useRetireItem } from '../hooks/useRetireItem';
 import { NotQuotableAlert } from './NotQuotableAlert';
 import { NotQuotableTag } from './NotQuotableTag';
 import { OptionGroupList } from './OptionGroupList';
@@ -46,17 +47,28 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
   const { money } = useMoneyFormatter();
   const detailTabs = getDetailTabs({ priceTiers, configurableOptions });
   const { data: product, isLoading } = useProduct(productId);
-  const { disableProduct, enableProduct, duplicateProduct, isDuplicating } = useProductMutations();
-  const [confirm, confirmContextHolder] = useActionConfirm();
-
-  const handleDisable = () =>
-    product &&
-    confirm({
+  const canDelete = can({ [RESOURCES.PRODUCT]: [ACTIONS.DELETE] });
+  const { disableProduct, enableProduct, deleteProduct, duplicateProduct, isDuplicating } =
+    useProductMutations();
+  const { retire, choices, holder } = useRetireItem({
+    isActive: !!product?.isActive,
+    canDisable,
+    canDelete,
+    disableConfirm: {
       title: t('product.disableConfirm.title', vocabulary),
       content: t('product.disableConfirm.content'),
-      danger: true,
-      onOk: () => disableProduct(product.id),
-    });
+    },
+    deleteConfirm: {
+      title: t('product.deleteConfirm.title', vocabulary),
+      content: t('product.deleteConfirm.content'),
+    },
+    onDisable: () => disableProduct(productId),
+    onDelete: async () => {
+      await deleteProduct(productId);
+      router.replace('/admin/products');
+    },
+  });
+  const [confirm, confirmContextHolder] = useActionConfirm();
 
   const handleDuplicate = () =>
     product &&
@@ -98,31 +110,32 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
             <div className="flex flex-col gap-3">
               <div className="flex items-start justify-between">
                 <ProductThumb product={product} size="lg" />
-                {product.isActive
-                  ? canDisable && (
-                      <Button
-                        type="text"
-                        danger
-                        shape="square"
-                        icon={
-                          <IconBadge
-                            icon={TbTrashFilled}
-                            shape="square"
-                            className="bg-error/20 text-error"
-                          />
-                        }
-                        onClick={handleDisable}
-                        aria-label={t('actions.deactivate')}
-                      />
-                    )
-                  : canEnable && (
-                      <Button
-                        type="text"
-                        icon={<TbRestore size={16} />}
-                        onClick={handleEnable}
-                        aria-label={t('actions.activate')}
-                      />
-                    )}
+                <div className="flex gap-1">
+                  {!product.isActive && canEnable && (
+                    <Button
+                      type="text"
+                      icon={<TbRestore size={16} />}
+                      onClick={handleEnable}
+                      aria-label={t('actions.activate')}
+                    />
+                  )}
+                  {retire && (
+                    <Button
+                      type="text"
+                      danger
+                      shape="square"
+                      icon={
+                        <IconBadge
+                          icon={TbTrashFilled}
+                          shape="square"
+                          className="bg-error/20 text-error"
+                        />
+                      }
+                      onClick={retire}
+                      aria-label={t(retireLabelKey(choices))}
+                    />
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -254,7 +267,11 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
               </div>
 
               {canEdit && (
-                <Button type="primary" className="mt-2" onClick={() => router.push(`/admin/products/${product.id}/edit`)}>
+                <Button
+                  type="primary"
+                  className="mt-2"
+                  onClick={() => router.push(`/admin/products/${product.id}/edit`)}
+                >
                   {t('product.edit.title', vocabulary)}
                 </Button>
               )}
@@ -293,6 +310,7 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
       )}
 
       {confirmContextHolder}
+      {holder}
     </div>
   );
 }

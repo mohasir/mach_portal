@@ -6,10 +6,15 @@ export function useCatalog() {
   return useQuery(trpc.products.catalog.queryOptions({ includeInactive: true }));
 }
 
-/** Active-only tree consumed by the quote builder (mach-bar-flows.md §2.1). */
-export function useProductCatalog() {
+/**
+ * Inactive and deleted rows included: quotes and events keep reading what they already hold. What
+ * may still be chosen is decided where it is offered.
+ */
+export function useFullCatalog() {
   const trpc = useTRPC();
-  return useQuery(trpc.products.list.queryOptions());
+  return useQuery(
+    trpc.products.catalog.queryOptions({ includeInactive: true, includeDeleted: true }),
+  );
 }
 
 export function useProduct(id: string) {

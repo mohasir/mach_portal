@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { IconTag } from '@/components/shared/IconTag';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
+import { useFeature } from '@/lib/auth/useFeature';
 import { isQuoteExpired, isQuotePastDue } from '../../helpers';
 import type { QuoteCard as QuoteCardType } from '../../types';
 import { CopyableQuoteNumber } from '../CopyableQuoteNumber';
@@ -18,8 +19,10 @@ export function QuoteCardBody({ card }: QuoteCardBodyProps) {
   const { date } = useDateFormatter();
   const { money } = useMoneyFormatter();
 
+  const eventsActive = useFeature('events');
+
   const isExpired = isQuoteExpired(card);
-  const isPastDue = isQuotePastDue(card);
+  const isPastDue = eventsActive && isQuotePastDue(card);
   const hasTags = card.isArchived || card.isDraft || isExpired || isPastDue;
 
   return (
@@ -43,12 +46,16 @@ export function QuoteCardBody({ card }: QuoteCardBodyProps) {
         <CopyableQuoteNumber number={card.number} />
       </Typography.Text>
       <div className="mt-1 text-base font-medium">{card.clientName}</div>
-      {card.eventTypeName && <div className="text-xs text-gray-500">{card.eventTypeName}</div>}
+      {eventsActive && card.eventTypeName && (
+        <div className="text-xs text-gray-500">{card.eventTypeName}</div>
+      )}
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-xs text-gray-500">
-          {card.eventDate ? date(card.eventDate) : t('pipeline.noDate')}
-        </span>
-        <span className="text-base font-semibold">{money(card.total)}</span>
+        {eventsActive && (
+          <span className="text-xs text-gray-500">
+            {card.eventDate ? date(card.eventDate) : t('pipeline.noDate')}
+          </span>
+        )}
+        <span className="ml-auto text-base font-semibold">{money(card.total)}</span>
       </div>
       <div className="mt-1 text-xs text-gray-500">
         {t('pipeline.linesCount', { count: card.linesCount })}

@@ -6,6 +6,9 @@ export const consoleBrandingRouter = router({
   get: platformProcedure
     .input(consoleOrganizationIdSchema)
     .query(({ ctx, input }) => consoleModule(ctx).branding.get(input)),
+  operatingCountry: platformProcedure
+    .input(consoleOrganizationIdSchema)
+    .query(({ ctx, input }) => consoleModule(ctx).branding.operatingCountry(input)),
   update: platformProcedure
     .input(consoleUpdateBrandingInputSchema)
     .mutation(({ ctx, input }) =>
