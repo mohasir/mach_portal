@@ -7,9 +7,10 @@ import {
 } from '../../lib/pdfService/machBrand';
 import type {
   QuotePdfDetailBlock,
-  QuotePdfFee,
   QuotePdfItem,
   QuotePdfRequest,
+  QuotePdfSummary,
+  QuotePdfSummaryRow,
 } from '../../lib/pdfService/types';
 import type { ProductWithGroups } from '../products/products.resource';
 import type { QuoteDetailRow, QuoteLineDetail } from './quotes.resource';
@@ -171,41 +172,43 @@ function buildItems(lines: QuoteLineDetail[], catalog: ProductWithGroups[]): Quo
   });
 }
 
-function buildFees(quoteRow: QuoteDetailRow): QuotePdfFee[] | undefined {
-  const fees: QuotePdfFee[] = [];
+function buildSummary(quoteRow: QuoteDetailRow, items: QuotePdfItem[]): QuotePdfSummary {
+  const entries: QuotePdfSummaryRow[] = [];
 
-  // Items are sent at their gross subtotal and the PDF service totals items plus fees.
   if (quoteRow.discountAmount > 0) {
-    fees.push({
-      description: 'Discount',
-      amount: -quoteRow.discountAmount / 100,
-    });
+    entries.push({ label: 'Discount', amount: -quoteRow.discountAmount / 100 });
   }
 
   if (quoteRow.longDistanceAmount > 0) {
-    fees.push({
-      description: 'Long Distance Travel Fee',
+    entries.push({
+      label: 'Long Distance Travel Fee',
       amount: quoteRow.longDistanceAmount / 100,
     });
   }
 
   if (quoteRow.taxAmount > 0) {
     const rate = Math.round(quoteRow.taxRate * 10000) / 100;
-    fees.push({
-      description: `Tax (${rate}%)`,
-      amount: quoteRow.taxAmount / 100,
-    });
+    entries.push({ label: `Tax (${rate}%)`, amount: quoteRow.taxAmount / 100 });
   }
 
   if (quoteRow.cardSurchargeAmount > 0) {
     const rate = Math.round(quoteRow.cardSurchargeRate * 100);
-    fees.push({
-      description: `Card/Check Surcharge (${rate}%)`,
+    entries.push({
+      label: `Card/Check Surcharge (${rate}%)`,
       amount: quoteRow.cardSurchargeAmount / 100,
     });
   }
 
-  return fees.length > 0 ? fees : undefined;
+  // The deposit is part of the total, not an addition to it: it is printed as a reference row.
+  if (quoteRow.depositAmount > 0) {
+    const rate = Math.round(quoteRow.depositRate * 10000) / 100;
+    entries.push({ label: `Deposit (${rate}%)`, amount: quoteRow.depositAmount / 100 });
+  }
+
+  const itemsCents = items.reduce((sum, item) => sum + Math.round(item.total * 100), 0);
+  const rows =
+    entries.length > 0 ? [{ label: 'Subtotal', amount: itemsCents / 100 }, ...entries] : [];
+  return { ...(rows.length > 0 && { rows }), total: { amount: quoteRow.total / 100 } };
 }
 
 const CLIENT_NAME_MAX = 120;
@@ -224,6 +227,8 @@ export function buildQuotePdfPayload(
   const hasEventInfo = Boolean(
     quoteRow.eventDate ?? quoteRow.eventTypeName ?? quoteRow.eventTime ?? location,
   );
+
+  const items = buildItems(lines, catalog);
 
   return {
     template: 'quote',
@@ -245,9 +250,8 @@ export function buildQuotePdfPayload(
         }
       : undefined,
     services: template?.services.length ? template.services : undefined,
-    items: buildItems(lines, catalog),
-    fees: buildFees(quoteRow),
-    deposit: quoteRow.depositAmount / 100,
+    items,
+    summary: buildSummary(quoteRow, items),
     terms_and_conditions: template?.termsAndConditions.length
       ? template.termsAndConditions
       : undefined,

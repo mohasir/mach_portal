@@ -15,7 +15,6 @@ export const machBrand = (logoUrl: string | undefined): QuotePdfBrand => ({
   colors: {
     primary: '#91922A',
     on_primary: '#FFFFFF',
-    table_row_band: '#F3F3F1',
     muted_text: '#787878',
   },
   title: 'SERVICE QUOTATION',
