@@ -24,9 +24,15 @@ export interface QuotePdfItem {
   details?: QuotePdfDetailBlock[];
 }
 
-export interface QuotePdfFee {
-  description: string;
+export interface QuotePdfSummaryRow {
+  label: string;
   amount: number;
+}
+
+// The PDF service prints these rows as they come and never adds anything up.
+export interface QuotePdfSummary {
+  rows?: QuotePdfSummaryRow[];
+  total: { label?: string; amount: number };
 }
 
 export interface QuotePdfBrand {
@@ -34,7 +40,6 @@ export interface QuotePdfBrand {
   colors: {
     primary: string;
     on_primary: string;
-    table_row_band: string;
     muted_text: string;
   };
   title: string;
@@ -62,8 +67,7 @@ export interface QuotePdfRequest {
   event?: QuotePdfEventInfo;
   services?: QuotePdfServiceInfo[];
   items: QuotePdfItem[];
-  fees?: QuotePdfFee[];
-  deposit?: number;
+  summary: QuotePdfSummary;
   terms_and_conditions?: string[];
   validity_note?: string;
   dietary_note?: string;

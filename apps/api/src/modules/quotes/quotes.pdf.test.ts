@@ -112,11 +112,14 @@ const priced = ({ taxRate = 0, ...input }: PricingCase) => {
 
 const toCents = (amount: number) => Math.round(amount * 100);
 
-const printedTotalCents = ({ items, fees = [] }: ReturnType<typeof buildQuotePdfPayload>) =>
-  [...items.map((i) => i.total), ...fees.map((f) => f.amount)].reduce(
-    (sum, amount) => sum + toCents(amount),
-    0,
-  );
+// The deposit is a reference row: it is part of the total, not an addition to it.
+const printedTotalCents = ({ items, summary }: ReturnType<typeof buildQuotePdfPayload>) =>
+  [
+    ...items.map((i) => i.total),
+    ...(summary.rows ?? [])
+      .filter((row) => row.label !== 'Subtotal' && !row.label.startsWith('Deposit'))
+      .map((row) => row.amount),
+  ].reduce((sum, amount) => sum + toCents(amount), 0);
 
 describe('buildQuotePdfPayload discount', () => {
   const discounts: [string, PricingCase][] = [
@@ -138,10 +141,11 @@ describe('buildQuotePdfPayload discount', () => {
     it.each(discounts)('adds up to the quote total with %s', (_name, discount) => {
       const { totals, payload } = priced({ ...pricing, ...discount });
       expect(printedTotalCents(payload)).toBe(totals.total);
+      expect(payload.summary.total).toEqual({ amount: totals.total / 100 });
     });
   });
 
-  it('lists the discount as a negative fee ahead of the other fees', () => {
+  it('lists the discount as a negative row ahead of the other rows', () => {
     const { payload } = priced({
       discountType: 'fixed',
       discountValue: 10000,
@@ -149,16 +153,29 @@ describe('buildQuotePdfPayload discount', () => {
       longDistanceAmount: 5000,
       applyCardSurcharge: true,
     });
-    expect(payload.fees).toEqual([
-      { description: 'Discount', amount: -100 },
-      { description: 'Long Distance Travel Fee', amount: 50 },
-      { description: 'Tax (8.25%)', amount: 78.38 },
-      { description: 'Card/Check Surcharge (3%)', amount: 30.85 },
+    expect(payload.summary.rows?.slice(0, -1)).toEqual([
+      { label: 'Subtotal', amount: 1000 },
+      { label: 'Discount', amount: -100 },
+      { label: 'Long Distance Travel Fee', amount: 50 },
+      { label: 'Tax (8.25%)', amount: 78.38 },
+      { label: 'Card/Check Surcharge (3%)', amount: 30.85 },
     ]);
+    expect(payload.summary.rows?.at(-1)?.label).toBe('Deposit (50%)');
   });
 
-  it('omits the discount fee when there is no discount', () => {
-    expect(priced({}).payload.fees).toBeUndefined();
+  it('omits the discount row when there is no discount', () => {
+    const labels = priced({}).payload.summary.rows?.map((r) => r.label);
+    expect(labels).not.toContain('Discount');
+  });
+
+  it('sends only the total when there is nothing to list', () => {
+    const payload = buildQuotePdfPayload(
+      { ...quoteRow, total: 100000 } as QuoteDetailRow,
+      lines,
+      [product([])],
+      undefined,
+    );
+    expect(payload.summary).toEqual({ total: { amount: 1000 } });
   });
 });
 
@@ -181,7 +198,6 @@ describe('buildQuotePdfPayload Mach brand', () => {
       colors: {
         primary: '#91922A',
         on_primary: '#FFFFFF',
-        table_row_band: '#F3F3F1',
         muted_text: '#787878',
       },
       title: 'SERVICE QUOTATION',
@@ -193,6 +209,8 @@ describe('buildQuotePdfPayload Mach brand', () => {
     expect(payload).not.toHaveProperty('client_name');
     expect(payload).not.toHaveProperty('issue_date');
     expect(payload).not.toHaveProperty('totals');
+    expect(payload).not.toHaveProperty('fees');
+    expect(payload).not.toHaveProperty('deposit');
   });
 
   it('omits the logo when the environment configures none', () => {
