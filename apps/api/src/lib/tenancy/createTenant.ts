@@ -1,19 +1,17 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, like, notExists, sql } from 'drizzle-orm';
+import { and, eq, notExists, sql } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { ROLES } from '@repo/guards';
 import { CATALOG_KINDS, DEFAULT_CATALOG_KIND, isCatalogKind } from '@repo/schemas';
 import type { Database } from '../../db';
-import { member, organization, tenantProfile, user, verification } from '../../db/schema';
+import { member, organization, tenantProfile, user } from '../../db/schema';
 import { lockUserEmail } from '../../db/locks';
-import { env } from '../../env';
 import { auth } from '../auth';
 import { legacyMemberRole, seedTenantRoles } from '../rbac/seedTenantRoles';
 import { AppError, ErrorCodes, isPgError, PG_UNIQUE_VIOLATION } from '../errors';
 import { provisionTenantBaseData } from './baseData';
+import { issuePasswordSetupLink } from './passwordSetup';
 import { isValidSlug, normalizeSlug } from './slug';
-
-const PASSWORD_SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 export type CreateTenantInput = {
   slug: string;
@@ -118,7 +116,7 @@ export async function createTenant(
   const account = await provisionAccount(database, email, adminName);
 
   try {
-    const { tenantId, token } = await database.transaction(async (tx) => {
+    const result = await database.transaction(async (tx) => {
       await lockUserEmail(tx, email);
       const tenantId = randomUUID();
       await tx.insert(organization).values({ id: tenantId, name, slug, createdAt: new Date() });
@@ -138,32 +136,11 @@ export async function createTenant(
         organizationId: tenantId,
       });
 
-      if (!account.created) return { tenantId, token: null };
-
-      await tx.update(user).set({ mustChangePassword: true }).where(eq(user.id, account.id));
-      await tx
-        .delete(verification)
-        .where(
-          and(
-            eq(verification.value, account.id),
-            like(verification.identifier, 'reset-password:%'),
-          ),
-        );
-      // Same `reset-password:<token>` identifier Better Auth's /reset-password consumes.
-      const token = randomBytes(24).toString('hex');
-      await tx.insert(verification).values({
-        id: randomUUID(),
-        identifier: `reset-password:${token}`,
-        value: account.id,
-        expiresAt: new Date(Date.now() + PASSWORD_SETUP_TOKEN_TTL_MS),
-      });
-      return { tenantId, token };
+      if (!account.created) return { tenantId, setupUrl: null };
+      return { tenantId, setupUrl: await issuePasswordSetupLink(account.id, tx) };
     });
 
-    return {
-      tenantId,
-      setupUrl: token ? `${env.WEB_APP_URL}/set-password?token=${token}&reason=create` : null,
-    };
+    return result;
   } catch (error) {
     if (account.created) {
       await database

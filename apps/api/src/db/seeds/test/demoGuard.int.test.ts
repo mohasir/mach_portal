@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { eq } from 'drizzle-orm';
 import { member, organization, user } from '../../schema';
-import { createTestTenant, createTestUser, resetDb, testDb } from '../../../test/db';
+import { createTestTenant, resetDb, testDb } from '../../../test/db';
 import { assertDemoAllowed } from '../demoGuard';
 import { runSeed } from '../run';
 
@@ -73,14 +72,12 @@ describe('runSeed guards', () => {
     warn.mockRestore();
   });
 
-  it('does not touch the guard for --demo=prod and adds no membership to the real superadmin', async () => {
+  it('does not apply the demo guard to --demo=prod', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    const tenant = await createTestTenant('acme');
-    const sa = await createTestUser({ email: 'samuel@admin.com', role: 'superadmin' });
-    await runSeed({ demo: 'prod', tenant: 'acme' });
-    const [after] = await testDb.select().from(user).where(eq(user.id, sa.id));
-    expect(after!.isPlatformAdmin).toBe(true);
+    await createTestTenant('real-co');
+    await runSeed({ demo: 'prod', adminEmail: 'owner@platform.test' });
+    const [admin] = await testDb.select().from(user);
+    expect(admin).toMatchObject({ isPlatformAdmin: true });
     expect(await testDb.select().from(member)).toEqual([]);
-    expect(tenant.id).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { eq, is, sql } from 'drizzle-orm';
@@ -28,7 +28,9 @@ import {
   seedDemoIntoTenant,
   seedDemoLocal,
 } from '../demo';
-import { PROD_SUPERADMIN_EMAIL, seedProdTenant } from '../prod';
+import { auth } from '../../../lib/auth';
+import { runSeed } from '../run';
+import { ensureMembership } from '../users';
 
 const allTables = (Object.values(schema).filter((v) => is(v, PgTable)) as unknown as PgTable[]).map(
   (t) => getTableConfig(t).name,
@@ -373,58 +375,82 @@ describe('db:seed --demo=local', () => {
   });
 });
 
-describe('db:seed --demo=prod --tenant', () => {
-  beforeAll(async () => {
+describe('db:seed --demo=prod', () => {
+  const adminEmail = 'owner@platform.test';
+  const tokenOf = (url: string) => new URL(url).searchParams.get('token')!;
+  const findAdmin = async () =>
+    (await testDb.select().from(user).where(eq(user.email, adminEmail)))[0];
+  const seedProd = (email = adminEmail) => runSeed({ demo: 'prod', adminEmail: email });
+
+  beforeEach(async () => {
     await resetDb();
   });
 
-  it('fails for a tenant that does not exist', async () => {
-    await expect(seedProdTenant('missing-tenant')).rejects.toThrow(/missing-tenant/);
+  it('leaves an empty database with the quote stages and one platform admin, and no tenant', async () => {
+    const result = await seedProd(' Owner@Platform.test ');
+
+    expect(await countAll('quote_stages')).toBe(4);
+    expect(await countAll('user')).toBe(1);
+    expect(await findAdmin()).toMatchObject({ isPlatformAdmin: true, mustChangePassword: true });
+    for (const table of ['organization', 'member', 'products', 'event_types', 'app_settings']) {
+      expect(await countAll(table), table).toBe(0);
+    }
+    expect(result?.setupUrl).toMatch(/\/set-password\?token=\w+&reason=create$/);
+  });
+
+  it('prints a setup link that lets the admin choose a password and sign in', async () => {
+    const result = await seedProd();
+    await auth.api.resetPassword({
+      body: { token: tokenOf(result!.setupUrl!), newPassword: 'Chosen-pass-123' },
+    });
+
+    const signedIn = await auth.api.signInEmail({
+      body: { email: adminEmail, password: 'Chosen-pass-123' },
+    });
+    expect(signedIn.user.email).toBe(adminEmail);
+    expect(await findAdmin()).toMatchObject({ mustChangePassword: false });
+  });
+
+  it('issues a fresh link on a re-run while the password is still pending', async () => {
+    const first = await seedProd();
+    const second = await seedProd();
+
+    expect(await countAll('user')).toBe(1);
+    expect(await countAll('quote_stages')).toBe(4);
+    expect(tokenOf(second!.setupUrl!)).not.toBe(tokenOf(first!.setupUrl!));
+    await expect(
+      auth.api.resetPassword({
+        body: { token: tokenOf(first!.setupUrl!), newPassword: 'Chosen-pass-123' },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('marks an existing account without tenants as platform admin, issuing no link', async () => {
+    const existing = await createTestUser({ email: adminEmail, role: 'superadmin' });
+
+    const result = await seedProd();
+
+    expect(result?.setupUrl).toBeNull();
+    expect(await findAdmin()).toMatchObject({ id: existing.id, isPlatformAdmin: true });
+  });
+
+  it('refuses to promote a member of a tenant, writing nothing', async () => {
+    const tenant = await createTestTenant('acme');
+    const existing = await createTestUser({ email: adminEmail, role: 'admin' });
+    await ensureMembership(existing.id, tenant.id, 'admin');
+
+    await expect(seedProd()).rejects.toThrow(/member/);
+
+    expect(await findAdmin()).toMatchObject({ isPlatformAdmin: false });
     expect(await countAll('quote_stages')).toBe(0);
   });
 
-  it('seeds only the defaults (plus the global quote stages) into an existing tenant, idempotently', async () => {
-    // Without the helper's units, so the counts below show what the prod seed itself writes.
-    const tenant = await createTestTenant('acme', 'acme', { units: false });
-    const other = await createTestTenant('other', 'other', { units: false });
-    await seedProdTenant('acme');
-    const once = await Promise.all(tenantTables.map(countAll));
-    await seedProdTenant('ACME');
-    expect(await Promise.all(tenantTables.map(countAll))).toEqual(once);
-
-    expect(await countAll('quote_stages')).toBe(4);
-    for (const table of [
-      'app_settings',
-      'event_types',
-      'products',
-      'templates',
-      'units_of_measure',
-    ]) {
-      expect((await rowsByTenant(table)).get(tenant.id) ?? 0, table).toBeGreaterThan(0);
-    }
-    for (const table of tenantTables) {
-      expect((await rowsByTenant(table)).get(other.id) ?? 0, table).toBe(0);
-    }
-    expect(await countAll('quotes')).toBe(0);
-    expect(await countAll('clients')).toBe(0);
+  it('requires a valid admin email and takes no tenant', async () => {
+    await expect(runSeed({ demo: 'prod' })).rejects.toThrow(/--admin-email/);
+    await expect(seedProd('not-an-email')).rejects.toThrow(/--admin-email/);
+    await expect(runSeed({ demo: 'prod', adminEmail, tenant: 'acme' })).rejects.toThrow(/--tenant/);
+    expect(await countAll('quote_stages')).toBe(0);
     expect(await countAll('user')).toBe(0);
-  });
-
-  it('marks an existing real superadmin as platform admin without adding any membership', async () => {
-    await resetDb();
-    await createTestTenant('acme');
-    await createTestTenant('beta');
-    const superadmin = await createTestUser({ email: PROD_SUPERADMIN_EMAIL, role: 'superadmin' });
-    const lucia = await createTestUser({ email: 'someone@admin.com', role: 'admin' });
-
-    await seedProdTenant('acme');
-    await seedProdTenant('beta');
-
-    const [after] = await testDb.select().from(user).where(eq(user.id, superadmin.id));
-    expect(after).toMatchObject({ isPlatformAdmin: true, role: 'superadmin' });
-    expect(await testDb.select().from(member)).toEqual([]);
-    const [other] = await testDb.select().from(user).where(eq(user.id, lucia.id));
-    expect(other).toMatchObject({ isPlatformAdmin: false, role: 'admin' });
   });
 });
 

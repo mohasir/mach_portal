@@ -1,10 +1,7 @@
 import { authQueryClient, queryClient } from '../index';
 import { closePlatformDb, platformDb } from '../platform';
 import { DEMO_PLATFORM_ADMIN_EMAIL, DEMO_SHARED_USER_EMAIL, DEMO_TENANTS } from './demo';
-import { PROD_SUPERADMIN_EMAIL } from './prod';
-import { runSeed } from './run';
-
-type DemoMode = 'prod' | 'local';
+import { runSeed, type SeedOptions } from './run';
 
 const demoUsersHelp = DEMO_TENANTS.map(
   (t) =>
@@ -13,14 +10,15 @@ const demoUsersHelp = DEMO_TENANTS.map(
     `\n    ${DEMO_SHARED_USER_EMAIL.padEnd(26)} ${t.sharedUserRole} (shared account)`,
 ).join('\n');
 
-const HELP = `Usage: pnpm db:seed --demo=<prod|local> [--tenant=<slug>]
+const HELP = `Usage: pnpm db:seed --demo=prod --admin-email=<email> [--admin-name=<name>]
+       pnpm db:seed --demo=local [--tenant=<slug>]
 
 Flags:
-  --demo=prod --tenant=<slug>   Seed the global quote stages and the per-tenant defaults
-                                (config, event types, reschedule reasons, base catalog, quote
-                                PDF template) into an EXISTING tenant. Creates no accounts and no
-                                memberships; if ${PROD_SUPERADMIN_EMAIL} exists it is only
-                                marked as platform admin. --tenant is required.
+  --demo=prod --admin-email=<email>
+                                Prepare an empty production database: the global quote stages and
+                                one platform admin, with a password setup link for a new account.
+                                Creates no organization (do that from the console). Refused for
+                                the email of an organization member. --admin-name is optional.
   --demo=local                  Create the demo tenants below with complete demo data.
                                 Refused when NODE_ENV=production, or when the database already
                                 has tenants other than the demo ones.
@@ -45,18 +43,19 @@ function flagValue(name: string): string | undefined {
   return flag.includes('=') ? flag.split('=')[1] : process.argv[process.argv.indexOf(flag) + 1];
 }
 
-function parseArgs(): { demo: DemoMode; tenant?: string } {
+function parseArgs(): SeedOptions {
   const demo = flagValue('demo');
   if (demo !== 'prod' && demo !== 'local') {
     throw new Error(
       `Missing or invalid --demo=<prod|local> (got: ${demo ?? 'nothing'}). Run with --help.`,
     );
   }
-  const tenant = flagValue('tenant');
-  if (demo === 'prod' && !tenant) {
-    throw new Error('--demo=prod requires --tenant=<slug>. Run with --help.');
-  }
-  return { demo, tenant };
+  return {
+    demo,
+    tenant: flagValue('tenant'),
+    adminEmail: flagValue('admin-email'),
+    adminName: flagValue('admin-name'),
+  };
 }
 
 async function closeClients() {
@@ -71,10 +70,11 @@ async function main() {
   }
 
   try {
-    const { demo, tenant } = parseArgs();
+    const options = parseArgs();
+    const { demo, tenant } = options;
     const database = platformDb();
     console.log(`🌱 Iniciando seeding (--demo=${demo}${tenant ? ` --tenant=${tenant}` : ''})...`);
-    await runSeed({ demo, tenant }, database);
+    await runSeed(options, database);
     console.log('✅ Seeding completado.');
   } catch (error) {
     console.error('❌ Seeding falló:', error);

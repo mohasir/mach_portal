@@ -433,9 +433,11 @@ La autorización es **por membresía**: cada miembro tiene un rol de su organiza
   existe la adjunta sin tocar su contraseña. `quote_stages` es global y lo siembra `db:seed`.
 - Toda función `seedX` recibe el `tenantId` y lo estampa en cada fila (hijas incluidas). Son idempotentes.
 - **`pnpm --filter api db:seed`** (`--help` lista flags y usuarios demo):
-  - `--demo=prod --tenant=<slug>`: etapas globales + defaults de un tenant **existente**. No crea
-    cuentas ni membresías; si existe la cuenta del superadmin real, solo se la marca `isPlatformAdmin`
-    (una membresía la eximiría de la auditoría de acceso de plataforma).
+  - `--demo=prod --admin-email=<email> [--admin-name=<nombre>]`: deja lista una base de producción
+    vacía: etapas globales y un admin de plataforma (a una cuenta nueva le imprime el enlace de
+    contraseña, 24 h; al repetirlo con la contraseña pendiente emite uno nuevo). No crea
+    organizaciones ni datos de tenant. Rechaza el email de un miembro de una organización (una
+    membresía lo eximiría de la auditoría de acceso de plataforma).
   - `--demo=local`: crea los tenants `demo-norte` ("Demo Norte") y `demo-sur` ("Demo Sur") con
     una demo completa y distinta en cada uno (clientes, staff, catálogo y precios, numeración —Sur
     empieza en 1001—, fechas, cotizaciones en todas las etapas, eventos, pagos, adjuntos solo como

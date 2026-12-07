@@ -2,14 +2,25 @@ import { db as defaultDb, type Executor } from '../index';
 import { organization } from '../schema';
 import { seedDemoIntoTenant, seedDemoLocal } from './demo';
 import { assertDemoAllowed } from './demoGuard';
-import { seedProdTenant } from './prod';
+import { seedProdPlatform } from './prod';
 
-export type SeedOptions = { demo: 'prod' | 'local'; tenant?: string };
+export type SeedOptions = {
+  demo: 'prod' | 'local';
+  tenant?: string;
+  adminEmail?: string;
+  adminName?: string;
+};
 
-export async function runSeed({ demo, tenant }: SeedOptions, db: Executor = defaultDb) {
+export async function runSeed(
+  { demo, tenant, adminEmail, adminName }: SeedOptions,
+  db: Executor = defaultDb,
+) {
   if (demo === 'prod') {
-    if (!tenant) throw new Error('--demo=prod requires --tenant=<slug>.');
-    return seedProdTenant(tenant, db);
+    if (tenant) throw new Error('--demo=prod takes no --tenant: it creates no organization data.');
+    if (!/^[^\s@]+@[^\s@]+$/.test(adminEmail?.trim() ?? '')) {
+      throw new Error('--demo=prod requires a valid --admin-email=<email>.');
+    }
+    return seedProdPlatform({ adminEmail: adminEmail!, adminName }, db);
   }
 
   const organizations = (await db.select({ slug: organization.slug }).from(organization)).map(
