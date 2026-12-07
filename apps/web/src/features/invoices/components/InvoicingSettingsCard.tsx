@@ -9,7 +9,7 @@ import {
   INVOICE_SIGNATURE_TEXT_MAX,
   type InvoiceSettlement,
 } from '@repo/schemas';
-import { FieldRow } from '@/components/shared/Inputs/FieldRow';
+import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 import { useCan } from '@/lib/auth/useCan';
 import { useIsFormUnchanged } from '@/lib/hooks/useIsFormUnchanged';
@@ -57,76 +57,89 @@ export function InvoicingSettingsCard() {
         initialValues={initialValues}
         onFinish={(values) => void updateSettings(values)}
         disabled={!canEdit}
+        requiredMark={false}
       >
-        <FieldRow title={t('settings.prefix')} caption={t('settings.prefixCaption')} required>
-          <Form.Item
-            name="prefix"
-            className="mb-0"
-            rules={[
-              {
-                required: true,
-                pattern: new RegExp(`^[A-Za-z0-9]{1,${INVOICE_PREFIX_MAX}}$`),
-                message: t('validation.prefixInvalid'),
-              },
-            ]}
-          >
-            <Input maxLength={INVOICE_PREFIX_MAX} />
-          </Form.Item>
-        </FieldRow>
-
-        <FieldRow
-          title={t('settings.settlementTitle')}
-          caption={t('settings.settlementCaption')}
-          required
-        >
-          <Form.Item name="settlement" className="mb-0">
-            <Radio.Group className="flex flex-col gap-1">
-              {INVOICE_SETTLEMENTS.map((mode) => (
-                <Radio key={mode} value={mode}>
-                  {t(`settings.settlement.${mode}`)}
-                </Radio>
-              ))}
-            </Radio.Group>
-          </Form.Item>
-        </FieldRow>
-
-        <FieldRow title={t('settings.notes')} caption={t('settings.notesCaption')}>
-          <Form.Item name="notes" className="mb-0">
-            <Input.TextArea
-              rows={3}
-              maxLength={INVOICE_NOTES_MAX}
-              showCount
-              placeholder={t('settings.notesPlaceholder')}
+        <Form.Item
+          name="prefix"
+          label={
+            <FieldLabel
+              title={t('settings.prefix')}
+              caption={t('settings.prefixCaption')}
+              required
             />
-          </Form.Item>
-        </FieldRow>
+          }
+          rules={[
+            {
+              required: true,
+              pattern: new RegExp(`^[A-Za-z0-9]{1,${INVOICE_PREFIX_MAX}}$`),
+              message: t('validation.prefixInvalid'),
+            },
+          ]}
+        >
+          <Input maxLength={INVOICE_PREFIX_MAX} />
+        </Form.Item>
 
-        <FieldRow title={t('settings.signature.title')} caption={t('settings.signature.caption')}>
-          <div className="flex flex-col gap-3">
-            <InvoiceSignatureField signatureUrl={data.signatureUrl} disabled={!canEdit} />
-            <Form.Item name="signatureName" label={t('settings.signature.name')} className="mb-0">
-              <Input
-                maxLength={INVOICE_SIGNATURE_TEXT_MAX}
-                placeholder={t('settings.signature.optional')}
-              />
-            </Form.Item>
-            <Form.Item name="signatureTitle" label={t('settings.signature.role')} className="mb-0">
-              <Input
-                maxLength={INVOICE_SIGNATURE_TEXT_MAX}
-                placeholder={t('settings.signature.optional')}
-              />
-            </Form.Item>
-          </div>
-        </FieldRow>
+        <Form.Item
+          name="settlement"
+          label={
+            <FieldLabel
+              title={t('settings.settlementTitle')}
+              caption={t('settings.settlementCaption')}
+              required
+            />
+          }
+        >
+          <Radio.Group className="flex flex-col gap-1">
+            {INVOICE_SETTLEMENTS.map((mode) => (
+              <Radio key={mode} value={mode}>
+                {t(`settings.settlement.${mode}`)}
+              </Radio>
+            ))}
+          </Radio.Group>
+        </Form.Item>
+
+        <Form.Item
+          name="notes"
+          label={<FieldLabel title={t('settings.notes')} caption={t('settings.notesCaption')} />}
+        >
+          <Input.TextArea
+            rows={3}
+            maxLength={INVOICE_NOTES_MAX}
+            showCount
+            placeholder={t('settings.notesPlaceholder')}
+          />
+        </Form.Item>
+
+        <Form.Item
+          label={
+            <FieldLabel
+              title={t('settings.signature.title')}
+              caption={t('settings.signature.caption')}
+            />
+          }
+        >
+          <InvoiceSignatureField signatureUrl={data.signatureUrl} disabled={!canEdit} />
+        </Form.Item>
+
+        <Form.Item name="signatureName" label={<FieldLabel title={t('settings.signature.name')} />}>
+          <Input
+            maxLength={INVOICE_SIGNATURE_TEXT_MAX}
+            placeholder={t('settings.signature.optional')}
+          />
+        </Form.Item>
+
+        <Form.Item
+          name="signatureTitle"
+          label={<FieldLabel title={t('settings.signature.role')} />}
+        >
+          <Input
+            maxLength={INVOICE_SIGNATURE_TEXT_MAX}
+            placeholder={t('settings.signature.optional')}
+          />
+        </Form.Item>
 
         {canEdit && (
-          <Button
-            type="primary"
-            htmlType="submit"
-            loading={isPending}
-            disabled={unchanged}
-            className="mt-6"
-          >
+          <Button type="primary" htmlType="submit" loading={isPending} disabled={unchanged}>
             {tSettings('save')}
           </Button>
         )}
