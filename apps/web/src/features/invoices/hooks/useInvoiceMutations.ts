@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { CreateAndInvoiceInput } from '@repo/schemas';
 import { useTRPC } from '@/lib/trpc/client';
 import { useApiError } from '@/lib/error/useApiError';
+import { openPdf } from '@/lib/pdf';
 
 export function useVoidInvoice() {
   const trpc = useTRPC();
@@ -98,4 +99,33 @@ export function useCreateAndInvoice() {
     createAndInvoice: (input: CreateAndInvoiceInput) => mutation.mutateAsync(input),
     isPending: mutation.isPending,
   };
+}
+
+function useInvoicePdfMutation(kind: 'generatePdf' | 'regeneratePdf') {
+  const trpc = useTRPC();
+  const qc = useQueryClient();
+  const onError = useApiError();
+  const mutation = useMutation(
+    trpc.invoices[kind].mutationOptions({
+      onSuccess: (data) => {
+        qc.invalidateQueries(trpc.invoices.pathFilter());
+        if (data.pdfUrl) openPdf(data.pdfUrl, data.pdfGeneratedAt);
+      },
+      onError,
+    }),
+  );
+  return {
+    run: (id: string) => mutation.mutateAsync({ id }),
+    isPending: mutation.isPending,
+  };
+}
+
+export function useGenerateInvoicePdf() {
+  const { run, isPending } = useInvoicePdfMutation('generatePdf');
+  return { generatePdf: run, isPending };
+}
+
+export function useRegenerateInvoicePdf() {
+  const { run, isPending } = useInvoicePdfMutation('regeneratePdf');
+  return { regeneratePdf: run, isPending };
 }

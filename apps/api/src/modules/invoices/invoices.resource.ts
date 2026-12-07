@@ -51,6 +51,9 @@ export type InvoiceDetailRow = InvoiceListRow & {
   paymentMethodDetails: Record<string, string> | null;
   voidedAt: Date | null;
   voidReason: string | null;
+  pdfUrl: string | null;
+  pdfKey: string | null;
+  pdfGeneratedAt: Date | null;
 };
 
 export type InvoiceLineRow = {
@@ -84,6 +87,9 @@ export const invoiceDetailResource = (row: InvoiceDetailRow, lineRows: InvoiceLi
     : null,
   voidedAt: row.voidedAt,
   voidReason: row.voidReason,
+  // A voided invoice never hands out its file, even when one was generated before.
+  pdfUrl: row.storedStatus === 'voided' ? null : row.pdfUrl,
+  pdfGeneratedAt: row.storedStatus === 'voided' ? null : row.pdfGeneratedAt,
   lines: lineRows
     .filter((l) => l.kind === 'line')
     .map((l) => ({

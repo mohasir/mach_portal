@@ -72,6 +72,30 @@ describe('reading invoices', () => {
     expect(detail.charges.map((c) => [c.name, c.amount])).toEqual([['Service fee', 50]]);
   });
 
+  it('exposes the stored pdf on the detail, and hides it once the invoice is voided', async () => {
+    const { tenant, seed } = await seedInvoicingTenant('tenant-a');
+    const api = callerFor(tenant, { id: tenant.userId });
+    const created = await api.invoices.create({ quoteId: seed.quoteId });
+    const empty = await api.invoices.getById({ id: created.id });
+    expect(empty.pdfUrl).toBeNull();
+    expect(empty.pdfGeneratedAt).toBeNull();
+
+    const generatedAt = new Date('2026-12-01T10:00:00Z');
+    await testDb
+      .update(invoices)
+      .set({ pdfUrl: 'https://files.test/a.pdf', pdfKey: 'k/a.pdf', pdfGeneratedAt: generatedAt })
+      .where(eq(invoices.id, created.id));
+    const stored = await api.invoices.getById({ id: created.id });
+    expect(stored.pdfUrl).toBe('https://files.test/a.pdf');
+    expect(stored.pdfGeneratedAt).toEqual(generatedAt);
+    expect(stored).not.toHaveProperty('pdfKey');
+
+    await api.invoices.void({ id: created.id, reason: 'x' });
+    const voided = await api.invoices.getById({ id: created.id });
+    expect(voided.pdfUrl).toBeNull();
+    expect(voided.pdfGeneratedAt).toBeNull();
+  });
+
   it('filters, searches, sorts and paginates the list', async () => {
     const { tenant, seed } = await seedInvoicingTenant('tenant-a');
     const extra = await addApprovedQuotes(tenant, seed, 2);

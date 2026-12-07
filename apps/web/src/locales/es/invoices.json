@@ -38,7 +38,11 @@
     "paymentInstructions": "Instrucciones de cobro",
     "payments": "Pagos",
     "voided": "Anulada el {{date}}",
-    "voidReason": "Motivo: {{reason}}"
+    "voidReason": "Motivo: {{reason}}",
+    "downloadPdf": "Descargar PDF",
+    "regeneratePdf": "Regenerar PDF",
+    "regenerateConfirmTitle": "¿Regenerar PDF?",
+    "regenerateConfirmContent": "Se crea un PDF nuevo y reemplaza al actual. Úsalo para que tome la marca y las notas vigentes."
   },
   "void": {
     "action": "Anular",
@@ -52,6 +56,7 @@
   "validation": {
     "reasonRequired": "Indica el motivo de la anulación",
     "reasonTooLong": "El motivo es demasiado largo",
+    "notesTooLong": "Las notas son demasiado largas",
     "prefixInvalid": "Usa de 1 a 10 letras o números"
   },
   "generate": {
@@ -83,6 +88,9 @@
       "never": "No cobrar",
       "ask": "Preguntar cada vez",
       "always": "Cobrar siempre"
-    }
+    },
+    "notes": "Notas de la factura",
+    "notesCaption": "Texto que se imprime al pie de cada factura, por ejemplo que no es un documento fiscal. Máximo 1000 caracteres.",
+    "notesPlaceholder": "Opcional"
   }
 }

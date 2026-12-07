@@ -132,7 +132,12 @@ describe('ROLE_TEMPLATES', () => {
         .permissions.filter((p) => p.resource === resource)
         .map((p) => `${p.action}:${p.scope}`)
         .sort();
-    expect(grants(ROLES.ADMIN, 'invoice')).toEqual(['create:all', 'read:all', 'void:all']);
+    expect(grants(ROLES.ADMIN, 'invoice')).toEqual([
+      'create:all',
+      'read:all',
+      'regenerate_pdf:all',
+      'void:all',
+    ]);
     expect(grants(ROLES.OPERATOR, 'invoice')).toEqual(['create:own', 'read:own']);
     expect(grants(ROLES.ADMIN, 'invoice_settings')).toEqual(['update:all', 'view:all']);
     expect(grants(ROLES.OPERATOR, 'invoice_settings')).toEqual([]);

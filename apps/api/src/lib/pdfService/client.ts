@@ -1,9 +1,9 @@
 import { env } from '../../env';
-import type { QuotePdfRequest, QuotePdfResponse } from './types';
+import type { InvoicePdfRequest, QuotePdfRequest, QuotePdfResponse } from './types';
 
 export const PDF_SERVICE_TIMEOUT_MS = 30_000;
 
-export async function generateQuotePdf(payload: QuotePdfRequest): Promise<QuotePdfResponse> {
+async function requestPdf(payload: QuotePdfRequest | InvoicePdfRequest): Promise<QuotePdfResponse> {
   let res: Response;
   try {
     res = await fetch(env.PDF_SERVICE_URL, {
@@ -23,3 +23,6 @@ export async function generateQuotePdf(payload: QuotePdfRequest): Promise<QuoteP
 
   return res.json();
 }
+
+export const generateQuotePdf = (payload: QuotePdfRequest) => requestPdf(payload);
+export const generateInvoicePdf = (payload: InvoicePdfRequest) => requestPdf(payload);

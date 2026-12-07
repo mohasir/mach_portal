@@ -1,7 +1,9 @@
-import type { TenantCtx } from '../../core/trpc/tenantCtx';
+import type { ShortTxCtx, TenantCtx } from '../../core/trpc/tenantCtx';
 import { paymentsModule } from '../payments/payments.module';
 import { quotesModule } from '../quotes/quotes.module';
 import { InvoicesRepository } from './invoices.repository';
+import { InvoicePdfContextRepository } from './invoices.pdfContext';
+import { InvoicePdfGenerator } from './invoices.pdfGenerator';
 import { InvoicesService } from './invoices.service';
 
 // Quote, invoice and payment method ids from `input` are resolved inside the tenant by
@@ -13,4 +15,13 @@ export function invoicesModule(ctx: TenantCtx) {
     quotesModule(ctx),
     paymentsModule(ctx),
   );
+}
+
+// For guardedShortTxProcedure: no request transaction, every read and write opens its own short
+// one. The tenant always comes from the session, never from the input.
+export function invoicesPdfModule(ctx: ShortTxCtx) {
+  return new InvoicePdfGenerator(ctx.runInTenant, (tx) => ({
+    invoices: new InvoicesRepository(tx, ctx.tenantId),
+    context: new InvoicePdfContextRepository(tx, ctx.tenantId),
+  }));
 }

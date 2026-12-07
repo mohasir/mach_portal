@@ -2,7 +2,12 @@
 import { Button, Form, Input, Radio, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
-import { INVOICE_PREFIX_MAX, INVOICE_SETTLEMENTS, type InvoiceSettlement } from '@repo/schemas';
+import {
+  INVOICE_NOTES_MAX,
+  INVOICE_PREFIX_MAX,
+  INVOICE_SETTLEMENTS,
+  type InvoiceSettlement,
+} from '@repo/schemas';
 import { FieldRow } from '@/components/shared/Inputs/FieldRow';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 import { useCan } from '@/lib/auth/useCan';
@@ -12,6 +17,7 @@ import { useInvoiceSettings, useUpdateInvoiceSettings } from '../hooks/useInvoic
 interface InvoicingSettingsValues {
   prefix: string;
   settlement: InvoiceSettlement;
+  notes: string;
 }
 
 export function InvoicingSettingsCard() {
@@ -22,7 +28,9 @@ export function InvoicingSettingsCard() {
   const { data, isLoading } = useInvoiceSettings(canView);
   const { updateSettings, isPending } = useUpdateInvoiceSettings();
   const [form] = Form.useForm<InvoicingSettingsValues>();
-  const initialValues = data ? { prefix: data.prefix, settlement: data.settlement } : undefined;
+  const initialValues = data
+    ? { prefix: data.prefix, settlement: data.settlement, notes: data.notes }
+    : undefined;
   const unchanged = useIsFormUnchanged(form, initialValues);
 
   if (!canView) return null;
@@ -69,6 +77,17 @@ export function InvoicingSettingsCard() {
                 </Radio>
               ))}
             </Radio.Group>
+          </Form.Item>
+        </FieldRow>
+
+        <FieldRow title={t('settings.notes')} caption={t('settings.notesCaption')}>
+          <Form.Item name="notes" className="mb-0">
+            <Input.TextArea
+              rows={3}
+              maxLength={INVOICE_NOTES_MAX}
+              showCount
+              placeholder={t('settings.notesPlaceholder')}
+            />
           </Form.Item>
         </FieldRow>
 

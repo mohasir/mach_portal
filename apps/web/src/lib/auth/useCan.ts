@@ -18,6 +18,11 @@ export function useCanReassignQuote() {
   return useCan()({ [RESOURCES.QUOTE]: [ACTIONS.MANAGE_ASSIGNMENT] });
 }
 
+// Mirrors the same gate enforced server-side in invoices.router.ts's `regeneratePdf` mutation.
+export function useCanRegenerateInvoicePdf() {
+  return useCan()({ [RESOURCES.INVOICE]: [ACTIONS.REGENERATE_PDF] });
+}
+
 // Mirrors the same gate enforced server-side in quotes.router.ts's `regeneratePdf` mutation.
 export function useCanRegeneratePdf() {
   return useCan()({ [RESOURCES.QUOTE]: [ACTIONS.REGENERATE_PDF] });

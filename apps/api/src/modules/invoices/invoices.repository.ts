@@ -184,6 +184,9 @@ export class InvoicesRepository {
         paymentMethodDetails: invoices.paymentMethodDetails,
         voidedAt: invoices.voidedAt,
         voidReason: invoices.voidReason,
+        pdfUrl: invoices.pdfUrl,
+        pdfKey: invoices.pdfKey,
+        pdfGeneratedAt: invoices.pdfGeneratedAt,
       })
       .from(invoices)
       .innerJoin(quotes, this.quoteJoin())
@@ -204,6 +207,18 @@ export class InvoicesRepository {
       .where(and(eq(invoiceLines.invoiceId, id), tenantEq(invoiceLines, this.tenantId)))
       .orderBy(asc(invoiceLines.sortOrder));
     return { row, lines };
+  }
+
+  // Never writes to a voided invoice: its file is not handed out any more.
+  async setPdfInfo(id: string, { url, key }: { url: string; key: string }) {
+    const updated = await this.db
+      .update(invoices)
+      .set({ pdfUrl: url, pdfKey: key, pdfGeneratedAt: new Date() })
+      .where(
+        and(eq(invoices.id, id), tenantEq(invoices, this.tenantId), ne(invoices.status, 'voided')),
+      )
+      .returning({ id: invoices.id });
+    return updated.length > 0;
   }
 
   async findActiveByQuote(quoteId: string, ownerId?: string) {
@@ -243,7 +258,7 @@ export class InvoicesRepository {
         )
         .limit(1),
       this.db
-        .select({ settlement: appSettings.invoiceSettlement })
+        .select({ settlement: appSettings.invoiceSettlement, notes: appSettings.invoiceNotes })
         .from(appSettings)
         .where(tenantEq(appSettings, this.tenantId))
         .limit(1),
@@ -251,14 +266,15 @@ export class InvoicesRepository {
     return {
       prefix: sequence?.prefix ?? DEFAULT_INVOICE_PREFIX,
       settlement: (app?.settlement ?? 'ask') as InvoiceSettlement,
+      notes: app?.notes ?? '',
     };
   }
 
-  updateSettings(prefix: string, settlement: InvoiceSettlement) {
+  updateSettings(prefix: string, settlement: InvoiceSettlement, notes: string) {
     return this.db.transaction(async (tx) => {
       const updated = await tx
         .update(appSettings)
-        .set({ invoiceSettlement: settlement })
+        .set({ invoiceSettlement: settlement, invoiceNotes: notes || null })
         .where(tenantEq(appSettings, this.tenantId))
         .returning({ tenantId: appSettings.tenantId });
       if (updated.length === 0) return 'not-found' as const;

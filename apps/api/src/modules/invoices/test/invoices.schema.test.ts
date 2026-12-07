@@ -32,6 +32,20 @@ describe('invoice contracts', () => {
     expect(parse('A'.repeat(11))).toBe(false);
   });
 
+  it('limits the invoice notes to 1000 characters and trims them', () => {
+    const parse = (notes: string) =>
+      updateInvoiceSettingsSchema.safeParse({ prefix: 'INV', settlement: 'ask', notes });
+    expect(parse('').success).toBe(true);
+    expect(parse('a'.repeat(1000)).success).toBe(true);
+    const long = parse('a'.repeat(1001));
+    expect(long.success).toBe(false);
+    expect(long.error?.issues[0]?.message).toBe('invoices:validation.notesTooLong');
+    expect(parse('  hi  ').data?.notes).toBe('hi');
+    expect(
+      updateInvoiceSettingsSchema.safeParse({ prefix: 'INV', settlement: 'ask' }).data?.notes,
+    ).toBe('');
+  });
+
   it('requires collect and a payment method to create and invoice', () => {
     const base = { data: {}, paymentMethodId: id };
     expect(createAndInvoiceSchema.safeParse(base).success).toBe(false);

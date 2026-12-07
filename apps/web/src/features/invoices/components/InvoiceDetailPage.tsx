@@ -2,17 +2,20 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Skeleton, Typography } from 'antd';
-import { Ban, Mail, MapPin, Phone } from 'lucide-react';
+import { Ban, Download, Mail, MapPin, Phone, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
+import { useActionConfirm } from '@/components/shared/ConfirmDialogs/useActionConfirm';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WrapperAlert } from '@/components/shared/WrapperAlert';
 import { FormattedPhone } from '@/components/shared/Inputs/PhoneInput';
 import { QuotePayments } from '@/features/payments';
-import { useCan } from '@/lib/auth/useCan';
+import { useCan, useCanRegenerateInvoicePdf } from '@/lib/auth/useCan';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
-import { canVoidInvoice } from '../helpers';
+import { openPdf } from '@/lib/pdf';
+import { canDownloadInvoicePdf, canRegenerateInvoicePdf, canVoidInvoice } from '../helpers';
+import { useGenerateInvoicePdf, useRegenerateInvoicePdf } from '../hooks/useInvoiceMutations';
 import { useInvoice } from '../hooks/useInvoices';
 import type { InvoiceDetail } from '../types';
 import { InvoiceStatusTag } from './InvoiceStatusTag';
@@ -24,6 +27,10 @@ export function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
   const can = useCan();
   const { data: invoice, isLoading, isError } = useInvoice(invoiceId);
   const [voidOpen, setVoidOpen] = useState(false);
+  const canRegenerate = useCanRegenerateInvoicePdf();
+  const { generatePdf, isPending: isGenerating } = useGenerateInvoicePdf();
+  const { regeneratePdf, isPending: isRegenerating } = useRegenerateInvoicePdf();
+  const [confirm, confirmContextHolder] = useActionConfirm();
 
   const onBack = () => router.push('/admin/invoices');
 
@@ -49,8 +56,26 @@ export function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
     canVoid: can({ [RESOURCES.INVOICE]: [ACTIONS.VOID] }),
   });
 
+  const showDownload = canDownloadInvoicePdf({ status: invoice.status });
+  const showRegenerate = canRegenerateInvoicePdf({
+    status: invoice.status,
+    canRegenerate,
+    hasPdf: Boolean(invoice.pdfUrl),
+  });
+  const onDownload = () => {
+    if (invoice.pdfUrl) openPdf(invoice.pdfUrl, invoice.pdfGeneratedAt);
+    else void generatePdf(invoice.id);
+  };
+  const onRegenerate = () =>
+    confirm({
+      title: t('detail.regenerateConfirmTitle'),
+      content: t('detail.regenerateConfirmContent'),
+      onOk: () => regeneratePdf(invoice.id),
+    });
+
   return (
     <div>
+      {confirmContextHolder}
       <PageHeader
         title={invoice.number}
         titleSuffix={<InvoiceStatusTag status={invoice.status} />}
@@ -66,6 +91,21 @@ export function InvoiceDetailPage({ invoiceId }: { invoiceId: string }) {
         </Typography.Title>
         <QuotePayments quoteId={invoice.quoteId} />
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          {showDownload && (
+            <Button
+              type="primary"
+              icon={<Download size={14} />}
+              loading={isGenerating}
+              onClick={onDownload}
+            >
+              {t('detail.downloadPdf')}
+            </Button>
+          )}
+          {showRegenerate && (
+            <Button icon={<RefreshCw size={14} />} loading={isRegenerating} onClick={onRegenerate}>
+              {t('detail.regeneratePdf')}
+            </Button>
+          )}
           <Button onClick={() => router.push(`/admin/quotes/${invoice.quoteId}`)}>
             {t('detail.viewQuote')}
           </Button>

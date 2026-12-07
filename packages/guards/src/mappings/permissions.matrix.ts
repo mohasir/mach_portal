@@ -66,7 +66,7 @@ export const permissionsMatrix = [
   // No delete: payments keep pointing at a method that is no longer offered.
   { resource: RESOURCES.PAYMENT_METHOD, actions: [CREATE, READ, UPDATE, DISABLE, ENABLE] },
   // No update or delete: an issued invoice is a frozen copy and is voided instead.
-  { resource: RESOURCES.INVOICE, actions: [CREATE, READ, VOID] },
+  { resource: RESOURCES.INVOICE, actions: [CREATE, READ, VOID, REGENERATE_PDF] },
   { resource: RESOURCES.INVOICE_SETTINGS, actions: VIEW_UPDATE },
   { resource: RESOURCES.EVENT_TYPE, actions: CRUD },
   { resource: RESOURCES.RESCHEDULE_REASON, actions: [VIEW, ...CRUD] },

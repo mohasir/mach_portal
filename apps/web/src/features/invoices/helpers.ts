@@ -40,3 +40,17 @@ export const canCreateAndInvoice = ({
   settlement: InvoiceSettlement | undefined;
   canCollect: boolean;
 }) => !(settlement === 'always' && !canCollect);
+
+/** A voided invoice does not hand out its file. */
+export const canDownloadInvoicePdf = ({ status }: { status: InvoiceStatus }) => status !== 'voided';
+
+/** Regenerating replaces an existing file, so it needs one, and a live invoice. */
+export const canRegenerateInvoicePdf = ({
+  status,
+  canRegenerate,
+  hasPdf,
+}: {
+  status: InvoiceStatus;
+  canRegenerate: boolean;
+  hasPdf: boolean;
+}) => canRegenerate && hasPdf && status !== 'voided';

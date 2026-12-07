@@ -38,7 +38,11 @@
     "paymentInstructions": "Payment instructions",
     "payments": "Payments",
     "voided": "Voided on {{date}}",
-    "voidReason": "Reason: {{reason}}"
+    "voidReason": "Reason: {{reason}}",
+    "downloadPdf": "Download PDF",
+    "regeneratePdf": "Regenerate PDF",
+    "regenerateConfirmTitle": "Regenerate PDF?",
+    "regenerateConfirmContent": "This creates a new PDF and replaces the current one. Use it so it picks up the current branding and notes."
   },
   "void": {
     "action": "Void",
@@ -52,6 +56,7 @@
   "validation": {
     "reasonRequired": "Enter the reason for voiding",
     "reasonTooLong": "The reason is too long",
+    "notesTooLong": "The notes are too long",
     "prefixInvalid": "Use 1 to 10 letters or numbers"
   },
   "generate": {
@@ -83,6 +88,9 @@
       "never": "Do not collect",
       "ask": "Ask every time",
       "always": "Always collect"
-    }
+    },
+    "notes": "Invoice notes",
+    "notesCaption": "Text printed at the bottom of every invoice, for example that it is not a tax document. Up to 1000 characters.",
+    "notesPlaceholder": "Optional"
   }
 }

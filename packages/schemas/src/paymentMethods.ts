@@ -17,6 +17,8 @@ export type PaymentMethodFieldKey =
   | 'accountType'
   | 'currency'
   | 'interbankCode'
+  | 'iban'
+  | 'swift'
   | 'service'
   | 'contact'
   | 'paymentLink'
@@ -41,6 +43,8 @@ export const PAYMENT_METHOD_FIELDS: Record<PaymentMethodType, readonly PaymentMe
     optional('accountType'),
     optional('currency'),
     optional('interbankCode'),
+    optional('iban'),
+    optional('swift'),
   ],
   wallet: [required('service'), required('holder'), required('contact')],
   cash: [],
