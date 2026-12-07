@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { App, Button, Card, Descriptions, Divider, Tooltip, Typography } from 'antd';
 import { AlertCircle, CalendarDays, Download, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -13,7 +14,12 @@ import { QuoteNumberHeader } from '@/components/shared/QuoteNumberHeader';
 import { ShareButton } from '@/components/shared/ShareButton';
 import { useActionConfirm } from '@/components/shared/ConfirmDialogs/useActionConfirm';
 import { ACTIONS, RESOURCES } from '@repo/guards';
-import { InvoiceTag, canGenerateInvoice, useGenerateInvoice } from '@/features/invoices';
+import {
+  GenerateInvoiceSheet,
+  InvoiceTag,
+  canGenerateInvoice,
+  useGenerateInvoice,
+} from '@/features/invoices';
 import { useFeature } from '@/lib/auth/useFeature';
 import { useCan, useCanRegeneratePdf } from '@/lib/auth/useCan';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
@@ -56,7 +62,9 @@ export function QuoteDetailCard({
   const [confirm, confirmContextHolder] = useActionConfirm();
   const can = useCan();
   const invoicingActive = useFeature('invoicing');
+  const eventsActive = useFeature('events');
   const { generateInvoice, isPending: isGeneratingInvoice } = useGenerateInvoice();
+  const [invoiceSheetOpen, setInvoiceSheetOpen] = useState(false);
   const showGenerateInvoice =
     invoicingActive &&
     canGenerateInvoice({
@@ -65,6 +73,15 @@ export function QuoteDetailCard({
       hasActiveInvoice: !!detail.activeInvoice,
       canCreate: can({ [RESOURCES.INVOICE]: [ACTIONS.CREATE] }),
     });
+
+  const handleGenerateInvoice = async (paymentMethodId: string | undefined) => {
+    try {
+      await generateInvoice(detail.id, paymentMethodId);
+      setInvoiceSheetOpen(false);
+    } catch {
+      // The mutation reports it; the sheet stays open to try another method.
+    }
+  };
 
   const handleCopyNumber = async () => {
     const ok = await copyToClipboard(detail.number);
@@ -85,7 +102,7 @@ export function QuoteDetailCard({
       ? time(detail.eventTime)
       : '—';
 
-  const isPastDue = isQuotePastDue(detail);
+  const isPastDue = eventsActive && isQuotePastDue(detail);
 
   const draftTag = detail.isDraft && (
     <IconTag
@@ -168,11 +185,7 @@ export function QuoteDetailCard({
         </div>
       )}
       {showGenerateInvoice && (
-        <Button
-          className="self-start"
-          loading={isGeneratingInvoice}
-          onClick={() => void generateInvoice(detail.id)}
-        >
+        <Button className="self-start" onClick={() => setInvoiceSheetOpen(true)}>
           {tInvoices('generate.action')}
         </Button>
       )}
@@ -198,21 +211,27 @@ export function QuoteDetailCard({
     </div>
   );
 
-  const eventSection = (
+  const hasPlace = Boolean(detail.address || detail.region || detail.locality);
+  // Without the events module only the place is left, and only when the quote has one.
+  const eventSection = (eventsActive || hasPlace) && (
     <WrapperCard
       variant={isDesktop ? 'plain' : 'card'}
-      title={t('builder.event.eventDetailsGroupTitle')}
+      title={t(
+        eventsActive ? 'builder.event.eventDetailsGroupTitle' : 'builder.event.addressGroupTitle',
+      )}
     >
       <div className="flex flex-col gap-3">
-        <Descriptions column={{ xs: 1, sm: 2 }} size="small">
-          <Descriptions.Item label={t('detail.dateLabel')}>{eventDateTime}</Descriptions.Item>
-          <Descriptions.Item label={t('detail.typeLabel')}>
-            {detail.eventTypeName ?? '—'}
-          </Descriptions.Item>
-        </Descriptions>
+        {eventsActive && (
+          <Descriptions column={{ xs: 1, sm: 2 }} size="small">
+            <Descriptions.Item label={t('detail.dateLabel')}>{eventDateTime}</Descriptions.Item>
+            <Descriptions.Item label={t('detail.typeLabel')}>
+              {detail.eventTypeName ?? '—'}
+            </Descriptions.Item>
+          </Descriptions>
+        )}
         <Descriptions column={1} size="small" layout={isDesktop ? 'horizontal' : 'vertical'}>
           <Descriptions.Item label={t('detail.addressLabel')}>
-            {detail.address || detail.region || detail.locality ? (
+            {hasPlace ? (
               <AddressLines
                 address={detail.address}
                 country={detail.country}
@@ -259,6 +278,12 @@ export function QuoteDetailCard({
       )}
 
       {confirmContextHolder}
+      <GenerateInvoiceSheet
+        open={invoiceSheetOpen}
+        isPending={isGeneratingInvoice}
+        onClose={() => setInvoiceSheetOpen(false)}
+        onSubmit={(paymentMethodId) => void handleGenerateInvoice(paymentMethodId)}
+      />
     </div>
   );
 }

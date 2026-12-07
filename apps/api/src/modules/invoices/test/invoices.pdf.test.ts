@@ -30,6 +30,7 @@ const context: InvoicePdfContext = {
   currency: 'USD',
   branding,
   notes: null,
+  signature: null,
 };
 
 const row: InvoiceDetailRow = {
@@ -183,6 +184,26 @@ describe('buildInvoicePdfPayload', () => {
     expect(Array.from(build({ notes: '😀'.repeat(1200) }).notes!)).toHaveLength(1000);
     expect(build({ notes: '   ' })).not.toHaveProperty('notes');
     expect(build({ notes: null })).not.toHaveProperty('notes');
+  });
+
+  it('sends the signature with the name and title that are set, each cut to 60 characters', () => {
+    const url = 'https://files.test/signature.png';
+    expect(build({ signature: { url, name: 'Ana Ruiz', title: 'Manager' } }).signature).toEqual({
+      url,
+      name: 'Ana Ruiz',
+      title: 'Manager',
+    });
+    expect(build({ signature: { url, name: null, title: '  ' } }).signature).toEqual({ url });
+    const { name } = build({ signature: { url, name: 'N'.repeat(80), title: null } }).signature!;
+    expect(Array.from(name!)).toHaveLength(60);
+  });
+
+  it('sends no signature when the organization has none', () => {
+    expect(build()).not.toHaveProperty('signature');
+  });
+
+  it('prints the client phone formatted by its country', () => {
+    expect(build({}, { ...row, clientPhone: '+50588881234' }).client.phone).toBe('+505 8888-1234');
   });
 
   it('sends only the client fields that have a value, each cut to 120 characters', () => {

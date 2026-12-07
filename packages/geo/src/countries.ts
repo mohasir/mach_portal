@@ -8,11 +8,16 @@ export interface LevelName {
 export interface Country {
   code: CountryCode;
   levels: [LevelName, LevelName];
+  dialCode: string;
+  // One dot per digit of a national number.
+  phoneMask: string;
 }
 
 export const COUNTRIES: Record<CountryCode, Country> = {
   US: {
     code: 'US',
+    dialCode: '1',
+    phoneMask: '(...) ...-....',
     levels: [
       { es: 'estado', en: 'state' },
       { es: 'ciudad', en: 'city' },
@@ -20,6 +25,8 @@ export const COUNTRIES: Record<CountryCode, Country> = {
   },
   NI: {
     code: 'NI',
+    dialCode: '505',
+    phoneMask: '....-....',
     levels: [
       { es: 'departamento', en: 'department' },
       { es: 'municipio', en: 'municipality' },

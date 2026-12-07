@@ -268,7 +268,7 @@ describe('quotes tenant isolation', () => {
 
     it('line reads of another tenant quote are empty', async () => {
       expect(await repoA.countLines(sb.quoteId)).toBe(0);
-      expect(await repoA.findLinesByQuoteId(sb.quoteId)).toEqual([]);
+      expect((await repoA.findLinesWithOptions(sb.quoteId)).lineRows).toEqual([]);
       expect(await repoB.countLines(sb.quoteId)).toBe(1);
     });
 
@@ -346,7 +346,9 @@ describe('quotes tenant isolation', () => {
       expect(own?.historyRows).toHaveLength(1);
       expect(own?.assignmentHistoryRows).toHaveLength(1);
       expect(await repoA.countLines(sa.quoteId)).toBe(1);
-      expect((await repoA.findLinesByQuoteId(sa.quoteId)).map((l) => l.id)).toEqual([sa.lineId]);
+      expect((await repoA.findLinesWithOptions(sa.quoteId)).lineRows.map((l) => l.id)).toEqual([
+        sa.lineId,
+      ]);
       const list = await repoA.findPaginated(quotesListQuerySchema.parse({}));
       expect(list.items.find((q) => q.id === sa.quoteId)?.linesCount).toBe(1);
       const board = await repoA.findBoard(quotesBoardQuerySchema.parse({}));

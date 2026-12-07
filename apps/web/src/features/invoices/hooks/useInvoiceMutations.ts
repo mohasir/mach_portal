@@ -49,6 +49,7 @@ function useRefreshAfterInvoicing() {
 
 export function useGenerateInvoice() {
   const trpc = useTRPC();
+  const qc = useQueryClient();
   const refresh = useRefreshAfterInvoicing();
   const onError = useApiError();
   const { message } = App.useApp();
@@ -60,12 +61,17 @@ export function useGenerateInvoice() {
         message.success(t('generate.done'));
         return refresh();
       },
-      onError,
+      // The method may have been deactivated since the sheet opened.
+      onError: (error) => {
+        onError(error);
+        return qc.invalidateQueries(trpc.paymentMethods.options.queryFilter());
+      },
     }),
   );
 
   return {
-    generateInvoice: (quoteId: string) => mutation.mutateAsync({ quoteId }),
+    generateInvoice: (quoteId: string, paymentMethodId?: string) =>
+      mutation.mutateAsync({ quoteId, paymentMethodId }),
     isPending: mutation.isPending,
   };
 }

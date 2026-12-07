@@ -32,6 +32,15 @@ export const canGenerateInvoice = ({
   canCreate: boolean;
 }) => canCreate && stageId === QUOTE_STAGE.CONFIRMED && !isArchived && !hasActiveInvoice;
 
+/** A method is asked for while the organization has any; `methodCount` is undefined until loaded. */
+export const canSubmitInvoiceSheet = ({
+  methodCount,
+  methodId,
+}: {
+  methodCount: number | undefined;
+  methodId: string | undefined;
+}) => methodCount === 0 || (!!methodCount && !!methodId);
+
 /** Under `always` the server charges, which needs payment.create: without it the action cannot succeed. */
 export const canCreateAndInvoice = ({
   settlement,

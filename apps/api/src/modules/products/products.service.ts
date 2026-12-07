@@ -8,13 +8,7 @@ import type {
   UpdateOptionInput,
   UpdateProductInput,
 } from '@repo/schemas';
-import {
-  AppError,
-  ErrorCodes,
-  isPgError,
-  PG_FOREIGN_KEY_VIOLATION,
-  PG_UNIQUE_VIOLATION,
-} from '../../lib/errors';
+import { AppError, ErrorCodes, isPgError, PG_UNIQUE_VIOLATION } from '../../lib/errors';
 import { featureNotEnabled } from '../../core/trpc/requireFeature';
 import { isQuotable } from './products.pricing';
 import { ProductsRepository, type ProductWriteInput } from './products.repository';
@@ -26,7 +20,6 @@ import {
   productResource,
   type PublicProduct,
   productWithTiersResource,
-  withCatalogUsage,
 } from './products.resource';
 
 // What the caller may do with the internal cost (product_cost.read / product_cost.update).
@@ -150,22 +143,20 @@ export class ProductsService {
     );
   }
 
-  async catalog(includeInactive: boolean) {
-    const [{ productRows, tierRows, groupRows, optionRows, lookups }, usage] = await Promise.all([
-      this.repo.findTree(includeInactive, this.cost.read),
-      this.repo.findUsage(),
-    ]);
-    return withCatalogUsage(
-      buildProductTree(
-        productRows,
-        tierRows,
-        groupRows,
-        optionRows,
-        this.priceTiersActive,
-        lookups,
-        this.visibility,
-      ),
-      usage,
+  async catalog(includeInactive: boolean, includeDeleted = false) {
+    const { productRows, tierRows, groupRows, optionRows, lookups } = await this.repo.findTree(
+      includeInactive,
+      this.cost.read,
+      includeDeleted,
+    );
+    return buildProductTree(
+      productRows,
+      tierRows,
+      groupRows,
+      optionRows,
+      this.priceTiersActive,
+      lookups,
+      this.visibility,
     );
   }
 
@@ -260,6 +251,12 @@ export class ProductsService {
     return this.withQuotable(updated);
   }
 
+  async deleteProduct(id: string) {
+    const deleted = await this.repo.softDeleteProduct(id);
+    if (!deleted) throw productNotFound();
+    return deleted;
+  }
+
   async reorderProducts(ids: string[]) {
     await this.repo.reorderProducts(ids);
     return { success: true } as const;
@@ -283,19 +280,8 @@ export class ProductsService {
     return optionGroupResource(updated);
   }
 
-  // A quote line can reference the row between the in-use check and the DELETE; Postgres then
-  // rejects the delete with a foreign key violation.
   async deleteOptionGroup(id: string) {
-    if (await this.repo.isOptionGroupUsed(id))
-      throw new TRPCError({ code: 'CONFLICT', cause: new AppError(ErrorCodes.optionGroup.IN_USE) });
-    const deleted = await this.repo.deleteOptionGroup(id).catch((error: unknown) => {
-      if (isPgError(error, PG_FOREIGN_KEY_VIOLATION))
-        throw new TRPCError({
-          code: 'CONFLICT',
-          cause: new AppError(ErrorCodes.optionGroup.IN_USE),
-        });
-      throw error;
-    });
+    const deleted = await this.repo.softDeleteOptionGroup(id);
     if (!deleted)
       throw new TRPCError({
         code: 'NOT_FOUND',
@@ -338,13 +324,7 @@ export class ProductsService {
   }
 
   async deleteOption(id: string) {
-    if (await this.repo.isOptionUsed(id))
-      throw new TRPCError({ code: 'CONFLICT', cause: new AppError(ErrorCodes.option.IN_USE) });
-    const deleted = await this.repo.deleteOption(id).catch((error: unknown) => {
-      if (isPgError(error, PG_FOREIGN_KEY_VIOLATION))
-        throw new TRPCError({ code: 'CONFLICT', cause: new AppError(ErrorCodes.option.IN_USE) });
-      throw error;
-    });
+    const deleted = await this.repo.softDeleteOption(id);
     if (!deleted)
       throw new TRPCError({ code: 'NOT_FOUND', cause: new AppError(ErrorCodes.option.NOT_FOUND) });
     return deleted;

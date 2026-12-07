@@ -1,5 +1,6 @@
-import type { PriceTierInput, UpdateProductInput } from '@repo/schemas';
+import { isCatalogItemOffered, type PriceTierInput, type UpdateProductInput } from '@repo/schemas';
 import { fromPercent, toDisplayPercent } from '@/lib/utils/percent';
+import type { Product } from './types';
 
 export interface ProductFormValues {
   name: string;
@@ -147,3 +148,74 @@ export const isNotQuotable = (product: { quotable: boolean }) => !product.quotab
 
 export const getNotQuotableHintKey = (priceTiersEnabled: boolean) =>
   priceTiersEnabled ? 'product.notQuotable.hintPriceOrTiers' : 'product.notQuotable.hintFixedPrice';
+
+const ADVANCED_FIELDS: readonly string[] = [
+  'longDescription',
+  'sku',
+  'minQuantity',
+  'cost',
+  'taxRatePercent',
+  'taxExempt',
+  'isPremium',
+] satisfies (keyof ProductFormValues)[];
+
+/** Whether a failed submit has an error the closed "advanced options" would hide. */
+export const hasAdvancedFieldError = (errorFields: { name: (string | number)[] }[]) =>
+  errorFields.some(({ name }) => ADVANCED_FIELDS.includes(String(name[0])));
+
+/**
+ * The product as one quote line reads it: the groups and options on offer, plus whatever the line
+ * already holds. `existingAt` also keeps what was deleted after the quote was created.
+ */
+export function productForLine(
+  product: Product,
+  selectedIds: readonly string[],
+  existingAt?: Date | string,
+): Product {
+  const selected = new Set(selectedIds);
+  return {
+    ...product,
+    optionGroups: product.optionGroups.flatMap((group) => {
+      const groupOffered = isCatalogItemOffered(group, existingAt);
+      const options = group.options.filter(
+        (option) =>
+          selected.has(option.id) || (groupOffered && isCatalogItemOffered(option, existingAt)),
+      );
+      return groupOffered || options.length > 0 ? [{ ...group, options }] : [];
+    }),
+  };
+}
+
+export type RetireChoice = 'disable' | 'delete';
+
+/** What removing a catalog item can mean for this user: deactivating it, deleting it or both. */
+export function retireChoices({
+  isActive,
+  canDisable,
+  canDelete,
+}: {
+  isActive: boolean;
+  canDisable: boolean;
+  canDelete: boolean;
+}): RetireChoice[] {
+  const choices: RetireChoice[] = [];
+  if (isActive && canDisable) choices.push('disable');
+  if (canDelete) choices.push('delete');
+  return choices;
+}
+
+export const retireLabelKey = (choices: RetireChoice[]) =>
+  choices.length > 1
+    ? 'retire.title'
+    : choices[0] === 'delete'
+      ? 'actions.delete'
+      : 'actions.deactivate';
+
+/** The groups of a product that still ask for a choice. Mirrors the API's pending-selection rule. */
+export const groupsToSelect = (product: Product) =>
+  product.optionGroups.filter(
+    (group) =>
+      group.selectionType === 'select' &&
+      isCatalogItemOffered(group) &&
+      (group.options.length === 0 || group.options.some((option) => !option.deletedAt)),
+  );

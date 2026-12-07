@@ -9,7 +9,7 @@
     "activate": "Activar",
     "deactivate": "Desactivar",
     "duplicate": "Duplicar",
-    "deletePermanently": "Eliminar permanentemente"
+    "delete": "Eliminar"
   },
   "form": {
     "save": "Guardar"
@@ -25,9 +25,7 @@
     "pricePerUnit": "{{price}} por {{unit}}",
     "optionGroupsCount": "{{count}} secciones",
     "priceTiersCount": "{{count}} paquetes",
-    "create": {
-      "title": "Nuevo {{item}}"
-    },
+    "create": { "title": "Nuevo {{item}}" },
     "edit": {
       "title": "Editar {{item}}"
     },
@@ -55,7 +53,8 @@
       "taxRate": "Impuesto",
       "taxRateCaption": "Se aplica a las líneas nuevas de este {{item}}. Las líneas ya cotizadas conservan su tasa.",
       "taxExempt": "Exento de impuesto",
-      "taxExemptCaption": "Se cotiza sin impuesto, sin importar la tasa."
+      "taxExemptCaption": "Se cotiza sin impuesto, sin importar la tasa.",
+      "advanced": "Opciones avanzadas"
     },
     "duplicateConfirm": {
       "title": "¿Duplicar este {{item}}?",
@@ -82,6 +81,10 @@
       "allCategories": "Todas las categorías",
       "noCategory": "Sin categoría",
       "emptyFiltered": "No hay {{items}} en esta categoría"
+    },
+    "deleteConfirm": {
+      "title": "¿Eliminar este {{item}}?",
+      "content": "Se eliminarán también sus secciones e ítems. Las cotizaciones que ya lo usan lo conservan. Esta acción no se puede deshacer."
     }
   },
   "prices": {
@@ -108,10 +111,12 @@
     "noLimitShort": "sin límite",
     "includedShort": "incluido",
     "create": { "title": "Nueva sección" },
-    "edit": { "title": "Editar sección" },
+    "edit": {
+      "title": "Editar sección"
+    },
     "deleteConfirm": {
       "title": "¿Eliminar esta sección permanentemente?",
-      "content": "Se eliminarán también todos sus ítems. Esta acción no se puede deshacer."
+      "content": "Se eliminarán también todos sus ítems. Las cotizaciones que ya la usan la conservan. Esta acción no se puede deshacer."
     },
     "selectionType": {
       "select": "Seleccionable",
@@ -138,10 +143,12 @@
     "add": "Nuevo ítem",
     "empty": "Sin ítems",
     "create": { "title": "Nuevo ítem" },
-    "edit": { "title": "Editar ítem" },
+    "edit": {
+      "title": "Editar ítem"
+    },
     "deleteConfirm": {
       "title": "¿Eliminar este ítem permanentemente?",
-      "content": "Esta acción no se puede deshacer."
+      "content": "Las cotizaciones que ya lo usan lo conservan. Esta acción no se puede deshacer."
     },
     "form": {
       "name": "Nombre",
@@ -193,5 +200,8 @@
       "title": "¿Eliminar la imagen?",
       "content": "La imagen se borra definitivamente."
     }
+  },
+  "retire": {
+    "title": "Desactivar o eliminar"
   }
 }

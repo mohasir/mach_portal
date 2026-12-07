@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Skeleton } from 'antd';
 import { QUOTE_STAGE, type QuoteStageId } from '@repo/schemas';
-import { useProductCatalog } from '@/features/catalog';
+import { useFullCatalog } from '@/features/catalog';
 import { useEventTypesList } from '@/features/event-types';
 import { useConfig } from '@/features/settings';
 import { toBuilderState } from '../../helpers';
@@ -22,7 +22,7 @@ export function QuoteBuilderPage({ quoteId }: QuoteBuilderPageProps) {
   const prefillClientName = searchParams.get('clientName');
   const prefillEventDate = searchParams.get('eventDate');
   const { data: config, isLoading: configLoading } = useConfig();
-  const { data: catalog, isLoading: catalogLoading } = useProductCatalog();
+  const { data: catalog, isLoading: catalogLoading } = useFullCatalog();
   const { data: eventTypesData, isLoading: eventTypesLoading } = useEventTypesList({
     page: 1,
     pageSize: 100,
@@ -78,6 +78,7 @@ export function QuoteBuilderPage({ quoteId }: QuoteBuilderPageProps) {
         assignedToName={detail?.assignedToName}
         catalog={catalog}
         eventTypes={eventTypesData.items}
+        createdAt={detail?.createdAt}
       />
     </QuoteBuilderProvider>
   );

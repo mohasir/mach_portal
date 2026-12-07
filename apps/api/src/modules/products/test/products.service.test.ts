@@ -28,10 +28,9 @@ const copy = {
 
 function makeRepo() {
   return {
-    isOptionUsed: vi.fn().mockResolvedValue(false),
-    deleteOption: vi.fn().mockResolvedValue({ id: 'opt-1' }),
-    isOptionGroupUsed: vi.fn().mockResolvedValue(false),
-    deleteOptionGroup: vi.fn().mockResolvedValue({ id: 'grp-1' }),
+    softDeleteProduct: vi.fn().mockResolvedValue({ id: 'p-1' }),
+    softDeleteOptionGroup: vi.fn().mockResolvedValue({ id: 'grp-1' }),
+    softDeleteOption: vi.fn().mockResolvedValue({ id: 'opt-1' }),
     findProductById: vi.fn().mockResolvedValue({ id: 'id-1', name: 'Barra' }),
     findProductByName: vi.fn().mockResolvedValue(undefined),
     duplicateProduct: vi.fn().mockResolvedValue(copy),
@@ -74,7 +73,7 @@ describe('ProductsService.duplicateProduct', () => {
   });
 });
 
-describe('ProductsService permanent delete', () => {
+describe('ProductsService delete', () => {
   let repo: ReturnType<typeof makeRepo>;
   let service: ProductsService;
 
@@ -83,54 +82,16 @@ describe('ProductsService permanent delete', () => {
     service = new ProductsService(repo as unknown as ProductsRepository, true);
   });
 
-  it('deletes an option that no quote used', async () => {
-    await expect(service.deleteOption('opt-1')).resolves.toEqual({ id: 'opt-1' });
-  });
-
-  it('rejects deleting an option already used in a quote', async () => {
-    repo.isOptionUsed.mockResolvedValue(true);
-    await expect(service.deleteOption('opt-1')).rejects.toMatchObject({
-      code: 'CONFLICT',
-      cause: { code: 'OPTION_IN_USE' },
-    });
-    expect(repo.deleteOption).not.toHaveBeenCalled();
-  });
-
-  it('maps a foreign key violation raised during the delete to IN_USE', async () => {
-    repo.deleteOption.mockRejectedValue({ cause: { code: '23503' } });
-    await expect(service.deleteOption('opt-1')).rejects.toMatchObject({
-      code: 'CONFLICT',
-      cause: { code: 'OPTION_IN_USE' },
-    });
-  });
-
-  it('maps a foreign key violation on a group delete to IN_USE', async () => {
-    repo.deleteOptionGroup.mockRejectedValue({ code: '23503' });
-    await expect(service.deleteOptionGroup('grp-1')).rejects.toMatchObject({
-      code: 'CONFLICT',
-      cause: { code: 'OPTION_GROUP_IN_USE' },
-    });
-  });
-
-  it('rejects deleting an unknown option', async () => {
-    repo.deleteOption.mockResolvedValue(undefined);
-    await expect(service.deleteOption('nope')).rejects.toMatchObject({
+  it.each([
+    ['deleteProduct', 'softDeleteProduct', 'PRODUCT_NOT_FOUND'],
+    ['deleteOptionGroup', 'softDeleteOptionGroup', 'OPTION_GROUP_NOT_FOUND'],
+    ['deleteOption', 'softDeleteOption', 'OPTION_NOT_FOUND'],
+  ] as const)('%s answers NOT_FOUND when nothing was marked', async (method, write, code) => {
+    repo[write].mockResolvedValue(undefined);
+    await expect(service[method]('nope')).rejects.toMatchObject({
       code: 'NOT_FOUND',
-      cause: { code: 'OPTION_NOT_FOUND' },
+      cause: { code },
     });
-  });
-
-  it('deletes a group that no quote used', async () => {
-    await expect(service.deleteOptionGroup('grp-1')).resolves.toEqual({ id: 'grp-1' });
-  });
-
-  it('rejects deleting a group already used in a quote', async () => {
-    repo.isOptionGroupUsed.mockResolvedValue(true);
-    await expect(service.deleteOptionGroup('grp-1')).rejects.toMatchObject({
-      code: 'CONFLICT',
-      cause: { code: 'OPTION_GROUP_IN_USE' },
-    });
-    expect(repo.deleteOptionGroup).not.toHaveBeenCalled();
   });
 });
 

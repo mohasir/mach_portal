@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
-import type { EventLineSelectionInput } from '@repo/schemas';
-import type { Product } from '@/features/catalog';
+import { isCatalogItemOffered, type EventLineSelectionInput } from '@repo/schemas';
+import { productForLine, type Product } from '@/features/catalog';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
 import { OptionGroupSelectList } from '@/features/quotes';
 import { useUpdateEventSelections } from '../../hooks/useEventSelections';
@@ -39,7 +39,11 @@ export function ProductSelectionsSheet({
     if (open) setSelections(buildInitialState(line));
   }, [open, line]);
 
-  const selectGroups = product.optionGroups.filter((g) => g.selectionType === 'select');
+  // A group no longer offered is left out of the payload, which keeps what was chosen in it.
+  const selectGroups = productForLine(
+    product,
+    line.selections.flatMap((s) => s.optionIds),
+  ).optionGroups.filter((g) => g.selectionType === 'select' && isCatalogItemOffered(g));
 
   const handleSave = async () => {
     const payload: EventLineSelectionInput[] = selectGroups.map((group) => ({

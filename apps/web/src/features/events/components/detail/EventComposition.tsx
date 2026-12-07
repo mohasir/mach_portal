@@ -83,6 +83,7 @@ export function EventComposition({ event, lines, catalog }: EventCompositionProp
         <ProductSelectionDetailSheet
           line={viewing.line}
           product={viewing.product}
+          quoteCreatedAt={event.quoteCreatedAt}
           open={viewingOpen}
           onClose={() => setViewingOpen(false)}
         />

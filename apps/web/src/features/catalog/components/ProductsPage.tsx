@@ -20,7 +20,6 @@ export function ProductsPage() {
     <div>
       <PageHeader
         title={t('breadcrumbRoot', vocabulary)}
-        backHref="/admin/options"
         actionLabel={canCreate ? t('product.add', vocabulary) : undefined}
         onAction={canCreate ? goToCreate : undefined}
         mobileAction={

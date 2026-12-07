@@ -5,13 +5,14 @@ import { buildQuotePdfPayload } from '../quotes.pdf';
 import type { QuotePdfContext } from '../quotes.pdfContext';
 import type { QuoteChargeDetail, QuoteDetailRow, QuoteLineDetail } from '../quotes.resource';
 
-const option = (id: string, name: string, isActive = true) => ({
+const option = (id: string, name: string, isActive = true, deletedAt: Date | null = null) => ({
   id,
   optionGroupId: 'g',
   name,
   description: null as string | null,
   isActive,
   sortOrder: 0,
+  deletedAt,
 });
 
 const group = (
@@ -19,6 +20,7 @@ const group = (
   label: string,
   options: ReturnType<typeof option>[],
   isActive = true,
+  deletedAt: Date | null = null,
 ) => ({
   id,
   productId: 'p1',
@@ -27,6 +29,7 @@ const group = (
   maxSelect: null,
   isActive,
   sortOrder: 0,
+  deletedAt,
   options,
 });
 
@@ -50,6 +53,7 @@ const product = (
   minQuantity: 1,
   taxRate: 0,
   taxExempt: false,
+  deletedAt: null,
   images: [],
   quotable: false,
   priceTiers: [],
@@ -91,6 +95,7 @@ const context: QuotePdfContext = {
   organizationName: 'Acme',
   currency: 'USD',
   branding,
+  eventsActive: true,
   client: { name: 'Client', address: null, phone: null, email: null, documentNumber: null },
 };
 
@@ -129,6 +134,54 @@ describe('buildQuotePdfPayload menu', () => {
     ).items;
     expect(items).toHaveLength(1);
     expect(items[0]?.details).toEqual([expect.objectContaining({ options: ['Chicken'] })]);
+  });
+
+  // The quote of these tests was created on 2026-03-02.
+  const before = new Date('2026-03-01T00:00:00Z');
+  const after = new Date('2026-03-05T00:00:00Z');
+
+  it('prints a group and an option deleted after the quote was created', () => {
+    const details = detailsOf([
+      product([
+        group('g1', 'Proteins', [option('o1', 'Chicken', true, after)]),
+        group('g2', 'Sides', [option('o2', 'Rice', true, after)], true, after),
+      ]),
+    ]);
+    expect(details).toEqual([
+      { title: 'Proteins', options: ['Chicken'] },
+      { title: 'Sides', options: ['Rice'] },
+    ]);
+  });
+
+  it('omits what was deleted before the quote was created', () => {
+    const details = detailsOf([
+      product([
+        group('g1', 'Proteins', [option('o1', 'Chicken'), option('o2', 'Beef', true, before)]),
+        group('g2', 'Sides', [option('o3', 'Rice', true, before)], true, before),
+      ]),
+    ]);
+    expect(details).toEqual([{ title: 'Proteins', options: ['Chicken'] }]);
+  });
+
+  it('omits an inactive option even when it was deleted later', () => {
+    const details = detailsOf([
+      product([
+        group('g1', 'Proteins', [option('o1', 'Chicken'), option('o2', 'Beef', false, after)]),
+      ]),
+    ]);
+    expect(details).toEqual([{ title: 'Proteins', options: ['Chicken'] }]);
+  });
+
+  it('keeps the line of a deleted product', () => {
+    const items = buildQuotePdfPayload(
+      quoteRow,
+      lines,
+      [],
+      [{ ...product([]), deletedAt: before }],
+      undefined,
+      context,
+    ).items;
+    expect(items.map((item) => item.description)).toEqual(['Taco Bar']);
   });
 
   it('picks no icon from the product or group name', () => {
@@ -436,6 +489,33 @@ describe('buildQuotePdfPayload organization', () => {
       subtitle: 'Hacemos eventos',
       contact: ['acme.test', '555'],
     });
+  });
+
+  it('prints the organization phone formatted by its country', () => {
+    const phoneOf = (phone: string) =>
+      build({ branding: { ...branding, phone } }).organization.phone;
+    expect(phoneOf('+12125550100')).toBe('+1 (212) 555-0100');
+    expect(phoneOf('+50588881234')).toBe('+505 8888-1234');
+  });
+
+  it('prints the client phone formatted by its country', () => {
+    const client = { ...context.client, phone: '+12125550100' };
+    expect(build({ client }).client.phone).toBe('+1 (212) 555-0100');
+  });
+
+  it('leaves date, type and time out without the events module, keeping the place', () => {
+    const quote = {
+      ...quoteRow,
+      eventDate: '2026-12-20',
+      eventTime: '18:00',
+      eventTypeName: 'Wedding',
+    };
+    const eventOf = (row: typeof quote) =>
+      buildQuotePdfPayload(row, lines, [], [], undefined, { ...context, eventsActive: false })
+        .event;
+
+    expect(eventOf({ ...quote, address: 'Main St 1' })).toEqual({ location: 'Main St 1' });
+    expect(eventOf({ ...quote, address: null, region: null, locality: null })).toBeUndefined();
   });
 
   it('sends only what is configured', () => {

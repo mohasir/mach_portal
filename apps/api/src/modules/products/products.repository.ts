@@ -1,4 +1,4 @@
-import { and, asc, eq, max, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, max, ne, sql, type SQL, isNull, inArray } from 'drizzle-orm';
 import type {
   CreateOptionGroupInput,
   CreateOptionInput,
@@ -17,7 +17,6 @@ import {
   productCategories,
   productPriceTiers,
   products,
-  quoteLineOptions,
   unitsOfMeasure,
 } from '../../db/schema';
 import { ProductImagesRepository } from './products.images.repository';
@@ -41,6 +40,14 @@ const productColumns = (withCost: boolean) =>
 // `tiers` left undefined keeps the stored tiers; an array (even empty) replaces them.
 export type ProductWriteInput = Omit<CreateProductInput, 'tiers'> & { tiers?: PriceTierInput[] };
 
+const liveProduct = isNull(products.deletedAt);
+const liveGroup = isNull(optionGroups.deletedAt);
+const liveOption = isNull(options.deletedAt);
+
+// The database clock, so the date compares with `quotes.created_at` and is the same for every row
+// of one cascade.
+const deletedNow = { deletedAt: sql`now()` };
+
 export class ProductsRepository {
   private images: ProductImagesRepository;
 
@@ -51,19 +58,23 @@ export class ProductsRepository {
     this.images = new ProductImagesRepository(db, tenantId);
   }
 
-  async findTree(includeInactive: boolean, withCost = false) {
+  async findTree(includeInactive: boolean, withCost = false, includeDeleted = false) {
     const activeOnly = (col: SQL | undefined) => (includeInactive ? undefined : col);
+    const liveOnly = (col: SQL | undefined) => (includeDeleted ? undefined : col);
     const productWhere = and(
       tenantEq(products, this.tenantId),
+      liveOnly(liveProduct),
       activeOnly(eq(products.isActive, true)),
     );
     const tierWhere = tenantEq(productPriceTiers, this.tenantId);
     const groupWhere = and(
       tenantEq(optionGroups, this.tenantId),
+      liveOnly(liveGroup),
       activeOnly(eq(optionGroups.isActive, true)),
     );
     const optionWhere = and(
       tenantEq(options, this.tenantId),
+      liveOnly(liveOption),
       activeOnly(eq(options.isActive, true)),
     );
 
@@ -155,6 +166,7 @@ export class ProductsRepository {
         and(
           sql`lower(${products.sku}) = lower(${sku})`,
           tenantEq(products, this.tenantId),
+          liveProduct,
           excludeId ? ne(products.id, excludeId) : undefined,
         ),
       )
@@ -171,28 +183,12 @@ export class ProductsRepository {
       .then((r) => r[0]);
   }
 
-  // Catalog rows that a quote line already references; they can only be deactivated.
-  async findUsage() {
-    const rows = await this.db
-      .selectDistinct({
-        optionId: quoteLineOptions.optionId,
-        optionGroupId: quoteLineOptions.optionGroupId,
-      })
-      .from(quoteLineOptions)
-      .where(tenantEq(quoteLineOptions, this.tenantId));
-
-    return {
-      optionIds: new Set(rows.map((r) => r.optionId)),
-      groupIds: new Set(rows.map((r) => r.optionGroupId)),
-    };
-  }
-
   async findPricesTree(withCost = false) {
     const [productRows, tierRows, units, categories, images] = await Promise.all([
       this.db
         .select(productColumns(withCost))
         .from(products)
-        .where(tenantEq(products, this.tenantId))
+        .where(and(tenantEq(products, this.tenantId), liveProduct))
         .orderBy(asc(products.sortOrder)),
       this.db
         .select(publicTierColumns)
@@ -211,7 +207,7 @@ export class ProductsRepository {
     return this.db
       .select({ id: products.id })
       .from(products)
-      .where(and(eq(products.name, name), tenantEq(products, this.tenantId)))
+      .where(and(eq(products.name, name), tenantEq(products, this.tenantId), liveProduct))
       .limit(1)
       .then((r) => r[0]);
   }
@@ -225,7 +221,7 @@ export class ProductsRepository {
         categoryId: products.categoryId,
       })
       .from(products)
-      .where(and(eq(products.id, id), tenantEq(products, this.tenantId)))
+      .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct))
       .limit(1)
       .then((r) => r[0]);
   }
@@ -290,7 +286,7 @@ export class ProductsRepository {
       const [source] = await tx
         .select()
         .from(products)
-        .where(and(eq(products.id, id), tenantEq(products, this.tenantId)));
+        .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct));
       if (!source) return undefined;
 
       const [last] = await tx
@@ -338,7 +334,9 @@ export class ProductsRepository {
       const groups = await tx
         .select()
         .from(optionGroups)
-        .where(and(eq(optionGroups.productId, id), tenantEq(optionGroups, this.tenantId)));
+        .where(
+          and(eq(optionGroups.productId, id), tenantEq(optionGroups, this.tenantId), liveGroup),
+        );
       for (const group of groups) {
         const [groupCopy] = await tx
           .insert(optionGroups)
@@ -355,7 +353,9 @@ export class ProductsRepository {
         const groupOptions = await tx
           .select()
           .from(options)
-          .where(and(eq(options.optionGroupId, group.id), tenantEq(options, this.tenantId)));
+          .where(
+            and(eq(options.optionGroupId, group.id), tenantEq(options, this.tenantId), liveOption),
+          );
         if (groupOptions.length > 0) {
           await tx.insert(options).values(
             groupOptions.map((option) => ({
@@ -393,7 +393,7 @@ export class ProductsRepository {
           ...(data.taxRate !== undefined && { taxRate: data.taxRate }),
           ...(data.taxExempt !== undefined && { taxExempt: data.taxExempt }),
         })
-        .where(and(eq(products.id, id), tenantEq(products, this.tenantId)))
+        .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct))
         .returning(productColumns(withCost));
       if (!product) return undefined;
       if (data.tiers) await this.replaceTiers(tx, id, data.tiers);
@@ -415,7 +415,7 @@ export class ProductsRepository {
       const [product] = await tx
         .select(productColumns(withCost))
         .from(products)
-        .where(and(eq(products.id, id), tenantEq(products, this.tenantId)));
+        .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct));
       if (!product) return undefined;
       await this.replaceTiers(tx, id, tiers);
       const tierRows = await tx
@@ -431,9 +431,43 @@ export class ProductsRepository {
     return this.db
       .update(products)
       .set({ isActive })
-      .where(and(eq(products.id, id), tenantEq(products, this.tenantId)))
+      .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct))
       .returning(productColumns(withCost))
       .then((r) => r[0]);
+  }
+
+  softDeleteProduct(id: string) {
+    return this.db.transaction(async (tx) => {
+      const [product] = await tx
+        .update(products)
+        .set(deletedNow)
+        .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct))
+        .returning({ id: products.id });
+      if (!product) return undefined;
+      const groups = await tx
+        .select({ id: optionGroups.id })
+        .from(optionGroups)
+        .where(and(eq(optionGroups.productId, id), tenantEq(optionGroups, this.tenantId)));
+      if (groups.length === 0) return product;
+      const groupIds = groups.map((group) => group.id);
+      await tx
+        .update(options)
+        .set(deletedNow)
+        .where(
+          and(
+            inArray(options.optionGroupId, groupIds),
+            tenantEq(options, this.tenantId),
+            liveOption,
+          ),
+        );
+      await tx
+        .update(optionGroups)
+        .set(deletedNow)
+        .where(
+          and(inArray(optionGroups.id, groupIds), tenantEq(optionGroups, this.tenantId), liveGroup),
+        );
+      return product;
+    });
   }
 
   async reorderProducts(ids: string[]) {
@@ -443,7 +477,7 @@ export class ProductsRepository {
           tx
             .update(products)
             .set({ sortOrder: index })
-            .where(and(eq(products.id, id), tenantEq(products, this.tenantId))),
+            .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct)),
         ),
       );
     });
@@ -454,7 +488,7 @@ export class ProductsRepository {
     const [parent] = await this.db
       .select({ id: products.id })
       .from(products)
-      .where(and(eq(products.id, data.productId), tenantEq(products, this.tenantId)));
+      .where(and(eq(products.id, data.productId), tenantEq(products, this.tenantId), liveProduct));
     if (!parent) return undefined;
     const [group] = await this.db
       .insert(optionGroups)
@@ -477,33 +511,32 @@ export class ProductsRepository {
         selectionType: data.selectionType,
         maxSelect: data.maxSelect ?? null,
       })
-      .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId)))
+      .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId), liveGroup))
       .returning(publicOptionGroupColumns)
       .then((r) => r[0]);
   }
 
-  isOptionGroupUsed(id: string) {
-    return this.db
-      .select({ id: quoteLineOptions.id })
-      .from(quoteLineOptions)
-      .where(and(eq(quoteLineOptions.optionGroupId, id), tenantEq(quoteLineOptions, this.tenantId)))
-      .limit(1)
-      .then((r) => r.length > 0);
-  }
-
-  deleteOptionGroup(id: string) {
-    return this.db
-      .delete(optionGroups)
-      .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId)))
-      .returning({ id: optionGroups.id })
-      .then((r) => r[0]);
+  softDeleteOptionGroup(id: string) {
+    return this.db.transaction(async (tx) => {
+      const [group] = await tx
+        .update(optionGroups)
+        .set(deletedNow)
+        .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId), liveGroup))
+        .returning({ id: optionGroups.id });
+      if (!group) return undefined;
+      await tx
+        .update(options)
+        .set(deletedNow)
+        .where(and(eq(options.optionGroupId, id), tenantEq(options, this.tenantId), liveOption));
+      return group;
+    });
   }
 
   setOptionGroupActive(id: string, isActive: boolean) {
     return this.db
       .update(optionGroups)
       .set({ isActive })
-      .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId)))
+      .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId), liveGroup))
       .returning(publicOptionGroupColumns)
       .then((r) => r[0]);
   }
@@ -515,7 +548,7 @@ export class ProductsRepository {
           tx
             .update(optionGroups)
             .set({ sortOrder: index })
-            .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId))),
+            .where(and(eq(optionGroups.id, id), tenantEq(optionGroups, this.tenantId), liveGroup)),
         ),
       );
     });
@@ -525,7 +558,13 @@ export class ProductsRepository {
     const [parent] = await this.db
       .select({ id: optionGroups.id })
       .from(optionGroups)
-      .where(and(eq(optionGroups.id, data.optionGroupId), tenantEq(optionGroups, this.tenantId)));
+      .where(
+        and(
+          eq(optionGroups.id, data.optionGroupId),
+          tenantEq(optionGroups, this.tenantId),
+          liveGroup,
+        ),
+      );
     if (!parent) return undefined;
     const [option] = await this.db
       .insert(options)
@@ -543,24 +582,16 @@ export class ProductsRepository {
     return this.db
       .update(options)
       .set({ name: data.name, description: data.description ?? null })
-      .where(and(eq(options.id, id), tenantEq(options, this.tenantId)))
+      .where(and(eq(options.id, id), tenantEq(options, this.tenantId), liveOption))
       .returning(publicOptionColumns)
       .then((r) => r[0]);
   }
 
-  isOptionUsed(id: string) {
+  softDeleteOption(id: string) {
     return this.db
-      .select({ id: quoteLineOptions.id })
-      .from(quoteLineOptions)
-      .where(and(eq(quoteLineOptions.optionId, id), tenantEq(quoteLineOptions, this.tenantId)))
-      .limit(1)
-      .then((r) => r.length > 0);
-  }
-
-  deleteOption(id: string) {
-    return this.db
-      .delete(options)
-      .where(and(eq(options.id, id), tenantEq(options, this.tenantId)))
+      .update(options)
+      .set(deletedNow)
+      .where(and(eq(options.id, id), tenantEq(options, this.tenantId), liveOption))
       .returning({ id: options.id })
       .then((r) => r[0]);
   }
@@ -569,7 +600,7 @@ export class ProductsRepository {
     return this.db
       .update(options)
       .set({ isActive })
-      .where(and(eq(options.id, id), tenantEq(options, this.tenantId)))
+      .where(and(eq(options.id, id), tenantEq(options, this.tenantId), liveOption))
       .returning(publicOptionColumns)
       .then((r) => r[0]);
   }
@@ -581,7 +612,7 @@ export class ProductsRepository {
           tx
             .update(options)
             .set({ sortOrder: index })
-            .where(and(eq(options.id, id), tenantEq(options, this.tenantId))),
+            .where(and(eq(options.id, id), tenantEq(options, this.tenantId), liveOption)),
         ),
       );
     });

@@ -8,7 +8,7 @@ export function CalendarPage() {
 
   return (
     <div>
-      <PageHeader title={t('nav.calendarTab')} />
+      <PageHeader title={t('nav.calendarTab')} backHref="/admin/options" />
       <EventsCalendar />
     </div>
   );

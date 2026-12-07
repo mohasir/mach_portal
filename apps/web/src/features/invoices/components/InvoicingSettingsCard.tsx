@@ -6,6 +6,7 @@ import {
   INVOICE_NOTES_MAX,
   INVOICE_PREFIX_MAX,
   INVOICE_SETTLEMENTS,
+  INVOICE_SIGNATURE_TEXT_MAX,
   type InvoiceSettlement,
 } from '@repo/schemas';
 import { FieldRow } from '@/components/shared/Inputs/FieldRow';
@@ -13,11 +14,14 @@ import { WrapperCard } from '@/components/shared/WrapperCard';
 import { useCan } from '@/lib/auth/useCan';
 import { useIsFormUnchanged } from '@/lib/hooks/useIsFormUnchanged';
 import { useInvoiceSettings, useUpdateInvoiceSettings } from '../hooks/useInvoiceSettings';
+import { InvoiceSignatureField } from './InvoiceSignatureField';
 
 interface InvoicingSettingsValues {
   prefix: string;
   settlement: InvoiceSettlement;
   notes: string;
+  signatureName: string;
+  signatureTitle: string;
 }
 
 export function InvoicingSettingsCard() {
@@ -29,7 +33,13 @@ export function InvoicingSettingsCard() {
   const { updateSettings, isPending } = useUpdateInvoiceSettings();
   const [form] = Form.useForm<InvoicingSettingsValues>();
   const initialValues = data
-    ? { prefix: data.prefix, settlement: data.settlement, notes: data.notes }
+    ? {
+        prefix: data.prefix,
+        settlement: data.settlement,
+        notes: data.notes,
+        signatureName: data.signatureName,
+        signatureTitle: data.signatureTitle,
+      }
     : undefined;
   const unchanged = useIsFormUnchanged(form, initialValues);
 
@@ -89,6 +99,24 @@ export function InvoicingSettingsCard() {
               placeholder={t('settings.notesPlaceholder')}
             />
           </Form.Item>
+        </FieldRow>
+
+        <FieldRow title={t('settings.signature.title')} caption={t('settings.signature.caption')}>
+          <div className="flex flex-col gap-3">
+            <InvoiceSignatureField signatureUrl={data.signatureUrl} disabled={!canEdit} />
+            <Form.Item name="signatureName" label={t('settings.signature.name')} className="mb-0">
+              <Input
+                maxLength={INVOICE_SIGNATURE_TEXT_MAX}
+                placeholder={t('settings.signature.optional')}
+              />
+            </Form.Item>
+            <Form.Item name="signatureTitle" label={t('settings.signature.role')} className="mb-0">
+              <Input
+                maxLength={INVOICE_SIGNATURE_TEXT_MAX}
+                placeholder={t('settings.signature.optional')}
+              />
+            </Form.Item>
+          </div>
         </FieldRow>
 
         {canEdit && (

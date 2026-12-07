@@ -41,6 +41,7 @@ import {
   rescheduleReasons,
   staff,
   user,
+  options,
 } from '../../db/schema';
 import { tenantEq } from '../../lib/tenancy/tenantEq';
 import { resolvePagination } from '../../lib/utils/pagination';
@@ -75,6 +76,21 @@ const selectionsIncomplete = (tenantId: string) => sql<boolean>`exists (
     and ${tenantEq(quoteLines, tenantId)}
     and ${optionGroups.selectionType} = 'select'
     and ${optionGroups.isActive}
+    and ${optionGroups.deletedAt} is null
+    -- A group whose options were all deleted has nothing left to choose.
+    and (
+      exists (
+        select 1 from ${options}
+        where ${options.optionGroupId} = ${optionGroups.id}
+          and ${options.deletedAt} is null
+          and ${tenantEq(options, tenantId)}
+      )
+      or not exists (
+        select 1 from ${options}
+        where ${options.optionGroupId} = ${optionGroups.id}
+          and ${tenantEq(options, tenantId)}
+      )
+    )
     and not exists (
       select 1 from ${quoteLineOptions}
       where ${quoteLineOptions.quoteLineId} = ${quoteLines.id}
@@ -152,6 +168,7 @@ export class EventsRepository {
         eventTypeColor: eventTypes.color,
         quoteNumber: quotes.number,
         quoteTotal: quotes.total,
+        quoteCreatedAt: quotes.createdAt,
         depositPaid: quotes.depositPaid,
         balancePaid: quotes.balancePaid,
         quoteCancelled: sql<boolean>`${quotes.stageId} = ${QUOTE_STAGE.CANCELLED}`,

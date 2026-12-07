@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { App } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { reportApiErrorCode } from '@/lib/error/useApiError';
+import { deleteUpload } from '@/lib/uploads';
 import { useInvalidateConsole } from './useInvalidateConsole';
 
 export function useBrandingLogo(organizationId: string) {
@@ -16,13 +17,7 @@ export function useBrandingLogo(organizationId: string) {
     reportApiErrorCode(errorCode, tApi, message);
 
   const remove = useMutation({
-    mutationFn: async () => {
-      const response = await fetch(uploadUrl, { method: 'DELETE', credentials: 'include' });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { errorCode?: string };
-        throw new Error(body.errorCode);
-      }
-    },
+    mutationFn: () => deleteUpload(uploadUrl),
     onSuccess: () => {
       message.success(t('branding.logo.removed'));
       return invalidate();

@@ -60,6 +60,7 @@ export const IconMap: Record<string, ReactNode> = {
 };
 
 export const IconCardOptionsMap: Record<string, StaticImageData> = {
+  calendar: optionCalendarIcon,
   events: optionCalendarIcon,
   clients: optionGenericIcon,
   payments: optionPaymentIcon,

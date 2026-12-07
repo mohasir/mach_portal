@@ -2,7 +2,7 @@
 import { Divider, Empty, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
-import { ProductThumb, type Product } from '@/features/catalog';
+import { ProductThumb, productForLine, type Product } from '@/features/catalog';
 import type { EventType } from '@/features/event-types';
 import { useLocationSettings } from '@/features/settings';
 import { AddressLines } from '@/components/shared/AddressLines';
@@ -15,20 +15,29 @@ import { lineUnit } from '../../../lineHelpers';
 import { QuoteLineItem } from '../../QuoteLineItem';
 import { QuoteSummary } from '../../QuoteSummary';
 import { WrapperCard } from '@/components/shared/WrapperCard';
+import { useFeature } from '@/lib/auth/useFeature';
 
 interface QuotePreviewProps {
   catalog: Product[];
   eventTypes: EventType[];
   totals: BuilderTotals;
   readOnly?: boolean;
+  quoteCreatedAt?: Date | string;
 }
 
-export function QuotePreview({ catalog, eventTypes, totals, readOnly }: QuotePreviewProps) {
+export function QuotePreview({
+  catalog,
+  eventTypes,
+  totals,
+  readOnly,
+  quoteCreatedAt,
+}: QuotePreviewProps) {
   const { t } = useTranslation('quotes');
   const vocabulary = useCatalogVocabulary();
   const { date } = useDateFormatter();
   const { state, removeLine, setFields } = useQuoteBuilder();
   const { data: locationSettings } = useLocationSettings();
+  const eventsActive = useFeature('events');
 
   const eventType = eventTypes.find((e) => e.id === state.eventTypeId);
 
@@ -46,14 +55,18 @@ export function QuotePreview({ catalog, eventTypes, totals, readOnly }: QuotePre
             {newClientName(state.newClient) || state.clientName || '—'}
           </span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-gray-500">{t('builder.preview.eventType')}</span>
-          <span>{eventType?.name ?? '—'}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-gray-500">{t('builder.preview.eventDate')}</span>
-          <span>{state.eventDate ? date(state.eventDate) : '—'}</span>
-        </div>
+        {eventsActive && (
+          <>
+            <div className="flex justify-between">
+              <span className="text-gray-500">{t('builder.preview.eventType')}</span>
+              <span>{eventType?.name ?? '—'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">{t('builder.preview.eventDate')}</span>
+              <span>{state.eventDate ? date(state.eventDate) : '—'}</span>
+            </div>
+          </>
+        )}
         {(state.address || state.region || state.locality) && (
           <div className="flex items-start justify-between">
             <span className="text-gray-500">{t('builder.preview.address')}</span>
@@ -86,8 +99,9 @@ export function QuotePreview({ catalog, eventTypes, totals, readOnly }: QuotePre
             .map((line) => {
               const product = catalog.find((p) => p.id === line.productId);
               if (!product) return null;
-              const groups = product.optionGroups
-                .map((group) => {
+              const selectedIds = Object.values(line.selections).flat();
+              const groups = productForLine(product, selectedIds, quoteCreatedAt)
+                .optionGroups.map((group) => {
                   const isIncluded = group.selectionType === 'included';
                   const options = isIncluded
                     ? group.options

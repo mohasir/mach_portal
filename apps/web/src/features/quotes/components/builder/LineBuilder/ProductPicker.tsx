@@ -2,6 +2,7 @@
 import { Select } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
+import { isCatalogItemOffered } from '@repo/schemas';
 import { ProductThumb, type Product } from '@/features/catalog';
 import { blurActiveElementOnTouch } from '@/lib/utils/dom';
 import { getPickerState } from '../../../lineHelpers';
@@ -23,11 +24,13 @@ export function ProductPicker({ catalog, onAdd }: ProductPickerProps) {
         size="large"
         placeholder={t('builder.lines.addPlaceholder', vocabulary)}
         className="w-full"
-        options={catalog.map((p) => ({
-          value: p.id,
-          label: p.name,
-          disabled: !getPickerState(p).selectable,
-        }))}
+        options={catalog
+          .filter((p) => isCatalogItemOffered(p))
+          .map((p) => ({
+            value: p.id,
+            label: p.name,
+            disabled: !getPickerState(p).selectable,
+          }))}
         optionRender={(option) => {
           const product = catalog.find((p) => p.id === option.value);
           const state = product && getPickerState(product);

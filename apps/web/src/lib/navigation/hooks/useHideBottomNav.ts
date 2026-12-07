@@ -12,10 +12,14 @@ const OPCIONES_SECTION_PATTERNS = ADMIN_MENU.flatMap((group) => group.items)
 
 const HIDE_BOTTOM_NAV_PATTERNS = [
   /^\/admin\/quotes\/preview\/[^/]+$/,
+  // A product opens, is created and is edited on a screen of its own.
+  /^\/admin\/products\/.+/,
   ...OPCIONES_SECTION_PATTERNS,
 ];
 
+export const hidesBottomNav = (pathname: string): boolean =>
+  HIDE_BOTTOM_NAV_PATTERNS.some((pattern) => pattern.test(pathname));
+
 export function useHideBottomNav(): boolean {
-  const pathname = usePathname() ?? '';
-  return HIDE_BOTTOM_NAV_PATTERNS.some((pattern) => pattern.test(pathname));
+  return hidesBottomNav(usePathname() ?? '');
 }

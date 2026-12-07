@@ -7,6 +7,8 @@ import { useActionConfirm } from '@/components/shared/ConfirmDialogs';
 import { IconBadge } from '@/components/shared/IconBadge';
 import { useCan } from '@/lib/auth/useCan';
 import { useOptionMutations } from '../hooks/useOptionMutations';
+import { useRetireItem } from '../hooks/useRetireItem';
+import { retireLabelKey } from '../helpers';
 import { useSortableRow } from '../hooks/useSortableRow';
 import { useCatalogSortable } from '../hooks/useCatalogSortable';
 import { ReorderControl } from './ReorderControl';
@@ -24,18 +26,26 @@ export function OptionRow({ option, onEdit }: OptionRowProps) {
   const canEdit = can({ [RESOURCES.PRODUCT]: [ACTIONS.UPDATE] });
   const canDisable = can({ [RESOURCES.PRODUCT]: [ACTIONS.DISABLE] });
   const canEnable = can({ [RESOURCES.PRODUCT]: [ACTIONS.ENABLE] });
-  const { disableOption, enableOption } = useOptionMutations();
+  const canDelete = can({ [RESOURCES.PRODUCT_OPTION]: [ACTIONS.DELETE] });
+  const { disableOption, enableOption, deleteOption } = useOptionMutations();
+  const { retire, choices, holder } = useRetireItem({
+    isActive: option.isActive,
+    canDisable,
+    canDelete,
+    disableConfirm: {
+      title: t('option.disableConfirm.title'),
+      content: t('option.disableConfirm.content'),
+    },
+    deleteConfirm: {
+      title: t('option.deleteConfirm.title'),
+      content: t('option.deleteConfirm.content'),
+    },
+    onDisable: () => disableOption(option.id),
+    onDelete: () => deleteOption(option.id),
+  });
   const [confirm, confirmContextHolder] = useActionConfirm();
   const sortable = useCatalogSortable();
   const { setNodeRef, style, isDragging, dragHandleProps } = useSortableRow(option.id, sortable);
-
-  const handleDisable = () =>
-    confirm({
-      title: t('option.disableConfirm.title'),
-      content: t('option.disableConfirm.content'),
-      danger: true,
-      onOk: () => disableOption(option.id),
-    });
 
   const handleEnable = () =>
     confirm({
@@ -80,39 +90,39 @@ export function OptionRow({ option, onEdit }: OptionRowProps) {
             aria-label={tc('edit')}
           />
         )}
-        {option.isActive
-          ? canDisable && (
-              <Button
-                type="text"
-                size="small"
-                danger
+        {!option.isActive && canEnable && (
+          <Button
+            type="text"
+            size="small"
+            icon={<TbRestore size={16} />}
+            onClick={handleEnable}
+            aria-label={t('actions.activate')}
+          />
+        )}
+        {retire && (
+          <Button
+            type="text"
+            size="small"
+            danger
+            shape="square"
+            icon={
+              <IconBadge
+                icon={TbTrashFilled}
                 shape="square"
-                icon={
-                  <IconBadge
-                    icon={TbTrashFilled}
-                    shape="square"
-                    badgeSize="sm"
-                    size={14}
-                    rounded="rounded-lg"
-                    className="bg-error/20 text-error"
-                  />
-                }
-                onClick={handleDisable}
-                aria-label={t('actions.deactivate')}
+                badgeSize="sm"
+                size={14}
+                rounded="rounded-lg"
+                className="bg-error/20 text-error"
               />
-            )
-          : canEnable && (
-              <Button
-                type="text"
-                size="small"
-                icon={<TbRestore size={16} />}
-                onClick={handleEnable}
-                aria-label={t('actions.activate')}
-              />
-            )}
+            }
+            onClick={retire}
+            aria-label={t(retireLabelKey(choices))}
+          />
+        )}
       </div>
 
       {confirmContextHolder}
+      {holder}
     </div>
   );
 }

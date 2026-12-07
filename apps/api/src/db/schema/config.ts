@@ -26,6 +26,11 @@ export const appSettings = pgTable(
     invoiceSettlement: text('invoice_settlement').notNull().default('ask'),
     // Free text printed on every invoice PDF of the organization.
     invoiceNotes: text('invoice_notes'),
+    // Signature printed on every invoice PDF; the name and title only go with an image.
+    invoiceSignatureUrl: text('invoice_signature_url'),
+    invoiceSignatureKey: text('invoice_signature_key'),
+    invoiceSignatureName: text('invoice_signature_name'),
+    invoiceSignatureTitle: text('invoice_signature_title'),
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())

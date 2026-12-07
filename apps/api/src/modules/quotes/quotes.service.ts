@@ -44,7 +44,12 @@ import {
 import { resolveQuotePlace } from './quotes.location';
 import { buildQuotePdfPayload } from './quotes.pdf';
 import type { QuotePdfContextRepository } from './quotes.pdfContext';
-import { matchStoredLines, validateLineSelections, type CatalogContext } from './quotes.validation';
+import {
+  matchStoredLines,
+  validateLineSelections,
+  type CatalogContext,
+  keptOptionIdsByLine,
+} from './quotes.validation';
 import {
   buildQuoteDetail,
   buildQuoteLineDetails,
@@ -172,11 +177,11 @@ export class QuotePdfGenerator {
       }
 
       const lines = buildQuoteLineDetails(result.lineRows, result.optionRows);
-      // Inactive products stay in the tree so older quotes keep their line; the PDF itself
-      // skips inactive groups and options (see quotes.pdf.ts).
+      // Inactive and deleted rows stay in the tree so older quotes keep their line; the PDF itself
+      // decides which groups and options to print (see quotes.pdf.ts).
       // Read without the cost: the PDF is sent to the client and never shows it.
       const { productRows, tierRows, groupRows, optionRows, lookups } =
-        await repos.products.findTree(true);
+        await repos.products.findTree(true, false, true);
       const catalog = buildProductTree(
         productRows,
         tierRows,
@@ -388,10 +393,18 @@ export class QuotesService {
       this.repo.findProductUnits(productIds),
       this.repo.findProductTaxRates(productIds),
     ]);
-    const matches = matchStoredLines(input.lines, storedLinesWithSelections(stored), currentUnits);
+    const storedLines = storedLinesWithSelections(stored);
+    const matches = matchStoredLines(input.lines, storedLines, currentUnits);
     const changed = input.lines.filter((_, index) => !matches[index]);
     if (!canManagePricing) assertFrozenUnitsOnlyReselected(changed, stored.lineRows, currentUnits);
-    await this.validateLines(changed, canManagePricing);
+    await this.validateLines(
+      changed,
+      canManagePricing,
+      keptOptionIdsByLine(
+        changed,
+        storedLines.filter((line) => !matches.includes(line)),
+      ),
+    );
     const charges = await this.resolveCharges(input.charges ?? [], await this.repo.findCharges(id));
 
     const { totals, lines, pricedCharges } = priceQuote(
@@ -522,8 +535,7 @@ export class QuotesService {
 
   async canArchive(id: string, ownerId?: string) {
     const blocked =
-      (await this.repo.hasPayments(id, ownerId)) ||
-      (await this.repo.hasActiveInvoice(id, ownerId));
+      (await this.repo.hasPayments(id, ownerId)) || (await this.repo.hasActiveInvoice(id, ownerId));
     return { canArchive: !blocked };
   }
 
@@ -612,16 +624,20 @@ export class QuotesService {
 
   // Revalidates every line against the live catalog (mach-bar-domain.md D16/D17) — the
   // builder UI already prevents this, this is the server-side boundary.
-  private async validateLines(lines: QuoteLineInput[], canManagePricing: boolean) {
+  private async validateLines(
+    lines: QuoteLineInput[],
+    canManagePricing: boolean,
+    keptOptionIds: ReadonlySet<string>[] = [],
+  ) {
     if (lines.length === 0) return;
     const productIds = lines.map((l) => l.productId);
     const [ctx, currentUnits] = await Promise.all([
       this.repo.loadCatalogContext(productIds),
       this.repo.findProductUnits(productIds),
     ]);
-    for (const line of lines) {
+    for (const [index, line] of lines.entries()) {
       const frozenUnit = !!line.uomId && line.uomId !== currentUnits.get(line.productId);
-      this.validateLine(line, ctx, canManagePricing, frozenUnit);
+      this.validateLine(line, ctx, canManagePricing, frozenUnit, keptOptionIds[index]);
     }
   }
 
@@ -633,11 +649,13 @@ export class QuotesService {
     ctx: CatalogContext,
     canManagePricing: boolean,
     frozenUnit: boolean,
+    keptOptionIds?: ReadonlySet<string>,
   ) {
     const product = ctx.products.find((p) => p.id === line.productId);
     if (!product?.isActive) throw invalidLines();
     if (frozenUnit) {
-      if (!validateLineSelections(line.productId, line.selections, ctx)) throw invalidLines();
+      if (!validateLineSelections(line.productId, line.selections, ctx, keptOptionIds))
+        throw invalidLines();
       return;
     }
 
@@ -661,7 +679,8 @@ export class QuotesService {
       if (!matchesTier && !matchesPrice) throw pricingNotAllowed();
     }
 
-    if (!validateLineSelections(line.productId, line.selections, ctx)) throw invalidLines();
+    if (!validateLineSelections(line.productId, line.selections, ctx, keptOptionIds))
+      throw invalidLines();
   }
 }
 

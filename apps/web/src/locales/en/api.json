@@ -57,8 +57,6 @@
     "PAYMENT_METHOD_INACTIVE": "The payment method is inactive.",
     "PAYMENT_METHOD_INVALID_ORDER": "The list of payment methods changed. Refresh the page and try again.",
     "OPTION_NOT_FOUND": "The item does not exist",
-    "OPTION_GROUP_IN_USE": "The section has been used in quotes and cannot be deleted. Deactivate it instead",
-    "OPTION_IN_USE": "The item has been used in quotes and cannot be deleted. Deactivate it instead",
     "EVENT_TYPE_NOT_FOUND": "The event type does not exist",
     "EVENT_TYPE_ALREADY_EXISTS": "An event type with that name already exists",
     "RESCHEDULE_REASON_NOT_FOUND": "Reschedule reason not found",
@@ -125,7 +123,10 @@
     "FEATURE_UNKNOWN_KEY": "The feature does not exist",
     "FEATURE_NOT_TOGGLEABLE": "This feature cannot be enabled or disabled",
     "FEATURE_MISSING_DEPENDENCY": "It cannot be enabled: a required feature is not active",
-    "FEATURE_HAS_DEPENDENTS": "It cannot be disabled: other active features need it"
+    "FEATURE_HAS_DEPENDENTS": "It cannot be disabled: other active features need it",
+    "INVOICE_SIGNATURE_INVALID_IMAGE": "The signature is not a valid PNG, JPEG or WebP image",
+    "INVOICE_SIGNATURE_TOO_LARGE": "The signature is too heavy (2 MB at most once converted)",
+    "INVOICE_SIGNATURE_UPLOAD_FAILED": "The signature could not be uploaded"
   },
   "console": {
     "validation": {

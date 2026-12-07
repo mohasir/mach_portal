@@ -57,11 +57,13 @@
     "reasonRequired": "Indica el motivo de la anulación",
     "reasonTooLong": "El motivo es demasiado largo",
     "notesTooLong": "Las notas son demasiado largas",
-    "prefixInvalid": "Usa de 1 a 10 letras o números"
+    "prefixInvalid": "Usa de 1 a 10 letras o números",
+    "signatureTextTooLong": "Máximo 60 caracteres"
   },
   "generate": {
     "action": "Generar factura",
-    "done": "Factura generada"
+    "done": "Factura generada",
+    "withoutMethod": "La factura saldrá sin instrucciones de cobro."
   },
   "createAndInvoice": {
     "action": "Crear y facturar",
@@ -91,6 +93,26 @@
     },
     "notes": "Notas de la factura",
     "notesCaption": "Texto que se imprime al pie de cada factura, por ejemplo que no es un documento fiscal. Máximo 1000 caracteres.",
-    "notesPlaceholder": "Opcional"
+    "notesPlaceholder": "Opcional",
+    "signature": {
+      "title": "Firma",
+      "caption": "Se imprime al final de cada factura",
+      "name": "Nombre de quien firma",
+      "role": "Cargo",
+      "optional": "Opcional",
+      "empty": "Sin firma",
+      "upload": "Subir firma",
+      "replace": "Reemplazar",
+      "remove": "Quitar",
+      "hint": "PNG, JPEG o WebP, máximo {{size}} MB. Se ve mejor con fondo transparente.",
+      "invalidType": "Usa una imagen PNG, JPEG o WebP",
+      "tooLarge": "La imagen supera los {{size}} MB",
+      "uploaded": "Firma guardada",
+      "removed": "Firma quitada",
+      "removeConfirm": {
+        "title": "¿Quitar la firma?",
+        "content": "Los PDF que generes desde ahora saldrán sin firma."
+      }
+    }
   }
 }

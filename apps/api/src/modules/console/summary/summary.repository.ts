@@ -1,4 +1,4 @@
-import { asc, count, eq } from 'drizzle-orm';
+import { asc, count, eq, and, isNull } from 'drizzle-orm';
 import type { Database } from '../../../db';
 import {
   clients,
@@ -57,7 +57,10 @@ export class SummaryRepository {
 
   async countsFor(organizationId: string) {
     const [[productRow], [clientRow], [eventRow], byStage] = await Promise.all([
-      this.db.select({ n: count() }).from(products).where(eq(products.tenantId, organizationId)),
+      this.db
+        .select({ n: count() })
+        .from(products)
+        .where(and(eq(products.tenantId, organizationId), isNull(products.deletedAt))),
       this.db.select({ n: count() }).from(clients).where(eq(clients.tenantId, organizationId)),
       this.db.select({ n: count() }).from(events).where(eq(events.tenantId, organizationId)),
       this.db

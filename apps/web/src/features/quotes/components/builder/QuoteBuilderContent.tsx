@@ -52,6 +52,7 @@ interface QuoteBuilderContentProps {
   assignedToName?: string | null;
   catalog: Product[];
   eventTypes: EventType[];
+  createdAt?: Date | string;
 }
 
 export function QuoteBuilderContent({
@@ -64,6 +65,7 @@ export function QuoteBuilderContent({
   assignedToName,
   catalog,
   eventTypes,
+  createdAt,
 }: QuoteBuilderContentProps) {
   const { t } = useTranslation('quotes');
   const { t: tc } = useTranslation('common');
@@ -301,6 +303,7 @@ export function QuoteBuilderContent({
         eventTypes={eventTypes}
         totals={builderTotals}
         readOnly={readOnly}
+        quoteCreatedAt={createdAt}
       />
     </div>
   );

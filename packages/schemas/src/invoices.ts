@@ -16,6 +16,19 @@ export type InvoiceStatus = z.infer<typeof invoiceStatusSchema>;
 export const INVOICE_PREFIX_MAX = 10;
 export const INVOICE_VOID_REASON_MAX = 500;
 export const INVOICE_NOTES_MAX = 1000;
+export const INVOICE_SIGNATURE_TEXT_MAX = 60;
+export const INVOICE_SIGNATURE_MAX_SIZE_BYTES = 2 * 1024 * 1024;
+export const INVOICE_SIGNATURE_ALLOWED_MIME_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+] as const;
+
+const signatureText = z
+  .string()
+  .trim()
+  .max(INVOICE_SIGNATURE_TEXT_MAX, 'invoices:validation.signatureTextTooLong')
+  .default('');
 
 export const invoicesListQuerySchema = listQuerySchema.extend({
   sortBy: z.enum(['issuedAt', 'total', 'number']).default('issuedAt'),
@@ -61,5 +74,7 @@ export const updateInvoiceSettingsSchema = z.object({
     ),
   settlement: invoiceSettlementSchema,
   notes: z.string().trim().max(INVOICE_NOTES_MAX, 'invoices:validation.notesTooLong').default(''),
+  signatureName: signatureText,
+  signatureTitle: signatureText,
 });
 export type UpdateInvoiceSettingsInput = z.infer<typeof updateInvoiceSettingsSchema>;

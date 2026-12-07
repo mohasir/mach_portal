@@ -15,11 +15,12 @@ export const paymentMethodsRouter = router({
     paymentMethodsModule(ctx).list(),
   ),
 
-  // Payments are registered and filtered by method.
+  // Payments are registered and filtered by method, and invoices carry one as instructions.
   options: guardedProcedureAnyOf(
     { [RESOURCES.PAYMENT_METHOD]: [ACTIONS.READ] },
     { [RESOURCES.PAYMENT]: [ACTIONS.CREATE] },
     { [RESOURCES.PAYMENT]: [ACTIONS.READ] },
+    { [RESOURCES.INVOICE]: [ACTIONS.CREATE] },
   )
     .input(z.object({ includeInactive: z.boolean().optional() }).optional())
     .query(({ ctx, input }) => paymentMethodsModule(ctx).options(input)),

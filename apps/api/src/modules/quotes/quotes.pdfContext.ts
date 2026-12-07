@@ -11,6 +11,8 @@ export type QuotePdfContext = {
   organizationName: string;
   currency: string;
   branding: Branding;
+  // Without the module, a stored event date, type or time is not printed.
+  eventsActive: boolean;
   client: {
     name: string;
     address: string | null;
@@ -25,6 +27,7 @@ export class QuotePdfContextRepository {
     private db: Executor,
     private tenantId: string,
     private includeDocument = false,
+    private eventsActive = false,
   ) {}
 
   async load(clientId: string): Promise<QuotePdfContext> {
@@ -53,6 +56,7 @@ export class QuotePdfContextRepository {
     return {
       client: { ...client!, documentNumber: this.includeDocument ? client!.documentNumber : null },
       tenantId: this.tenantId,
+      eventsActive: this.eventsActive,
       organizationName: org!.name,
       currency: settings?.currency ?? DEFAULT_CURRENCY,
       branding: await getBranding(this.db, this.tenantId),

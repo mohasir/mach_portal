@@ -176,6 +176,20 @@
       "when": 1796594359643,
       "tag": "0024_invoice_pdf",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796620497282,
+      "tag": "0025_invoice_signature",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796662700696,
+      "tag": "0026_catalog_soft_delete",
+      "breakpoints": true
     }
   ]
 }

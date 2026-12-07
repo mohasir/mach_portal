@@ -206,7 +206,9 @@ export class EventsService {
     if (!event) throw notFound();
     await this.assertOpen(eventId);
 
-    const quoteLines = await this.quotesRepo.findLinesByQuoteId(event.quoteId);
+    const { lineRows: quoteLines, optionRows } = await this.quotesRepo.findLinesWithOptions(
+      event.quoteId,
+    );
     const byLineId = new Map(input.selections.map((s) => [s.quoteLineId, s]));
     const productIdByLineId = new Map(quoteLines.map((l) => [l.id, l.productId]));
 
@@ -224,7 +226,10 @@ export class EventsService {
     }
     for (const [lineId, selections] of grouped) {
       const productId = productIdByLineId.get(lineId)!;
-      if (!validateLineSelections(productId, selections, ctx)) throw invalidSelections();
+      const kept = new Set(
+        optionRows.filter((row) => row.quoteLineId === lineId).map((row) => row.optionId),
+      );
+      if (!validateLineSelections(productId, selections, ctx, kept)) throw invalidSelections();
     }
 
     const updated = await this.repo.updateSelections(eventId, input.selections, userId);

@@ -648,7 +648,13 @@ describe('verifyMultitenant on corrupted data', () => {
     await db.sql`ALTER TABLE clients ALTER COLUMN tenant_id DROP NOT NULL`;
     await db.sql`INSERT INTO clients (name) VALUES ('orphan')`;
     await db.sql`INSERT INTO "user" (id, name, email) VALUES ('u_lost', 'l', 'lost@x.test')`;
-    await db.sql`ALTER TABLE products DROP CONSTRAINT products_tenant_name_unique`;
+    // A deleted product frees its name, so a live one may repeat it.
+    await db.sql`INSERT INTO products (tenant_id, name, uom_id, tax_rate, deleted_at)
+                 SELECT ${org!.id}, 'Tacos', id, 0, now() FROM units_of_measure WHERE tenant_id = ${org!.id} LIMIT 1`;
+    expect((await verifyMultitenant(db.url)).problems).not.toContain(
+      'products: 1 duplicated value(s) of (tenant_id, name)',
+    );
+    await db.sql`DROP INDEX products_tenant_name_unique`;
     await db.sql`INSERT INTO products (tenant_id, name, uom_id, tax_rate)
                  SELECT ${org!.id}, 'Tacos', id, 0 FROM units_of_measure WHERE tenant_id = ${org!.id} LIMIT 1`;
 

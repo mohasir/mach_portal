@@ -19,6 +19,9 @@ describe('invoicing settings', () => {
       prefix: 'INV',
       settlement: 'ask',
       notes: '',
+      signatureUrl: null,
+      signatureName: '',
+      signatureTitle: '',
     });
   });
 
@@ -32,6 +35,9 @@ describe('invoicing settings', () => {
       prefix: 'FAC',
       settlement: 'always',
       notes: '',
+      signatureUrl: null,
+      signatureName: '',
+      signatureTitle: '',
     });
     expect(await api.invoices.createOptions()).toEqual({ settlement: 'always' });
 
@@ -72,6 +78,9 @@ describe('invoicing settings', () => {
       prefix: 'INV',
       settlement: 'ask',
       notes: '',
+      signatureUrl: null,
+      signatureName: '',
+      signatureTitle: '',
     });
   });
 
@@ -85,5 +94,7 @@ describe('invoicing settings', () => {
       code: 'FORBIDDEN',
     });
     expect(await api.createOptions()).toEqual({ settlement: 'ask' });
+    // The invoice carries a payment method, so who invoices can list them.
+    await expect(callerFor(tenant, me).paymentMethods.options()).resolves.toBeInstanceOf(Array);
   });
 });

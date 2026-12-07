@@ -389,8 +389,10 @@ export async function verifyMultitenant(
           continue;
         }
         const list = cols.map(q).join(', ');
+        // Deleted rows are outside the unique index. The column is absent before the migration.
+        const live = hasColumn(table, 'deleted_at') ? ' WHERE deleted_at IS NULL' : '';
         const n = await count(
-          `SELECT count(*)::int AS n FROM (SELECT 1 FROM ${q(table)} GROUP BY ${list} HAVING count(*) > 1) d`,
+          `SELECT count(*)::int AS n FROM (SELECT 1 FROM ${q(table)}${live} GROUP BY ${list} HAVING count(*) > 1) d`,
         );
         if (n > 0) problems.push(`${table}: ${n} duplicated value(s) of (${cols.join(', ')})`);
       }

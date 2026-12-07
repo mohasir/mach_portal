@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { TRPCError } from '@trpc/server';
 import type { ConsoleUpdateBrandingInput } from '@repo/schemas';
 import type { Database } from '../../../db';
+import { tenantLocation } from '../../../db/schema';
+import { tenantEq } from '../../../lib/tenancy/tenantEq';
 import { recordPlatformAudit } from '../../../core/trpc/platformAudit';
 import { runInBackground } from '../../../lib/background';
 import { AppError, ErrorCodes } from '../../../lib/errors';
@@ -21,6 +23,17 @@ export class ConsoleBrandingService {
   async get({ organizationId }: { organizationId: string }): Promise<BrandingResource> {
     const org = await this.requireOrganization(organizationId);
     return brandingResource(await getBranding(this.db, org.id));
+  }
+
+  // Phone fields of the console start at the country the organization operates in.
+  async operatingCountry({ organizationId }: { organizationId: string }) {
+    const org = await this.requireOrganization(organizationId);
+    const [location] = await this.db
+      .select({ country: tenantLocation.country })
+      .from(tenantLocation)
+      .where(tenantEq(tenantLocation, org.id))
+      .limit(1);
+    return { country: location?.country ?? null };
   }
 
   async update(

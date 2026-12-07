@@ -1,5 +1,7 @@
+import { formatPhone } from '@repo/geo';
 import {
   BRAND_TEXT_MAX,
+  isCatalogItemOffered,
   summarizeLineTaxes,
   type BrandLocale,
   type QuotePdfTemplateContent,
@@ -37,22 +39,27 @@ function formatGroupTitle(
 // line's options may still be unresolved at quote time (chosen later, at the event) or
 // already resolved, but either way the client sees the product's full menu, not just
 // whatever happens to be selected internally.
-function buildItemDetails(product: ProductWithGroups, locale: BrandLocale): QuotePdfDetailBlock[] {
-  return product.optionGroups
-    .filter((group) => group.isActive)
-    .flatMap((group) => {
-      const block = {
-        title: formatGroupTitle(group, locale),
-        options: group.options.filter((o) => o.isActive).map((o) => o.name),
-      };
-      return block.options.length > 0 ? [block] : [];
-    });
+function buildItemDetails(
+  product: ProductWithGroups,
+  locale: BrandLocale,
+  quoteCreatedAt: Date,
+): QuotePdfDetailBlock[] {
+  const offered = (item: { isActive: boolean; deletedAt: Date | null }) =>
+    isCatalogItemOffered(item, quoteCreatedAt);
+  return product.optionGroups.filter(offered).flatMap((group) => {
+    const block = {
+      title: formatGroupTitle(group, locale),
+      options: group.options.filter(offered).map((o) => o.name),
+    };
+    return block.options.length > 0 ? [block] : [];
+  });
 }
 
 function buildItems(
   lines: QuoteLineDetail[],
   catalog: ProductWithGroups[],
   locale: BrandLocale,
+  quoteCreatedAt: Date,
 ): QuotePdfItem[] {
   return lines.flatMap((line) => {
     const product = catalog.find((p) => p.id === line.productId);
@@ -63,7 +70,7 @@ function buildItems(
         description: product.name,
         quantity: line.quantity,
         total: line.subtotal / 100,
-        details: buildItemDetails(product, locale),
+        details: buildItemDetails(product, locale, quoteCreatedAt),
       },
     ];
   });
@@ -173,7 +180,7 @@ function buildClient({ client }: QuotePdfContext): QuotePdfClient {
   const details = configured({
     document_number: client.documentNumber,
     address: client.address,
-    phone: client.phone,
+    phone: client.phone && formatPhone(client.phone),
     email: client.email,
   });
   return {
@@ -193,7 +200,7 @@ export function buildOrganization({
       tax_id: branding.taxId,
       address: branding.address,
       email: branding.email,
-      phone: branding.phone,
+      phone: branding.phone && formatPhone(branding.phone),
       social: branding.social,
     }),
   };
@@ -221,11 +228,16 @@ export function buildQuotePdfPayload(
   const { locale } = context.branding;
   const brand = buildBrand(context);
   const footer = buildFooter(context);
-  const items = buildItems(lines, catalog, locale);
+  const items = buildItems(lines, catalog, locale, quoteRow.createdAt);
   const location = formatQuotePlace(quoteRow);
-  const hasEventInfo = Boolean(
-    quoteRow.eventDate ?? quoteRow.eventTypeName ?? quoteRow.eventTime ?? location,
-  );
+  const schedule = context.eventsActive
+    ? {
+        date: quoteRow.eventDate ?? undefined,
+        type: quoteRow.eventTypeName ?? undefined,
+        time: quoteRow.eventTime ?? undefined,
+      }
+    : {};
+  const hasEventInfo = Boolean(Object.values(schedule).some(Boolean) || location);
 
   return {
     template: 'quote',
@@ -244,14 +256,7 @@ export function buildQuotePdfPayload(
     ),
     document_number: quoteRow.number,
     client: buildClient(context),
-    event: hasEventInfo
-      ? {
-          date: quoteRow.eventDate ?? undefined,
-          type: quoteRow.eventTypeName ?? undefined,
-          time: quoteRow.eventTime ?? undefined,
-          location,
-        }
-      : undefined,
+    event: hasEventInfo ? { ...schedule, location } : undefined,
     services: template?.services.length ? template.services : undefined,
     items,
     terms_and_conditions: template?.termsAndConditions.length

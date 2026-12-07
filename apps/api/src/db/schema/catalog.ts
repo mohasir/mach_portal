@@ -11,6 +11,7 @@ import {
   index,
   uniqueIndex,
   check,
+  timestamp,
 } from 'drizzle-orm/pg-core';
 import { tenantId } from './tenantColumn';
 import { productCategories } from './productCategories';
@@ -47,13 +48,17 @@ export const products = pgTable(
     // An exempt product quotes at 0% whatever its rate says, so the rate survives toggling it.
     taxRate: numeric('tax_rate', { mode: 'number', precision: 6, scale: 5 }).notNull(),
     taxExempt: boolean('tax_exempt').default(false).notNull(),
+    // Deleted rows stay for the quotes and events that reference them.
+    deletedAt: timestamp('deleted_at'),
   },
   (t) => [
-    unique('products_tenant_name_unique').on(t.tenantId, t.name),
+    uniqueIndex('products_tenant_name_unique')
+      .on(t.tenantId, t.name)
+      .where(sql`${t.deletedAt} IS NULL`),
     // "ab-1" and "AB-1" would read as the same SKU; products without one do not collide.
     uniqueIndex('products_tenant_sku_uidx')
       .on(t.tenantId, sql`lower(${t.sku})`)
-      .where(sql`${t.sku} IS NOT NULL`),
+      .where(sql`${t.sku} IS NOT NULL AND ${t.deletedAt} IS NULL`),
     index('products_uom_idx').on(t.uomId),
     index('products_category_idx').on(t.categoryId),
     check('products_min_quantity_check', sql`min_quantity >= 1`),
@@ -94,6 +99,7 @@ export const optionGroups = pgTable(
     maxSelect: integer('max_select'),
     isActive: boolean('is_active').default(true).notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
+    deletedAt: timestamp('deleted_at'),
   },
   (t) => [index('option_groups_tenant_idx').on(t.tenantId), tenantIsolationPolicy('option_groups')],
 ).enableRLS();
@@ -110,6 +116,7 @@ export const options = pgTable(
     description: text('description'),
     isActive: boolean('is_active').default(true).notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
+    deletedAt: timestamp('deleted_at'),
   },
   (t) => [index('options_tenant_idx').on(t.tenantId), tenantIsolationPolicy('options')],
 ).enableRLS();

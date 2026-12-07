@@ -10,12 +10,23 @@ export function validateLineSelections(
   productId: string,
   selections: QuoteLineSelectionInput[],
   ctx: CatalogContext,
+  // Options the line already holds: they may stay even if no longer offered.
+  keptOptionIds: ReadonlySet<string> = new Set(),
 ): boolean {
   for (const selection of selections) {
     const group = ctx.groups.find(
       (g) => g.id === selection.optionGroupId && g.productId === productId,
     );
-    if (!group?.isActive) return false;
+    if (!group) return false;
+    if (!group.isActive) {
+      const onlyKept = selection.optionIds.every(
+        (id) =>
+          keptOptionIds.has(id) &&
+          ctx.options.some((o) => o.id === id && o.optionGroupId === group.id),
+      );
+      if (!onlyKept) return false;
+      continue;
+    }
 
     if (group.selectionType === 'included') {
       if (selection.optionIds.length > 0) return false;
@@ -25,7 +36,7 @@ export function validateLineSelections(
 
     for (const optionId of selection.optionIds) {
       const option = ctx.options.find((o) => o.id === optionId && o.optionGroupId === group.id);
-      if (!option?.isActive) return false;
+      if (!option || (!option.isActive && !keptOptionIds.has(optionId))) return false;
     }
   }
   return true;
@@ -66,5 +77,19 @@ export function matchStoredLines<
       line.selections,
     );
     return available.get(key)?.shift();
+  });
+}
+
+// The options each edited line may keep: those of the stored line it replaces. Each stored line
+// backs at most one edited line, so an added line gets none.
+export function keptOptionIdsByLine(
+  edited: readonly QuoteLineInput[],
+  replaced: ReadonlyArray<{ productId: string; selections: QuoteLineInput['selections'] }>,
+): ReadonlySet<string>[] {
+  const available = [...replaced];
+  return edited.map((line) => {
+    const index = available.findIndex((stored) => stored.productId === line.productId);
+    const [stored] = index < 0 ? [] : available.splice(index, 1);
+    return new Set(stored?.selections.flatMap((s) => s.optionIds) ?? []);
   });
 }

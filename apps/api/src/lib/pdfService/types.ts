@@ -104,6 +104,12 @@ export interface InvoicePdfPaymentInstructions {
   details?: string[];
 }
 
+export interface InvoicePdfSignature {
+  url: string;
+  name?: string;
+  title?: string;
+}
+
 export interface InvoicePdfRequest {
   template: 'invoice';
   tenant_id: string;
@@ -120,6 +126,7 @@ export interface InvoicePdfRequest {
   items: InvoicePdfItem[];
   payment_instructions?: InvoicePdfPaymentInstructions;
   notes?: string;
+  signature?: InvoicePdfSignature;
 }
 
 export interface QuotePdfResponse {

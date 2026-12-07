@@ -2,12 +2,8 @@
 import { useEffect } from 'react';
 import { Button, Form } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
-import { ACTIONS, RESOURCES } from '@repo/guards';
 import type { UpdateOptionGroupInput } from '@repo/schemas';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
-import { useActionConfirm } from '@/components/shared/ConfirmDialogs';
-import { useCan } from '@/lib/auth/useCan';
 import { useOptionGroupMutations } from '../hooks/useOptionGroupMutations';
 import { OptionGroupForm } from './OptionGroupForm';
 import type { CatalogOptionGroup } from '../types';
@@ -26,12 +22,7 @@ export function OptionGroupFormModal({
   onClose,
 }: OptionGroupFormModalProps) {
   const { t } = useTranslation('catalog');
-  const { createOptionGroup, updateOptionGroup, deleteOptionGroup, isDeleting, isPending } =
-    useOptionGroupMutations();
-  const can = useCan();
-  const [confirm, confirmContextHolder] = useActionConfirm();
-  const canDelete =
-    !!group && !group.isUsed && can({ [RESOURCES.PRODUCT_OPTION]: [ACTIONS.DELETE] });
+  const { createOptionGroup, updateOptionGroup, isPending } = useOptionGroupMutations();
   const [form] = Form.useForm<UpdateOptionGroupInput>();
 
   useEffect(() => {
@@ -48,18 +39,6 @@ export function OptionGroupFormModal({
     }
   };
 
-  const onDelete = () =>
-    group &&
-    confirm({
-      title: t('optionGroup.deleteConfirm.title'),
-      content: t('optionGroup.deleteConfirm.content'),
-      danger: true,
-      onOk: async () => {
-        await deleteOptionGroup(group.id);
-        onClose();
-      },
-    });
-
   return (
     <>
       <WrapperDialog
@@ -72,18 +51,6 @@ export function OptionGroupFormModal({
             <Button type="primary" block loading={isPending} onClick={() => form.submit()}>
               {t('form.save')}
             </Button>
-            {canDelete && (
-              <Button
-                danger
-                block
-                className="mt-2"
-                icon={<Trash2 size={16} />}
-                loading={isDeleting}
-                onClick={onDelete}
-              >
-                {t('actions.deletePermanently')}
-              </Button>
-            )}
           </div>
         }
       >
@@ -106,7 +73,6 @@ export function OptionGroupFormModal({
           </div>
         )}
       </WrapperDialog>
-      {confirmContextHolder}
     </>
   );
 }

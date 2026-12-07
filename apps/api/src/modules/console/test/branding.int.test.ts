@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { platformAuditLog, tenantBranding } from '../../../db/schema';
+import { platformAuditLog, tenantBranding, tenantLocation } from '../../../db/schema';
 import { createTestTenant, createTestUser, resetDb, testDb } from '../../../test/db';
 import { consoleCallerFor } from '../../../test/trpcCaller';
 
@@ -59,6 +59,15 @@ describe('console.branding', () => {
     expect(saved.logoUrl).toBe('http://r2/logo.png');
     const [row] = await testDb.select().from(tenantBranding);
     expect(row!.logoKey).toBe('logo.png');
+  });
+
+  it('tells the country the organization operates in, if it has one', async () => {
+    const country = () => admin.console.branding.operatingCountry({ organizationId: orgId });
+    expect(await country()).toEqual({ country: null });
+    await testDb.insert(tenantLocation).values({ tenantId: orgId, country: 'NI' });
+    const other = (await createTestTenant('other-org')).id;
+    await testDb.insert(tenantLocation).values({ tenantId: other, country: 'US' });
+    expect(await country()).toEqual({ country: 'NI' });
   });
 
   it('rejects an unknown organization', async () => {

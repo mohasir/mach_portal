@@ -9,7 +9,7 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "duplicate": "Duplicate",
-    "deletePermanently": "Delete permanently"
+    "delete": "Delete"
   },
   "form": {
     "save": "Save"
@@ -25,9 +25,7 @@
     "pricePerUnit": "{{price}} per {{unit}}",
     "optionGroupsCount": "{{count}} sections",
     "priceTiersCount": "{{count}} packages",
-    "create": {
-      "title": "New {{item}}"
-    },
+    "create": { "title": "New {{item}}" },
     "edit": {
       "title": "Edit {{item}}"
     },
@@ -55,7 +53,8 @@
       "taxRate": "Tax",
       "taxRateCaption": "Applied to new lines of this {{item}}. Lines that were already quoted keep their rate.",
       "taxExempt": "Tax exempt",
-      "taxExemptCaption": "Quoted without tax, whatever the rate."
+      "taxExemptCaption": "Quoted without tax, whatever the rate.",
+      "advanced": "Advanced options"
     },
     "duplicateConfirm": {
       "title": "Duplicate this {{item}}?",
@@ -82,6 +81,10 @@
       "allCategories": "All categories",
       "noCategory": "No category",
       "emptyFiltered": "There are no {{items}} in this category"
+    },
+    "deleteConfirm": {
+      "title": "Delete this {{item}}?",
+      "content": "Its sections and items are deleted too. Quotes already using it keep it. This cannot be undone."
     }
   },
   "prices": {
@@ -108,10 +111,12 @@
     "noLimitShort": "no limit",
     "includedShort": "included",
     "create": { "title": "New section" },
-    "edit": { "title": "Edit section" },
+    "edit": {
+      "title": "Edit section"
+    },
     "deleteConfirm": {
       "title": "Delete this section permanently?",
-      "content": "All its items will be deleted too. This cannot be undone."
+      "content": "All its items are deleted too. Quotes already using it keep it. This cannot be undone."
     },
     "selectionType": {
       "select": "Selectable",
@@ -138,10 +143,12 @@
     "add": "New item",
     "empty": "No items",
     "create": { "title": "New item" },
-    "edit": { "title": "Edit item" },
+    "edit": {
+      "title": "Edit item"
+    },
     "deleteConfirm": {
       "title": "Delete this item permanently?",
-      "content": "This cannot be undone."
+      "content": "Quotes already using it keep it. This cannot be undone."
     },
     "form": {
       "name": "Name",
@@ -193,5 +200,8 @@
       "title": "Delete the image?",
       "content": "The image is permanently deleted."
     }
+  },
+  "retire": {
+    "title": "Deactivate or delete"
   }
 }

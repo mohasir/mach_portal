@@ -24,6 +24,7 @@ const disable = guardedProcedure({ [RESOURCES.PRODUCT]: [ACTIONS.DISABLE] });
 const enable = guardedProcedure({ [RESOURCES.PRODUCT]: [ACTIONS.ENABLE] });
 const deleteOption = guardedProcedure({ [RESOURCES.PRODUCT_OPTION]: [ACTIONS.DELETE] });
 const duplicate = guardedProcedure({ [RESOURCES.PRODUCT]: [ACTIONS.DUPLICATE] });
+const remove = guardedProcedure({ [RESOURCES.PRODUCT]: [ACTIONS.DELETE] });
 
 const requireOptions = requireFeature('configurableOptions');
 
@@ -115,8 +116,18 @@ const imagesRouter = router({
 export const productsRouter = router({
   list: read.query(({ ctx }) => productsModule(ctx).list()),
   catalog: read
-    .input(z.object({ includeInactive: z.boolean().default(true) }).optional())
-    .query(({ ctx, input }) => productsModule(ctx).catalog(input?.includeInactive ?? true)),
+    .input(
+      z
+        .object({
+          includeInactive: z.boolean().default(true),
+          includeDeleted: z.boolean().default(false),
+        })
+        .partial()
+        .optional(),
+    )
+    .query(({ ctx, input }) =>
+      productsModule(ctx).catalog(input?.includeInactive ?? true, input?.includeDeleted ?? false),
+    ),
 
   create: create
     .input(createProductSchema)
@@ -133,6 +144,9 @@ export const productsRouter = router({
   enable: enable
     .input(catalogIdSchema)
     .mutation(({ ctx, input }) => productsModule(ctx).toggleProductActive(input.id, true)),
+  delete: remove
+    .input(catalogIdSchema)
+    .mutation(({ ctx, input }) => productsModule(ctx).deleteProduct(input.id)),
   reorder: update
     .input(catalogReorderSchema)
     .mutation(({ ctx, input }) => productsModule(ctx).reorderProducts(input.ids)),
