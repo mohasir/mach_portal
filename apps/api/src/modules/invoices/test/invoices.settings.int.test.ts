@@ -18,6 +18,7 @@ describe('invoicing settings', () => {
     expect(await callerFor(tenant, { id: tenant.userId }).invoices.settings()).toEqual({
       prefix: 'INV',
       settlement: 'ask',
+      notes: '',
     });
   });
 
@@ -27,13 +28,30 @@ describe('invoicing settings', () => {
     const first = await api.invoices.create({ quoteId: seed.quoteId });
 
     await api.invoices.updateSettings({ prefix: 'FAC', settlement: 'always' });
-    expect(await api.invoices.settings()).toEqual({ prefix: 'FAC', settlement: 'always' });
+    expect(await api.invoices.settings()).toEqual({
+      prefix: 'FAC',
+      settlement: 'always',
+      notes: '',
+    });
     expect(await api.invoices.createOptions()).toEqual({ settlement: 'always' });
 
     await api.invoices.void({ id: first.id, reason: 'x' });
     const second = await api.invoices.create({ quoteId: seed.quoteId });
     expect(second.number).toBe('FAC-000002');
     expect((await api.invoices.getById({ id: first.id })).number).toBe('INV-000001');
+  });
+
+  it('saves the invoice notes and clears them when emptied', async () => {
+    const { tenant } = await seedInvoicingTenant('tenant-a');
+    const api = callerFor(tenant, { id: tenant.userId });
+    await api.invoices.updateSettings({
+      prefix: 'INV',
+      settlement: 'ask',
+      notes: 'Not a tax document',
+    });
+    expect((await api.invoices.settings()).notes).toBe('Not a tax document');
+    await api.invoices.updateSettings({ prefix: 'INV', settlement: 'ask', notes: '   ' });
+    expect((await api.invoices.settings()).notes).toBe('');
   });
 
   it('works before any invoice exists and keeps the numbering at one', async () => {
@@ -53,6 +71,7 @@ describe('invoicing settings', () => {
     expect(await callerFor(other, { id: other.userId }).invoices.settings()).toEqual({
       prefix: 'INV',
       settlement: 'ask',
+      notes: '',
     });
   });
 

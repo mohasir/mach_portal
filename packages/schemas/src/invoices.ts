@@ -15,6 +15,7 @@ export type InvoiceStatus = z.infer<typeof invoiceStatusSchema>;
 
 export const INVOICE_PREFIX_MAX = 10;
 export const INVOICE_VOID_REASON_MAX = 500;
+export const INVOICE_NOTES_MAX = 1000;
 
 export const invoicesListQuerySchema = listQuerySchema.extend({
   sortBy: z.enum(['issuedAt', 'total', 'number']).default('issuedAt'),
@@ -54,7 +55,11 @@ export const updateInvoiceSettingsSchema = z.object({
   prefix: z
     .string()
     .trim()
-    .regex(new RegExp(`^[A-Za-z0-9]{1,${INVOICE_PREFIX_MAX}}$`), 'invoices:validation.prefixInvalid'),
+    .regex(
+      new RegExp(`^[A-Za-z0-9]{1,${INVOICE_PREFIX_MAX}}$`),
+      'invoices:validation.prefixInvalid',
+    ),
   settlement: invoiceSettlementSchema,
+  notes: z.string().trim().max(INVOICE_NOTES_MAX, 'invoices:validation.notesTooLong').default(''),
 });
 export type UpdateInvoiceSettingsInput = z.infer<typeof updateInvoiceSettingsSchema>;

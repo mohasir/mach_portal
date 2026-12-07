@@ -26,9 +26,15 @@ export interface QuotePdfItem {
   details?: QuotePdfDetailBlock[];
 }
 
-export interface QuotePdfFee {
-  description: string;
+export interface PdfSummaryRow {
+  label: string;
   amount: number;
+}
+
+// The PDF service prints these rows as they come and never adds anything up.
+export interface PdfSummary {
+  rows?: PdfSummaryRow[];
+  total: { label?: string; amount: number };
 }
 
 export interface QuotePdfBrand {
@@ -36,7 +42,6 @@ export interface QuotePdfBrand {
   colors?: {
     primary?: string;
     on_primary?: string;
-    table_row_band?: string;
     muted_text?: string;
   };
   title?: string;
@@ -76,18 +81,45 @@ export interface QuotePdfRequest {
   currency: string;
   // YYYY-MM-DD
   issue_date: string;
-  totals: { total: number };
+  summary: PdfSummary;
   document_number: string;
   client: QuotePdfClient;
   event?: QuotePdfEventInfo;
   services?: QuotePdfServiceInfo[];
   items: QuotePdfItem[];
-  fees?: QuotePdfFee[];
-  deposit?: number;
   terms_and_conditions?: string[];
   validity_note?: string;
   dietary_note?: string;
   additional_notes?: string;
+}
+
+export interface InvoicePdfItem {
+  description: string;
+  quantity: number;
+  total: number;
+}
+
+export interface InvoicePdfPaymentInstructions {
+  name: string;
+  details?: string[];
+}
+
+export interface InvoicePdfRequest {
+  template: 'invoice';
+  tenant_id: string;
+  brand?: QuotePdfBrand;
+  organization: QuotePdfOrganization;
+  footer?: QuotePdfFooter;
+  locale: BrandLocale;
+  currency: string;
+  // YYYY-MM-DD
+  issue_date: string;
+  summary: PdfSummary;
+  document_number: string;
+  client: QuotePdfClient;
+  items: InvoicePdfItem[];
+  payment_instructions?: InvoicePdfPaymentInstructions;
+  notes?: string;
 }
 
 export interface QuotePdfResponse {

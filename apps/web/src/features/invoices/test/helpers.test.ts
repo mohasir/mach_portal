@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { INVOICE_STATUSES } from '@repo/schemas';
 import es from '@/locales/es/invoices.json';
 import en from '@/locales/en/invoices.json';
-import { canVoidInvoice, invoiceStatusColor } from '../helpers';
+import {
+  canDownloadInvoicePdf,
+  canRegenerateInvoicePdf,
+  canVoidInvoice,
+  invoiceStatusColor,
+} from '../helpers';
 
 describe('invoice status', () => {
   it('has a color and a name in both languages for every status', () => {
@@ -27,5 +32,35 @@ describe('canVoidInvoice', () => {
     expect(canVoidInvoice({ status: 'paid', canVoid: true })).toBe(true);
     expect(canVoidInvoice({ status: 'voided', canVoid: true })).toBe(false);
     expect(canVoidInvoice({ status: 'issued', canVoid: false })).toBe(false);
+  });
+});
+
+describe('invoice pdf', () => {
+  it('downloads the pdf of any invoice except a voided one', () => {
+    for (const status of ['issued', 'partial', 'paid'] as const)
+      expect(canDownloadInvoicePdf({ status }), status).toBe(true);
+    expect(canDownloadInvoicePdf({ status: 'voided' })).toBe(false);
+  });
+
+  it('regenerates only a live invoice that already has a pdf, with the permission', () => {
+    const live = { status: 'issued', canRegenerate: true, hasPdf: true } as const;
+    expect(canRegenerateInvoicePdf(live)).toBe(true);
+    expect(canRegenerateInvoicePdf({ ...live, status: 'voided' })).toBe(false);
+    expect(canRegenerateInvoicePdf({ ...live, canRegenerate: false })).toBe(false);
+    expect(canRegenerateInvoicePdf({ ...live, hasPdf: false })).toBe(false);
+  });
+
+  it('has the pdf and notes texts in both languages', () => {
+    for (const locale of [es, en]) {
+      for (const key of [
+        'downloadPdf',
+        'regeneratePdf',
+        'regenerateConfirmTitle',
+        'regenerateConfirmContent',
+      ] as const)
+        expect(locale.detail[key], key).toBeTruthy();
+      expect(locale.settings.notes).toBeTruthy();
+      expect(locale.settings.notesCaption).toBeTruthy();
+    }
   });
 });

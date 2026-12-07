@@ -135,7 +135,7 @@ export class InvoicesService {
   }
 
   async updateSettings(input: UpdateInvoiceSettingsInput) {
-    const result = await this.repo.updateSettings(input.prefix, input.settlement);
+    const result = await this.repo.updateSettings(input.prefix, input.settlement, input.notes);
     if (result === 'not-found') throw notFound(ErrorCodes.config.NOT_FOUND);
     return { ok: true };
   }

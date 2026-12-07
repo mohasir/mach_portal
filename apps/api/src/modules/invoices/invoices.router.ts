@@ -7,11 +7,11 @@ import {
   voidInvoiceSchema,
 } from '@repo/schemas';
 import { ACTIONS, RESOURCES, can, type ScopedAction } from '@repo/guards';
-import { router, guardedProcedure } from '../../core/trpc/trpc';
+import { router, guardedProcedure, guardedShortTxProcedure } from '../../core/trpc/trpc';
 import type { ResolvedAccess } from '../../lib/rbac/access';
 import { ownerIdFor } from '../../lib/rbac/ownerScope';
 import { quotePaymentOwnerId } from '../payments/payments.scope';
-import { invoicesModule } from './invoices.module';
+import { invoicesModule, invoicesPdfModule } from './invoices.module';
 import { invoiceOwnerId } from './invoices.scope';
 
 type AccessCtx = { user: { id: string }; access: ResolvedAccess };
@@ -71,6 +71,28 @@ export const invoicesRouter = router({
         invoiceOwnerId: invoiceScope(ctx, ACTIONS.CREATE),
         paymentOwnerId: quotePaymentOwnerId(ctx.access, ctx.user.id, ACTIONS.CREATE),
       }),
+    ),
+
+  // Short transactions: no connection is held while the external PDF service works.
+  generatePdf: guardedShortTxProcedure({ [RESOURCES.INVOICE]: [ACTIONS.READ] })
+    .input(z.object({ id: z.uuid() }))
+    .mutation(({ ctx, input }) =>
+      invoicesPdfModule(ctx).generate(input.id, invoiceScope(ctx, ACTIONS.READ)),
+    ),
+
+  // Same operation as `generatePdf`, gated by invoice.regenerate_pdf: forces a new PDF even when
+  // one is stored, so a branding or notes change reaches an invoice that already has a file.
+  // It returns what reading returns, so it never reaches further than invoice.read does.
+  regeneratePdf: guardedShortTxProcedure({
+    [RESOURCES.INVOICE]: [ACTIONS.READ, ACTIONS.REGENERATE_PDF],
+  })
+    .input(z.object({ id: z.uuid() }))
+    .mutation(({ ctx, input }) =>
+      invoicesPdfModule(ctx).generate(
+        input.id,
+        invoiceScope(ctx, ACTIONS.REGENERATE_PDF) ?? invoiceScope(ctx, ACTIONS.READ),
+        { force: true },
+      ),
     ),
 
   void: guardedProcedure({ [RESOURCES.INVOICE]: [ACTIONS.VOID] })

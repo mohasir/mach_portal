@@ -80,6 +80,8 @@
     "INVOICE_QUOTE_NOT_APPROVED": "Only approved, non-archived quotes can be invoiced",
     "INVOICE_ALREADY_INVOICED": "This quote already has an active invoice",
     "INVOICE_ALREADY_VOIDED": "The invoice is already voided",
+    "INVOICE_PDF_NOT_ALLOWED": "The PDF of a voided invoice cannot be generated",
+    "INVOICE_PDF_GENERATION_FAILED": "The invoice PDF could not be generated. Try again in a few minutes",
     "QUOTE_PDF_GENERATION_FAILED": "Couldn't generate the quote PDF. Try again in a few minutes",
     "QUOTE_PDF_NOT_ALLOWED": "The PDF can only be generated for a Sent or Approved quote",
     "QUOTE_HAS_PAYMENTS": "This quote already has recorded payments, so it can't be archived. Cancel it instead",

@@ -153,7 +153,7 @@ describe('buildQuotePdfPayload menu', () => {
   });
 });
 
-describe('buildQuotePdfPayload fees', () => {
+describe('buildQuotePdfPayload summary rows', () => {
   it('lists one tax per rate from the lines and skips untaxed rates', () => {
     const taxed = [
       { productId: 'p1', quantity: 1, subtotal: 10000, taxRate: 0.08875, taxAmount: 888 },
@@ -161,7 +161,7 @@ describe('buildQuotePdfPayload fees', () => {
       { productId: 'p1', quantity: 1, subtotal: 2000, taxRate: 0.08875, taxAmount: 177 },
       { productId: 'p1', quantity: 1, subtotal: 1000, taxRate: 0.16, taxAmount: 160 },
     ] as unknown as QuoteLineDetail[];
-    const { fees } = buildQuotePdfPayload(
+    const { summary } = buildQuotePdfPayload(
       { ...quoteRow, taxAmount: 1225 } as QuoteDetailRow,
       taxed,
       [],
@@ -169,14 +169,15 @@ describe('buildQuotePdfPayload fees', () => {
       undefined,
       context,
     );
-    expect(fees).toEqual([
-      { description: 'Tax (8.88%)', amount: 10.65 },
-      { description: 'Tax (16%)', amount: 1.6 },
+    expect(summary.rows).toEqual([
+      { label: 'Subtotal', amount: 180 },
+      { label: 'Tax (8.88%)', amount: 10.65 },
+      { label: 'Tax (16%)', amount: 1.6 },
     ]);
   });
 
   it('still lists the stored tax of a quote whose lines carry none of it', () => {
-    const { fees } = buildQuotePdfPayload(
+    const { summary } = buildQuotePdfPayload(
       { ...quoteRow, taxAmount: 900 } as QuoteDetailRow,
       [],
       [],
@@ -184,7 +185,31 @@ describe('buildQuotePdfPayload fees', () => {
       undefined,
       context,
     );
-    expect(fees).toEqual([{ description: 'Tax', amount: 9 }]);
+    expect(summary.rows).toEqual([
+      { label: 'Subtotal', amount: 0 },
+      { label: 'Tax', amount: 9 },
+    ]);
+  });
+
+  it('folds the rows beyond the limit of the PDF service into one that keeps the sum', () => {
+    const charges = Array.from({ length: 12 }, (_, i) => ({
+      name: `Charge ${i + 1}`,
+      kind: 'fixed',
+      value: 100,
+      amount: 100,
+    })) as unknown as QuoteChargeDetail[];
+    const { summary } = buildQuotePdfPayload(
+      quoteRow as QuoteDetailRow,
+      [],
+      charges,
+      [product([])],
+      undefined,
+      context,
+    );
+    expect(summary.rows).toHaveLength(10);
+    expect(summary.rows?.[0]).toEqual({ label: 'Subtotal', amount: 0 });
+    expect(summary.rows?.at(-1)).toEqual({ label: 'Other', amount: 4 });
+    expect(summary.rows?.slice(1, -1)).toHaveLength(8);
   });
 
   it('lists every applied charge after the tax, with its rate when it is a percent', () => {
@@ -193,7 +218,7 @@ describe('buildQuotePdfPayload fees', () => {
       { name: 'Recargo por tarjeta', kind: 'percent', value: 0.045, amount: 495 },
       { name: 'Sin monto', kind: 'fixed', value: 0, amount: 0 },
     ] as unknown as QuoteChargeDetail[];
-    const { fees } = buildQuotePdfPayload(
+    const { summary } = buildQuotePdfPayload(
       { ...quoteRow, taxAmount: 1000 } as QuoteDetailRow,
       [
         { productId: 'p1', quantity: 1, subtotal: 10000, taxRate: 0.1, taxAmount: 1000 },
@@ -203,10 +228,11 @@ describe('buildQuotePdfPayload fees', () => {
       undefined,
       context,
     );
-    expect(fees).toEqual([
-      { description: 'Tax (10%)', amount: 10 },
-      { description: 'Flete', amount: 25 },
-      { description: 'Recargo por tarjeta (4.5%)', amount: 4.95 },
+    expect(summary.rows).toEqual([
+      { label: 'Subtotal', amount: 100 },
+      { label: 'Tax (10%)', amount: 10 },
+      { label: 'Flete', amount: 25 },
+      { label: 'Recargo por tarjeta (4.5%)', amount: 4.95 },
     ]);
   });
 });
@@ -245,11 +271,14 @@ const priced = ({ lines: totalsLines, charges = [] }: PricingCase, discount: Dis
 
 const toCents = (amount: number) => Math.round(amount * 100);
 
-const printedTotalCents = ({ items, fees = [] }: ReturnType<typeof buildQuotePdfPayload>) =>
-  [...items.map((i) => i.total), ...fees.map((f) => f.amount)].reduce(
-    (sum, amount) => sum + toCents(amount),
-    0,
-  );
+// The deposit is a reference row: it is part of the total, not an addition to it.
+const printedTotalCents = ({ items, summary }: ReturnType<typeof buildQuotePdfPayload>) =>
+  [
+    ...items.map((i) => i.total),
+    ...(summary.rows ?? [])
+      .filter((row) => row.label !== 'Subtotal' && !row.label.startsWith('Deposit'))
+      .map((row) => row.amount),
+  ].reduce((sum, amount) => sum + toCents(amount), 0);
 
 describe('buildQuotePdfPayload discount', () => {
   const untaxed = [{ subtotal: 100000, taxRate: 0 }];
@@ -281,24 +310,28 @@ describe('buildQuotePdfPayload discount', () => {
     it.each(discounts)('adds up to the quote total with %s', (_name, discount) => {
       const { totals, payload } = priced(pricing, discount);
       expect(printedTotalCents(payload)).toBe(totals.total);
+      expect(payload.summary.total).toEqual({ amount: totals.total / 100 });
     });
   });
 
-  it('lists the discount as a negative fee ahead of the other fees', () => {
+  it('lists the discount as a negative row ahead of the taxes and charges', () => {
     const { payload } = priced(
       { lines: mixed, charges },
       { discountType: 'fixed', discountValue: 10000 },
     );
-    expect(payload.fees).toEqual([
-      { description: 'Discount', amount: -100 },
-      { description: 'Tax (8.25%)', amount: 44.55 },
-      { description: 'Charge 1', amount: 50 },
-      { description: 'Charge 2 (3%)', amount: 28.34 },
+    expect(payload.summary.rows?.slice(0, -1)).toEqual([
+      { label: 'Subtotal', amount: 1000 },
+      { label: 'Discount', amount: -100 },
+      { label: 'Tax (8.25%)', amount: 44.55 },
+      { label: 'Charge 1', amount: 50 },
+      { label: 'Charge 2 (3%)', amount: 28.34 },
     ]);
+    expect(payload.summary.rows?.at(-1)?.label).toBe('Deposit (50%)');
   });
 
-  it('omits the discount fee when there is no discount', () => {
-    expect(priced({ lines: untaxed }, {}).payload.fees).toBeUndefined();
+  it('omits the discount row when there is no discount', () => {
+    const labels = priced({ lines: untaxed }, {}).payload.summary.rows?.map((r) => r.label);
+    expect(labels).not.toContain('Discount');
   });
 });
 
@@ -349,8 +382,9 @@ describe('buildQuotePdfPayload organization', () => {
       tenant_id: 'org_1',
       locale: 'en',
       currency: 'USD',
-      totals: { total: 1234.56 },
+      summary: { total: { amount: 1234.56 } },
     });
+    expect(payload.summary.rows).toBeUndefined();
     expect(payload.organization).toEqual({ name: 'Acme' });
     expect(payload).not.toHaveProperty('brand');
     expect(payload).not.toHaveProperty('footer');
@@ -384,7 +418,6 @@ describe('buildQuotePdfPayload organization', () => {
       colors: {
         primary: '#111111',
         on_primary: '#222222',
-        table_row_band: '#333333',
         muted_text: '#444444',
       },
       title: 'Proforma',
@@ -437,12 +470,16 @@ describe('buildQuotePdfPayload organization', () => {
       'Base (Incluido)',
       'Salsas (Elige hasta 2)',
     ]);
-    expect(payload.fees?.map((f) => f.description)).toEqual(['Descuento', 'Impuesto (7%)']);
+    expect(payload.summary.rows?.map((r) => r.label)).toEqual([
+      'Subtotal',
+      'Descuento',
+      'Impuesto (7%)',
+    ]);
   });
 
   it('writes the tax without a rate in Spanish', () => {
     const payload = build({ branding: { ...branding, locale: 'es' } }, { taxAmount: 900 });
-    expect(payload.fees).toEqual([{ description: 'Impuesto', amount: 9 }]);
+    expect(payload.summary.rows?.map((r) => r.label)).toEqual(['Subtotal', 'Impuesto']);
   });
 });
 

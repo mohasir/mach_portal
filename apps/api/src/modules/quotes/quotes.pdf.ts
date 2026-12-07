@@ -8,7 +8,8 @@ import type {
   QuotePdfBrand,
   QuotePdfClient,
   QuotePdfDetailBlock,
-  QuotePdfFee,
+  PdfSummary,
+  PdfSummaryRow,
   QuotePdfFooter,
   QuotePdfItem,
   QuotePdfOrganization,
@@ -68,55 +69,92 @@ function buildItems(
   });
 }
 
-const percentLabel = (rate: number) => `${Math.round(rate * 10000) / 100}%`;
+export const percentLabel = (rate: number) => `${Math.round(rate * 10000) / 100}%`;
 
-function buildFees(
+// The PDF service prints exactly the rows it receives, so they must add up to the total here.
+const SUMMARY_ROWS_MAX = 10;
+
+export interface SummaryEntry {
+  label: string;
+  cents: number;
+}
+
+export function buildSummary(
+  entries: SummaryEntry[],
+  itemsCents: number,
+  totalCents: number,
+  locale: BrandLocale,
+): PdfSummary {
+  const labels = QUOTE_PDF_LABELS[locale];
+  const all = entries.length > 0 ? [{ label: labels.subtotal, cents: itemsCents }, ...entries] : [];
+  const kept =
+    all.length > SUMMARY_ROWS_MAX
+      ? [
+          ...all.slice(0, SUMMARY_ROWS_MAX - 1),
+          {
+            label: labels.other,
+            cents: all.slice(SUMMARY_ROWS_MAX - 1).reduce((sum, e) => sum + e.cents, 0),
+          },
+        ]
+      : all;
+  const rows: PdfSummaryRow[] = kept.map((e) => ({
+    label: fit(e.label, 60),
+    amount: e.cents / 100,
+  }));
+  return { ...(rows.length > 0 && { rows }), total: { amount: totalCents / 100 } };
+}
+
+function buildSummaryEntries(
   quoteRow: QuoteDetailRow,
   lines: QuoteLineDetail[],
   charges: QuoteChargeDetail[],
   locale: BrandLocale,
-): QuotePdfFee[] | undefined {
+): SummaryEntry[] {
   const labels = QUOTE_PDF_LABELS[locale];
-  const fees: QuotePdfFee[] = [];
+  const entries: SummaryEntry[] = [];
 
-  // Items are sent at their gross subtotal and the PDF service totals items plus fees.
   if (quoteRow.discountAmount > 0) {
-    fees.push({
-      description: labels.discount,
-      amount: -quoteRow.discountAmount / 100,
-    });
+    entries.push({ label: labels.discount, cents: -quoteRow.discountAmount });
   }
 
   for (const { taxRate, taxAmount } of summarizeLineTaxes(lines, quoteRow.taxAmount)) {
     if (taxRate === null) {
-      if (taxAmount !== 0) fees.push({ description: labels.tax, amount: taxAmount / 100 });
+      if (taxAmount !== 0) entries.push({ label: labels.tax, cents: taxAmount });
       continue;
     }
     if (taxAmount <= 0) continue;
-    fees.push({ description: `${labels.tax} (${percentLabel(taxRate)})`, amount: taxAmount / 100 });
+    entries.push({ label: `${labels.tax} (${percentLabel(taxRate)})`, cents: taxAmount });
   }
 
   for (const charge of charges) {
     if (charge.amount <= 0) continue;
-    const description =
+    const label =
       charge.kind === 'percent' ? `${charge.name} (${percentLabel(charge.value)})` : charge.name;
-    fees.push({ description, amount: charge.amount / 100 });
+    entries.push({ label, cents: charge.amount });
   }
 
-  return fees.length > 0 ? fees : undefined;
+  if (quoteRow.depositAmount > 0) {
+    entries.push({
+      label: `${labels.deposit} (${percentLabel(quoteRow.depositRate)})`,
+      cents: quoteRow.depositAmount,
+    });
+  }
+
+  return entries;
 }
 
 // Only configured values travel: the PDF service rejects blank ones and has its own defaults.
-const configured = <T extends Record<string, unknown>>(values: T) =>
+export const configured = <T extends Record<string, unknown>>(values: T) =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => Boolean(value))) as {
     [K in keyof T]?: NonNullable<T[K]>;
   };
 
-function buildBrand({ branding }: QuotePdfContext): QuotePdfBrand | undefined {
+export function buildBrand({
+  branding,
+}: Pick<QuotePdfContext, 'branding'>): QuotePdfBrand | undefined {
   const colors = configured({
     primary: branding.colorPrimary,
     on_primary: branding.colorOnPrimary,
-    table_row_band: branding.colorTableRowBand,
     muted_text: branding.colorMutedText,
   });
   const brand = configured({
@@ -128,7 +166,8 @@ function buildBrand({ branding }: QuotePdfContext): QuotePdfBrand | undefined {
 }
 
 // Cuts by code point, so a character outside the BMP is never split in half.
-const fit = (value: string) => Array.from(value).slice(0, BRAND_TEXT_MAX).join('');
+export const fit = (value: string, max = BRAND_TEXT_MAX) =>
+  Array.from(value).slice(0, max).join('');
 
 function buildClient({ client }: QuotePdfContext): QuotePdfClient {
   const details = configured({
@@ -143,7 +182,10 @@ function buildClient({ client }: QuotePdfContext): QuotePdfClient {
   };
 }
 
-function buildOrganization({ branding, organizationName }: QuotePdfContext): QuotePdfOrganization {
+export function buildOrganization({
+  branding,
+  organizationName,
+}: Pick<QuotePdfContext, 'branding' | 'organizationName'>): QuotePdfOrganization {
   return {
     name: fit(branding.displayName ?? organizationName),
     ...configured({
@@ -157,7 +199,9 @@ function buildOrganization({ branding, organizationName }: QuotePdfContext): Quo
   };
 }
 
-function buildFooter({ branding }: QuotePdfContext): QuotePdfFooter | undefined {
+export function buildFooter({
+  branding,
+}: Pick<QuotePdfContext, 'branding'>): QuotePdfFooter | undefined {
   const footer = configured({
     title: branding.footerTitle,
     subtitle: branding.footerSubtitle,
@@ -177,6 +221,7 @@ export function buildQuotePdfPayload(
   const { locale } = context.branding;
   const brand = buildBrand(context);
   const footer = buildFooter(context);
+  const items = buildItems(lines, catalog, locale);
   const location = formatQuotePlace(quoteRow);
   const hasEventInfo = Boolean(
     quoteRow.eventDate ?? quoteRow.eventTypeName ?? quoteRow.eventTime ?? location,
@@ -191,7 +236,12 @@ export function buildQuotePdfPayload(
     locale,
     currency: context.currency,
     issue_date: dateInBusinessTimezone(quoteRow.createdAt),
-    totals: { total: quoteRow.total / 100 },
+    summary: buildSummary(
+      buildSummaryEntries(quoteRow, lines, charges, locale),
+      items.reduce((sum, item) => sum + Math.round(item.total * 100), 0),
+      quoteRow.total,
+      locale,
+    ),
     document_number: quoteRow.number,
     client: buildClient(context),
     event: hasEventInfo
@@ -203,9 +253,7 @@ export function buildQuotePdfPayload(
         }
       : undefined,
     services: template?.services.length ? template.services : undefined,
-    items: buildItems(lines, catalog, locale),
-    fees: buildFees(quoteRow, lines, charges, locale),
-    deposit: quoteRow.depositAmount / 100,
+    items,
     terms_and_conditions: template?.termsAndConditions.length
       ? template.termsAndConditions
       : undefined,

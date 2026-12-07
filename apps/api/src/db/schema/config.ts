@@ -24,6 +24,8 @@ export const appSettings = pgTable(
       .default(0),
     // Whether creating and invoicing a quote also registers its full payment.
     invoiceSettlement: text('invoice_settlement').notNull().default('ask'),
+    // Free text printed on every invoice PDF of the organization.
+    invoiceNotes: text('invoice_notes'),
     updatedAt: timestamp('updated_at')
       .defaultNow()
       .$onUpdate(() => new Date())
