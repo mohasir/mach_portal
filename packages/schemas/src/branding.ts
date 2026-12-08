@@ -22,7 +22,7 @@ export const BRAND_DEFAULT_COLORS = {
 export const BRAND_LOGO_MAX_SIZE_BYTES = 2 * 1024 * 1024;
 export const BRAND_LOGO_ALLOWED_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 
-const color = hexColor('console:branding.validation.colorInvalid').nullable();
+const color = hexColor('branding:validation.colorInvalid').nullable();
 
 const text = (max: number) =>
   z
@@ -54,3 +54,7 @@ export const updateBrandingSchema = z.object({
   locale: z.enum(BRAND_LOCALES),
 });
 export type UpdateBrandingInput = z.infer<typeof updateBrandingSchema>;
+
+// Each form edits part of the record, so an absent field keeps its stored value.
+export const updateBrandingSectionSchema = updateBrandingSchema.partial();
+export type UpdateBrandingSectionInput = z.infer<typeof updateBrandingSectionSchema>;

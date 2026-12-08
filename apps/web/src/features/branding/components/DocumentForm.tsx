@@ -9,48 +9,56 @@ import {
 } from '@repo/schemas';
 import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
 import { WrapperCard } from '@/components/shared/WrapperCard';
+import { DOCUMENT_FIELDS } from '../helpers';
 import { useBrandingForm } from '../hooks/useBrandingForm';
-import type { ConsoleBranding } from '../types';
+import type { BrandingAdapter, BrandingData } from '../types';
 import { BrandingColorInput } from './BrandingColorInput';
 import { BrandingContactList } from './BrandingContactList';
 
 const COLORS = ['colorPrimary', 'colorOnPrimary', 'colorTableRowBand', 'colorMutedText'] as const;
 
 export function DocumentForm({
-  organizationId,
   branding,
+  adapter,
+  readOnly,
 }: {
-  organizationId: string;
-  branding: ConsoleBranding;
+  branding: BrandingData;
+  adapter: BrandingAdapter;
+  readOnly?: boolean;
 }) {
-  const { t } = useTranslation('console');
+  const { t } = useTranslation('branding');
   const { form, stored, unchanged, isPending, onFinish } = useBrandingForm(
-    organizationId,
+    adapter,
     branding,
-    t('branding.document.saved'),
+    t('document.saved'),
+    DOCUMENT_FIELDS,
   );
 
   return (
-    <Form form={form} name="document" layout="vertical" initialValues={stored} onFinish={onFinish}>
+    <Form
+      form={form}
+      name="document"
+      layout="vertical"
+      initialValues={stored}
+      onFinish={onFinish}
+      disabled={readOnly}
+    >
       <div className="flex flex-col gap-4">
-        <WrapperCard title={t('branding.document.title')}>
-          <Form.Item name="locale" label={t('branding.document.locale')}>
+        <WrapperCard title={t('document.title')}>
+          <Form.Item name="locale" label={t('document.locale')}>
             <Radio.Group
               optionType="button"
               buttonStyle="solid"
               options={BRAND_LOCALES.map((value) => ({
                 value,
-                label: t(`branding.locales.${value}`),
+                label: t(`locales.${value}`),
               }))}
             />
           </Form.Item>
           <Form.Item
             name="title"
             label={
-              <FieldLabel
-                title={t('branding.document.heading')}
-                caption={t('branding.document.headingCaption')}
-              />
+              <FieldLabel title={t('document.heading')} caption={t('document.headingCaption')} />
             }
             className="mb-0"
           >
@@ -58,35 +66,37 @@ export function DocumentForm({
           </Form.Item>
         </WrapperCard>
 
-        <WrapperCard title={t('branding.colors.title')}>
+        <WrapperCard title={t('colors.title')}>
           <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
             {COLORS.map((name) => (
-              <Form.Item key={name} name={name} label={t(`branding.colors.${name}`)}>
+              <Form.Item key={name} name={name} label={t(`colors.${name}`)}>
                 <BrandingColorInput fallback={BRAND_DEFAULT_COLORS[name]} />
               </Form.Item>
             ))}
           </div>
         </WrapperCard>
 
-        <WrapperCard title={t('branding.footer.title')}>
-          <Form.Item name="footerTitle" label={t('branding.footer.heading')}>
+        <WrapperCard title={t('footer.title')}>
+          <Form.Item name="footerTitle" label={t('footer.heading')}>
             <Input maxLength={BRAND_FOOTER_LINE_MAX} />
           </Form.Item>
-          <Form.Item name="footerSubtitle" label={t('branding.footer.subtitle')}>
+          <Form.Item name="footerSubtitle" label={t('footer.subtitle')}>
             <Input maxLength={BRAND_FOOTER_LINE_MAX} />
           </Form.Item>
           <BrandingContactList />
         </WrapperCard>
 
-        <Button
-          type="primary"
-          htmlType="submit"
-          loading={isPending}
-          disabled={unchanged}
-          className="w-full sm:w-auto sm:self-start"
-        >
-          {t('branding.save')}
-        </Button>
+        {!readOnly && (
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={isPending}
+            disabled={unchanged}
+            className="w-full sm:w-auto sm:self-start"
+          >
+            {t('save')}
+          </Button>
+        )}
       </div>
     </Form>
   );

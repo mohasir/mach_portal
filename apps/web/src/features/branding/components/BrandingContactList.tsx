@@ -6,19 +6,16 @@ import { BRAND_FOOTER_CONTACT_MAX, BRAND_TEXT_MAX } from '@repo/schemas';
 import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
 
 export function BrandingContactList() {
-  const { t } = useTranslation('console');
+  const { t } = useTranslation('branding');
 
   return (
     <div className="flex flex-col gap-2">
-      <FieldLabel
-        title={t('branding.footer.contact')}
-        caption={t('branding.footer.contactCaption')}
-      />
+      <FieldLabel title={t('footer.contact')} caption={t('footer.contactCaption')} />
       <Form.List name="footerContact">
         {(fields, { add, remove, move }) => (
           <>
             {fields.map((field, index) => {
-              const label = t('branding.footer.contactItem', { number: index + 1 });
+              const label = t('footer.contactItem', { number: index + 1 });
               return (
                 <div key={field.key} className="flex flex-col gap-1 sm:flex-row sm:gap-2">
                   <Form.Item name={field.name} className="mb-0 flex-1">
@@ -28,7 +25,7 @@ export function BrandingContactList() {
                     <Button
                       type="text"
                       shape="square"
-                      aria-label={t('branding.footer.moveUp')}
+                      aria-label={t('footer.moveUp')}
                       icon={<ArrowUp size={16} />}
                       disabled={index === 0}
                       onClick={() => move(index, index - 1)}
@@ -36,7 +33,7 @@ export function BrandingContactList() {
                     <Button
                       type="text"
                       shape="square"
-                      aria-label={t('branding.footer.moveDown')}
+                      aria-label={t('footer.moveDown')}
                       icon={<ArrowDown size={16} />}
                       disabled={index === fields.length - 1}
                       onClick={() => move(index, index + 1)}
@@ -45,7 +42,7 @@ export function BrandingContactList() {
                       type="text"
                       danger
                       shape="square"
-                      aria-label={t('branding.footer.remove')}
+                      aria-label={t('footer.remove')}
                       icon={<Trash2 size={16} />}
                       onClick={() => remove(field.name)}
                     />
@@ -55,7 +52,7 @@ export function BrandingContactList() {
             })}
             {fields.length < BRAND_FOOTER_CONTACT_MAX && (
               <Button type="dashed" block icon={<Plus size={16} />} onClick={() => add('')}>
-                {t('branding.footer.add')}
+                {t('footer.add')}
               </Button>
             )}
           </>

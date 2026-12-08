@@ -1,0 +1,2 @@
+DROP POLICY "tenant_branding_tenant_read" ON "tenant_branding" CASCADE;--> statement-breakpoint
+CREATE POLICY "tenant_branding_tenant_isolation" ON "tenant_branding" AS PERMISSIVE FOR ALL TO public USING (tenant_id = current_setting('app.tenant_id', true)) WITH CHECK (tenant_id = current_setting('app.tenant_id', true));

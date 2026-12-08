@@ -1,6 +1,6 @@
 'use client';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
-import { SidebarLogo } from './SidebarLogo';
+import { SidebarOrganization } from './SidebarOrganization';
 import { SidebarNav } from './SidebarNav';
 
 interface SidebarContentProps {
@@ -11,7 +11,7 @@ interface SidebarContentProps {
 export function SidebarContent({ collapsed = false, onNavigate }: SidebarContentProps) {
   return (
     <div className="bg-surface flex h-full flex-col">
-      <SidebarLogo collapsed={collapsed} onNavigate={onNavigate} />
+      <SidebarOrganization collapsed={collapsed} onNavigate={onNavigate} />
 
       <OverlayScrollbarsComponent
         className="min-h-0 flex-1 px-3 py-2"

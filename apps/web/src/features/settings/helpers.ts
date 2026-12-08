@@ -91,6 +91,7 @@ export interface SettingsSectionGateInput {
   canLocationSettings: boolean;
   canCatalogPreferences: boolean;
   canQuotePdfTemplate: boolean;
+  canOrganizationProfile: boolean;
 }
 
 // The quote-related cards disappear without the `quotes` module, so a section is shown only while
@@ -103,6 +104,7 @@ export function visibleSettingsSections(input: SettingsSectionGateInput) {
         (input.canQuoteDefaults || input.canQuoteStages || input.canLocationSettings)),
     preferences: input.canCatalogPreferences,
     quotePdfTemplate: input.quotesActive && input.canQuotePdfTemplate,
+    organizationProfile: input.canOrganizationProfile,
   };
 }
 

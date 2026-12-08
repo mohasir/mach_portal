@@ -1,10 +1,12 @@
 'use client';
 import {
   FileText,
+  FileType,
   Globe,
   Info,
   KeyRound,
   LifeBuoy,
+  Palette,
   Shield,
   SlidersHorizontal,
   ToggleRight,
@@ -21,6 +23,10 @@ import { GeneralSettingsForm } from './GeneralSettingsForm';
 import { PreferencesSettingsForm } from './PreferencesSettingsForm';
 import { PermissionsSettingsForm } from './PermissionsSettingsForm';
 import { QuotePdfTemplateForm } from './forms/QuotePdfTemplateForm';
+import {
+  OrganizationBrandingSection,
+  OrganizationDocumentSection,
+} from './OrganizationProfileSections';
 import { AboutSettingsForm } from './AboutSettingsForm';
 import { SettingsMenuMobile } from './SettingsMenuMobile';
 import type { MobileSettingsSection } from './SettingsPage';
@@ -30,6 +36,8 @@ const MOBILE_SECTION_ICONS: Record<MobileSettingsSection, typeof UserPen> = {
   userPreferences: Globe,
   security: Shield,
   permissions: KeyRound,
+  organizationBranding: Palette,
+  organizationDocument: FileType,
   general: SlidersHorizontal,
   preferences: ToggleRight,
   quotePdfTemplate: FileText,
@@ -66,6 +74,8 @@ export function SettingsPageMobile({
         {section === 'profileEdit' && <ProfileEditFormMobile />}
         {section === 'userPreferences' && <UserPreferencesCard />}
         {section === 'security' && <SecuritySettingsForm />}
+        {section === 'organizationBranding' && <OrganizationBrandingSection />}
+        {section === 'organizationDocument' && <OrganizationDocumentSection />}
         {section === 'general' && <GeneralSettingsForm />}
         {section === 'preferences' && <PreferencesSettingsForm />}
         {section === 'quotePdfTemplate' && <QuotePdfTemplateForm />}

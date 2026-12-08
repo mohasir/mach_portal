@@ -211,6 +211,10 @@
         "label": "Preferencias de catálogo",
         "caption": "Orden del catálogo de {{items}}."
       },
+      "organization_profile": {
+        "label": "Perfil de la organización",
+        "caption": "Logo, datos y apariencia de los documentos."
+      },
       "quote_pdf_template": {
         "label": "Plantilla de PDF",
         "caption": "Textos fijos del PDF de cada cotización."

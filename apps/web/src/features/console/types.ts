@@ -8,7 +8,6 @@ export type ConsoleOrganizationRow = Extract<
   RouterOutputs['console']['organizations']['list'],
   { pagination: unknown }
 >['items'][number];
-export type ConsoleBranding = RouterOutputs['console']['branding']['get'];
 export type ConsoleFeature = RouterOutputs['console']['features']['list'][number];
 export type ConsoleOrganizationSummary = RouterOutputs['console']['summary']['organization'];
 export type ConsoleHistoryItem = RouterOutputs['console']['history']['list'][number];

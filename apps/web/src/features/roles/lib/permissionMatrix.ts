@@ -64,6 +64,7 @@ const GROUP_BY_RESOURCE: Readonly<Record<string, MatrixGroupKey>> = {
   [RESOURCES.PRODUCT_COST]: 'catalog',
   [RESOURCES.EVENT_TYPE]: 'catalog',
   [RESOURCES.RESCHEDULE_REASON]: 'catalog',
+  [RESOURCES.ORGANIZATION_PROFILE]: 'settings',
   [RESOURCES.TAX_RATES]: 'settings',
   [RESOURCES.LOCATION_SETTINGS]: 'settings',
   [RESOURCES.INVOICE_SETTINGS]: 'settings',

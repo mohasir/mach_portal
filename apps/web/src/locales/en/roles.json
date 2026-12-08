@@ -211,6 +211,10 @@
         "label": "Catalog preferences",
         "caption": "Ordering of the {{item}} catalog."
       },
+      "organization_profile": {
+        "label": "Organization profile",
+        "caption": "Logo, details and look of the documents."
+      },
       "quote_pdf_template": {
         "label": "Quote PDF template",
         "caption": "Fixed texts printed on each quote PDF."

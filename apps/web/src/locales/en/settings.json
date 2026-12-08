@@ -3,7 +3,17 @@
   "snapshotHint": "Changes only affect new quotes; existing ones keep their snapshot.",
   "save": "Save",
   "saveSuccess": "Settings saved",
+  "organizationBranding": {
+    "title": "Branding"
+  },
+  "organizationDocument": {
+    "title": "Document"
+  },
+  "organizationProfile": {
+    "retry": "Retry"
+  },
   "groups": {
+    "organization": "Organization",
     "account": "Account",
     "system": "System",
     "access": "Access",

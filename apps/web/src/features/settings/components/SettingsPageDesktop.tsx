@@ -11,6 +11,10 @@ import { GeneralSettingsForm } from './GeneralSettingsForm';
 import { PreferencesSettingsForm } from './PreferencesSettingsForm';
 import { PermissionsSettingsForm } from './PermissionsSettingsForm';
 import { QuotePdfTemplateForm } from './forms/QuotePdfTemplateForm';
+import {
+  OrganizationBrandingSection,
+  OrganizationDocumentSection,
+} from './OrganizationProfileSections';
 import { AboutSettingsForm } from './AboutSettingsForm';
 import type { SettingsSection } from './SettingsPage';
 
@@ -59,6 +63,8 @@ export function SettingsPageDesktop({
           {section === 'profile' && <ProfileSettingsForm />}
           {section === 'userPreferences' && <UserPreferencesCard />}
           {section === 'security' && <SecuritySettingsForm />}
+          {section === 'organizationBranding' && <OrganizationBrandingSection />}
+          {section === 'organizationDocument' && <OrganizationDocumentSection />}
           {section === 'general' && <GeneralSettingsForm />}
           {section === 'preferences' && <PreferencesSettingsForm />}
           {section === 'quotePdfTemplate' && <QuotePdfTemplateForm />}

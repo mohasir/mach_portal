@@ -62,28 +62,33 @@ describe('tenant_branding row level security', () => {
     expect(seen).toHaveLength(0);
   });
 
-  it('rejects an insert by the app role even for its own tenant', async () => {
+  it('lets the app role write the row of its own organization', async () => {
     await platform`DELETE FROM tenant_branding WHERE tenant_id = ${tenantA}`;
-    await expect(
-      asApp(
-        tenantA,
-        (tx) =>
-          tx`INSERT INTO tenant_branding (tenant_id, title) VALUES (${tenantA}, 'X')`,
-      ),
-    ).rejects.toThrow(RLS_VIOLATION);
+    await asApp(
+      tenantA,
+      (tx) => tx`INSERT INTO tenant_branding (tenant_id, title) VALUES (${tenantA}, 'New')`,
+    );
+    await asApp(
+      tenantA,
+      (tx) => tx`UPDATE tenant_branding SET title = 'Own' WHERE tenant_id = ${tenantA}`,
+    );
+    expect(await titleOf(tenantA)).toEqual(['Own']);
   });
 
-  // Without an UPDATE/DELETE policy Postgres filters every row out of the statement instead of
-  // raising, so the barrier shows as zero affected rows and unchanged data.
-  it('lets the app role neither update nor delete its own row', async () => {
+  it('keeps the app role from writing the row of another organization', async () => {
     const affected = await asApp(tenantA, async (tx) => {
       const updated = await tx`
-        UPDATE tenant_branding SET title = 'X' WHERE tenant_id = ${tenantA}`;
-      const deleted = await tx`DELETE FROM tenant_branding WHERE tenant_id = ${tenantA}`;
+        UPDATE tenant_branding SET title = 'X' WHERE tenant_id = ${tenantB}`;
+      const deleted = await tx`DELETE FROM tenant_branding WHERE tenant_id = ${tenantB}`;
       return [updated.count, deleted.count];
     });
     expect(affected).toEqual([0, 0]);
-    expect(await titleOf(tenantA)).toEqual(['A']);
+    expect(await titleOf(tenantB)).toEqual(['B']);
+
+    await platform`DELETE FROM tenant_branding WHERE tenant_id = ${tenantB}`;
+    await expect(
+      asApp(tenantA, (tx) => tx`INSERT INTO tenant_branding (tenant_id) VALUES (${tenantB})`),
+    ).rejects.toThrow(RLS_VIOLATION);
   });
 
   it('lets the platform role read and write the row of every tenant', async () => {

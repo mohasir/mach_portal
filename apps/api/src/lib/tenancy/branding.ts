@@ -40,7 +40,7 @@ export async function getBranding(executor: Executor, tenantId: string): Promise
   return branding;
 }
 
-// A platform-level action: only the platform role can write tenant_branding.
+// Under the app role the write only reaches the row of the transaction's tenant.
 export async function saveBranding(
   executor: Executor,
   tenantId: string,
@@ -54,3 +54,9 @@ export async function saveBranding(
       set: { ...patch, updatedAt: new Date() },
     });
 }
+
+// What clients see: the storage key stays inside the API.
+export type BrandingResource = Omit<Branding, 'logoKey'>;
+
+export const brandingResource = ({ logoKey: _logoKey, ...branding }: Branding): BrandingResource =>
+  branding;

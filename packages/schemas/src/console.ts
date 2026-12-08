@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { updateBrandingSchema } from './branding';
+import { updateBrandingSectionSchema } from './branding';
 import { catalogKindSchema } from './catalogKinds';
 import { featureKeySchema } from './features';
 import { listQuerySchema } from './pagination';
@@ -88,7 +88,7 @@ export interface ConsoleFeature {
 }
 
 export const consoleUpdateBrandingInputSchema = consoleOrganizationIdSchema.extend(
-  updateBrandingSchema.shape,
+  updateBrandingSectionSchema.shape,
 );
 export type ConsoleUpdateBrandingInput = z.infer<typeof consoleUpdateBrandingInputSchema>;
 

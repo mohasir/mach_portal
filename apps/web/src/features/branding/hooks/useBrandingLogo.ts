@@ -3,15 +3,15 @@ import { App } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { reportApiErrorCode } from '@/lib/error/useApiError';
 import { deleteUpload } from '@/lib/uploads';
-import { useInvalidateConsole } from './useInvalidateConsole';
+import type { BrandingLogoActions } from '../types';
 
-export function useBrandingLogo(organizationId: string) {
-  const invalidate = useInvalidateConsole();
+export function useBrandingLogo(
+  uploadUrl: string,
+  invalidate: () => Promise<unknown>,
+): BrandingLogoActions {
   const { message } = App.useApp();
-  const { t } = useTranslation('console');
+  const { t } = useTranslation('branding');
   const { t: tApi } = useTranslation('api');
-  // Multipart goes to the Express route, not tRPC; AntD's uploader posts the file itself.
-  const uploadUrl = `/api/uploads/branding/${organizationId}/logo`;
 
   const onUploadError = (errorCode: string | undefined) =>
     reportApiErrorCode(errorCode, tApi, message);
@@ -19,7 +19,7 @@ export function useBrandingLogo(organizationId: string) {
   const remove = useMutation({
     mutationFn: () => deleteUpload(uploadUrl),
     onSuccess: () => {
-      message.success(t('branding.logo.removed'));
+      message.success(t('logo.removed'));
       return invalidate();
     },
     onError: (error: Error) => onUploadError(error.message || undefined),
@@ -28,11 +28,11 @@ export function useBrandingLogo(organizationId: string) {
   return {
     uploadUrl,
     onUploaded: () => {
-      message.success(t('branding.logo.uploaded'));
+      message.success(t('logo.uploaded'));
       void invalidate();
     },
     onUploadError,
-    removeLogo: () => remove.mutateAsync(),
+    remove: () => remove.mutateAsync(),
     isRemoving: remove.isPending,
   };
 }

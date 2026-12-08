@@ -26,4 +26,7 @@ export const permissionsResource = (access: ResolvedAccess) => ({
   version: permissionsVersion(access),
 });
 
-export const tenantProfileResource = (catalogKind: CatalogKind): TenantProfile => ({ catalogKind });
+export const tenantProfileResource = (
+  catalogKind: CatalogKind,
+  { name, logoUrl }: { name: string; logoUrl: string | null },
+): TenantProfile => ({ catalogKind, name, logoUrl });

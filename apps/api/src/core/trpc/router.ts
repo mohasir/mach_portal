@@ -20,12 +20,14 @@ import { invoicesRouter } from '../../modules/invoices/invoices.router';
 import { templatesRouter } from '../../modules/templates/templates.router';
 import { notificationsRouter } from '../../modules/notifications/notifications.router';
 import { tenantRouter } from '../../modules/tenant/tenant.router';
+import { organizationProfileRouter } from '../../modules/organizationProfile/organizationProfile.router';
 import { rolesRouter } from '../../modules/roles/roles.router';
 import { featuresRouter } from '../../modules/features/features.router';
 import { consoleRouter } from '../../modules/console/console.router';
 
 export const appRouter = router({
   tenant: tenantRouter,
+  organizationProfile: organizationProfileRouter,
   roles: rolesRouter,
   features: featuresRouter,
   dashboard: dashboardRouter,

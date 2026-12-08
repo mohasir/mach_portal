@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { CatalogKind } from '@repo/schemas';
 import type { Database, Executor } from '../../db';
 import { member, organization, session } from '../../db/schema';
+import { getBranding } from '../../lib/tenancy/branding';
 import { getCatalogKind } from '../../lib/tenancy/profile';
 import { publicOrganizationColumns } from './tenant.resource';
 
@@ -50,5 +51,15 @@ export class TenantProfileRepository {
 
   catalogKind(): Promise<CatalogKind> {
     return getCatalogKind(this.db, this.tenantId);
+  }
+
+  async identity(): Promise<{ name: string; logoUrl: string | null }> {
+    const [org] = await this.db
+      .select({ name: organization.name })
+      .from(organization)
+      .where(eq(organization.id, this.tenantId))
+      .limit(1);
+    const { displayName, logoUrl } = await getBranding(this.db, this.tenantId);
+    return { name: displayName ?? org?.name ?? '', logoUrl };
   }
 }

@@ -190,6 +190,13 @@
       "when": 1796662700696,
       "tag": "0026_catalog_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796687000427,
+      "tag": "0027_tenant_branding_isolation",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,8 @@ export type SettingsSection =
   | 'profile'
   | 'userPreferences'
   | 'security'
+  | 'organizationBranding'
+  | 'organizationDocument'
   | 'general'
   | 'preferences'
   | 'quotePdfTemplate'
@@ -53,6 +55,7 @@ export function SettingsPage() {
     general: canViewGeneral,
     preferences: canViewPreferences,
     quotePdfTemplate: canViewQuotePdfTemplate,
+    organizationProfile: canViewOrganizationProfile,
   } = visibleSettingsSections({
     quotesActive,
     canTaxRates: can({ [RESOURCES.TAX_RATES]: [ACTIONS.VIEW] }),
@@ -61,6 +64,7 @@ export function SettingsPage() {
     canLocationSettings: can({ [RESOURCES.LOCATION_SETTINGS]: [ACTIONS.VIEW] }),
     canCatalogPreferences: can({ [RESOURCES.CATALOG_PREFERENCES]: [ACTIONS.VIEW] }),
     canQuotePdfTemplate: can({ [RESOURCES.QUOTE_PDF_TEMPLATE]: [ACTIONS.VIEW] }),
+    canOrganizationProfile: can({ [RESOURCES.ORGANIZATION_PROFILE]: [ACTIONS.VIEW] }),
   });
 
   const menuItems: SectionMenuItem[] = [
@@ -68,6 +72,13 @@ export function SettingsPage() {
     { key: 'userPreferences', label: t('userPreferences.title'), group: t('groups.account') },
     { key: 'security', label: t('security.title'), group: t('groups.account') },
     { key: 'permissions', label: t('permissions.title'), group: t('groups.access') },
+    ...(canViewOrganizationProfile
+      ? (['organizationBranding', 'organizationDocument'] as const).map((key) => ({
+          key,
+          label: t(`${key}.title`),
+          group: t('groups.organization'),
+        }))
+      : []),
     ...(canViewGeneral
       ? [{ key: 'general', label: t('general.title'), group: t('groups.system') }]
       : []),

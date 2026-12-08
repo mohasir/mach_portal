@@ -41,10 +41,9 @@ role the API connects with.
           - a table with tenant_id whose RLS is not enabled or not forced, that lacks its
             <table>_tenant_isolation policy (FOR ALL, USING and WITH CHECK comparing tenant_id
             with app.tenant_id) or that has another permissive policy;
-          - tenant_features, tenant_profile, tenant_branding, tenant_feature_events or
-            platform_audit_log whose RLS is not enabled or not forced, tenant_features,
-            tenant_profile or tenant_branding with any policy other
-            than <table>_tenant_read (FOR SELECT, USING comparing tenant_id with app.tenant_id),
+          - tenant_features, tenant_profile, tenant_feature_events or platform_audit_log
+            whose RLS is not enabled or not forced, tenant_features or tenant_profile with any
+            policy other than <table>_tenant_read (FOR SELECT, USING comparing tenant_id with app.tenant_id),
             or tenant_feature_events or platform_audit_log with any policy;
           - tenant_features rows whose feature_key is a core feature or not in the catalog;
           - organizations with events active (enabled and not expired) without quotes active;
@@ -92,6 +91,7 @@ export const TENANT_TABLES = [
   'role_permission',
   'staff',
   'templates',
+  'tenant_branding',
   'tenant_location',
   'tenant_location_areas',
   'units_of_measure',
@@ -234,7 +234,7 @@ async function checkRowLevelSecurity(sql: postgres.Sql, tables: string[], proble
 // The app role must read its own rows of the readable platform tables and write no platform
 // table, so any extra policy (even a restrictive one, which still needs a permissive one to grant)
 // is a deviation.
-const READABLE_PLATFORM_TABLES = ['tenant_features', 'tenant_profile', 'tenant_branding'];
+const READABLE_PLATFORM_TABLES = ['tenant_features', 'tenant_profile'];
 
 async function checkPlatformManagedTables(
   sql: postgres.Sql,

@@ -109,15 +109,6 @@ describe('RLS migration', () => {
       ORDER BY tablename`;
     expect(policies).toEqual([
       {
-        table: 'tenant_branding',
-        policy: tenantReadPolicyName('tenant_branding'),
-        permissive: 'PERMISSIVE',
-        roles: ['public'],
-        cmd: 'SELECT',
-        qual: SAME_TENANT,
-        check: null,
-      },
-      {
         table: 'tenant_features',
         policy: tenantReadPolicyName('tenant_features'),
         permissive: 'PERMISSIVE',

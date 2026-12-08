@@ -12,7 +12,7 @@ export function BrandingColorInput({
   fallback: string;
   onChange?: (value: string | undefined) => void;
 }) {
-  const { t } = useTranslation('console');
+  const { t } = useTranslation('branding');
 
   return (
     <div className="flex items-center gap-2">
@@ -27,10 +27,10 @@ export function BrandingColorInput({
       />
       {value ? (
         <Button type="link" size="small" onClick={() => onChange?.(undefined)}>
-          {t('branding.colors.reset')}
+          {t('colors.reset')}
         </Button>
       ) : (
-        <span className="text-muted text-xs">{t('branding.colors.default')}</span>
+        <span className="text-muted text-xs">{t('colors.default')}</span>
       )}
     </div>
   );

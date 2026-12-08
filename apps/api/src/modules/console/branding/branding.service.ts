@@ -1,18 +1,18 @@
-import { randomUUID } from 'node:crypto';
 import { TRPCError } from '@trpc/server';
 import type { ConsoleUpdateBrandingInput } from '@repo/schemas';
 import type { Database } from '../../../db';
 import { tenantLocation } from '../../../db/schema';
 import { tenantEq } from '../../../lib/tenancy/tenantEq';
 import { recordPlatformAudit } from '../../../core/trpc/platformAudit';
-import { runInBackground } from '../../../lib/background';
 import { AppError, ErrorCodes } from '../../../lib/errors';
-import { LogoTooLargeError, processLogo } from '../../../lib/images/processLogo';
-import { InvalidImageError } from '../../../lib/images/processImage';
-import { getStorageProvider } from '../../../lib/storage';
-import { getBranding, saveBranding } from '../../../lib/tenancy/branding';
+import {
+  brandingResource,
+  getBranding,
+  saveBranding,
+  type BrandingResource,
+} from '../../../lib/tenancy/branding';
+import { swapBrandLogo } from '../../../lib/tenancy/brandingLogo';
 import { OrganizationsRepository } from '../organizations/organizations.repository';
-import { brandingResource, type BrandingResource } from './branding.resource';
 
 export class ConsoleBrandingService {
   constructor(
@@ -55,53 +55,39 @@ export class ConsoleBrandingService {
 
   async setLogo(
     organizationId: string,
-    input: Buffer,
+    image: Buffer,
     actor: { userId: string },
   ): Promise<BrandingResource> {
     const org = await this.requireUploadTarget(organizationId);
-    const png = await processLogo(input).catch((error: unknown) => {
-      if (error instanceof InvalidImageError) {
-        throw new AppError(ErrorCodes.branding.INVALID_LOGO);
-      }
-      if (error instanceof LogoTooLargeError) {
-        throw new AppError(ErrorCodes.branding.LOGO_TOO_LARGE);
-      }
-      throw error;
-    });
-    // A new key per upload: the PDF service caches logos by URL.
-    const key = `tenant/${org.id}/brand/${randomUUID()}.png`;
-    const { url } = await getStorageProvider().upload({ key, body: png, contentType: 'image/png' });
-    try {
-      return await this.replaceLogo(org.id, { logoUrl: url, logoKey: key }, actor);
-    } catch (error) {
-      deleteInBackground(key);
-      throw error;
-    }
+    return this.replaceLogo(org.id, image, actor);
   }
 
   async removeLogo(organizationId: string, actor: { userId: string }): Promise<BrandingResource> {
     const org = await this.requireUploadTarget(organizationId);
-    return this.replaceLogo(org.id, { logoUrl: null, logoKey: null }, actor);
+    return this.replaceLogo(org.id, null, actor);
   }
 
-  private async replaceLogo(
+  private replaceLogo(
     tenantId: string,
-    logo: { logoUrl: string; logoKey: string } | { logoUrl: null; logoKey: null },
+    image: Buffer | null,
     actor: { userId: string },
   ): Promise<BrandingResource> {
-    const { previousKey, branding } = await this.db.transaction(async (tx) => {
-      const previous = await getBranding(tx, tenantId);
-      await saveBranding(tx, tenantId, logo);
-      await recordPlatformAudit(tx, {
-        userId: actor.userId,
-        action: logo.logoKey ? 'branding.logo.set' : 'branding.logo.remove',
-        tenantId,
-        payload: { logoKey: logo.logoKey ?? previous.logoKey },
-      });
-      return { previousKey: previous.logoKey, branding: await getBranding(tx, tenantId) };
-    });
-    if (previousKey) deleteInBackground(previousKey);
-    return brandingResource(branding);
+    return swapBrandLogo(tenantId, image, (logo) =>
+      this.db.transaction(async (tx) => {
+        const previous = await getBranding(tx, tenantId);
+        await saveBranding(tx, tenantId, logo);
+        await recordPlatformAudit(tx, {
+          userId: actor.userId,
+          action: logo.logoKey ? 'branding.logo.set' : 'branding.logo.remove',
+          tenantId,
+          payload: { logoKey: logo.logoKey ?? previous.logoKey },
+        });
+        return {
+          previousKey: previous.logoKey,
+          result: brandingResource(await getBranding(tx, tenantId)),
+        };
+      }),
+    );
   }
 
   // The logo routes are plain Express, which only maps AppError.
@@ -119,6 +105,3 @@ export class ConsoleBrandingService {
     return org;
   }
 }
-
-const deleteInBackground = (key: string) =>
-  runInBackground('storage delete failed', () => getStorageProvider().delete(key));

@@ -1019,9 +1019,10 @@ Los schemas Zod y los tipos de respuesta están en `packages/schemas/src/console
 
 ### 15.7 Marca por organización (`tenant_branding`)
 
-Spec: `docs/superpowers/specs/2026-12-03-marca-por-org-design.md`.
+Specs: `docs/superpowers/specs/2026-12-03-marca-por-org-design.md` y `2026-12-07-perfil-organizacion-design.md`.
 
-- Tabla **platform-managed** como `tenant_profile` (§14.4): la app solo la lee, la escribe el rol `platform` (migración `0018_tenant_branding.sql`). Sin fila, o con una columna nula, rige el valor por defecto del servicio de PDF; `getBranding`/`saveBranding` viven en `lib/tenancy/branding.ts`.
-- **Logo:** `POST` y `DELETE /api/uploads/branding/:organizationId/logo`, detrás de `guardPlatformSession` (mismos chequeos que `platformProcedure`, para rutas multipart). Se convierte a PNG (lado máximo 800) y se rechaza si el resultado supera 2 MB, el tope del servicio de PDF. Cada subida usa una key nueva `tenant/{tenantId}/brand/{uuid}.png` porque ese servicio cachea por URL; la anterior se borra después del commit.
+- Tabla aislada por organización (`tenantIsolationPolicy`, migración `0027_tenant_branding_isolation.sql`): la escribe la propia organización y la consola. Sin fila, o con una columna nula, rige el valor por defecto del servicio de PDF; `getBranding`/`saveBranding` viven en `lib/tenancy/branding.ts`.
+- **Desde la organización:** módulo `organizationProfile` (`get`, `update`) y `POST`/`DELETE /api/uploads/organization/logo` con `guardTenantSession`, ambos bajo el permiso `organization_profile` (solo el rol dueño de fábrica, sin módulo). No registra auditoría de plataforma.
+- **Logo:** `POST` y `DELETE /api/uploads/branding/:organizationId/logo`, detrás de `guardPlatformSession` (mismos chequeos que `platformProcedure`, para rutas multipart). Se convierte a PNG (lado máximo 800) y se rechaza si el resultado supera 2 MB, el tope del servicio de PDF. Cada subida usa una key nueva `tenant/{tenantId}/brand/{uuid}.png` porque ese servicio cachea por URL; la anterior se borra después del commit. La subida y el reemplazo son comunes a las dos rutas (`lib/tenancy/brandingLogo.ts`).
 - **PDF de cotización:** plantilla `quote`. `QuotePdfContextRepository` lee marca, nombre, moneda y contacto del cliente dentro de la transacción de tenant; solo viajan los valores configurados (sin ningún dato de pie no se envía `footer`). Los textos que escribe la API (`quotes.pdfLabels.ts`) siguen el idioma de la marca (`es` por defecto), y `issue_date` es la fecha de creación en la zona horaria del negocio. La llamada tiene un timeout de 30 s.
 - **Despliegue:** primero el servicio de PDF, con el host público de R2 de cada ambiente en su `ASSET_HOSTS` (sin él rechaza cualquier logo); después la API y la web.

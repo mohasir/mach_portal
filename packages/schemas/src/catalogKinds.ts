@@ -12,5 +12,10 @@ export const catalogKindSchema = z.enum(CATALOG_KINDS);
 export const isCatalogKind = (value: unknown): value is CatalogKind =>
   (CATALOG_KINDS as readonly unknown[]).includes(value);
 
-export const tenantProfileSchema = z.object({ catalogKind: catalogKindSchema });
+export const tenantProfileSchema = z.object({
+  catalogKind: catalogKindSchema,
+  // How the organization is identified inside the app: its branding name and logo.
+  name: z.string(),
+  logoUrl: z.string().nullable(),
+});
 export type TenantProfile = z.infer<typeof tenantProfileSchema>;

@@ -142,4 +142,12 @@ describe('ROLE_TEMPLATES', () => {
     expect(grants(ROLES.ADMIN, 'invoice_settings')).toEqual(['update:all', 'view:all']);
     expect(grants(ROLES.OPERATOR, 'invoice_settings')).toEqual([]);
   });
+
+  it('gives the organization profile to no template but the owner', () => {
+    for (const { permissions } of ROLE_TEMPLATES) {
+      expect(permissions.map((p) => p.resource)).not.toContain('organization_profile');
+    }
+    expect(isCatalogPermission('organization_profile', 'view')).toBe(true);
+    expect(isCatalogPermission('organization_profile', 'update')).toBe(true);
+  });
 });

@@ -36,8 +36,9 @@ const allTables = (Object.values(schema).filter((v) => is(v, PgTable)) as unknow
   (t) => getTableConfig(t).name,
 );
 // The audit log only fills when roles are edited, which the seed never does; product images need
-// their files in object storage, so the seed leaves every product with the placeholder.
-const UNSEEDED_TABLES = ['role_audit_log', 'product_images'];
+// their files in object storage, so the seed leaves every product with the placeholder. Branding is
+// left unset so documents use the PDF service defaults.
+const UNSEEDED_TABLES = ['role_audit_log', 'product_images', 'tenant_branding'];
 // Feature tables hold platform-managed state, not tenant business data, so these checks skip them.
 const tenantTables = allTables.filter(
   (name) =>

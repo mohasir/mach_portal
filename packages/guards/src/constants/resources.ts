@@ -23,6 +23,7 @@ export const RESOURCES = {
   QUOTE_STAGES: 'quote_stages',
   CATALOG_PREFERENCES: 'catalog_preferences',
   QUOTE_PDF_TEMPLATE: 'quote_pdf_template',
+  ORGANIZATION_PROFILE: 'organization_profile',
   QUOTE_BUILDER_PREFERENCES: 'quote_builder_preferences',
   PIPELINE_PREFERENCES: 'pipeline_preferences',
   LOCATION_SETTINGS: 'location_settings',

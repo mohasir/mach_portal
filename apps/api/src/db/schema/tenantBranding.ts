@@ -2,10 +2,10 @@ import { DEFAULT_BRAND_LOCALE, type BrandLocale } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import { check, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { organization } from './auth';
-import { tenantReadPolicy } from '../rls/policy';
+import { tenantIsolationPolicy } from '../rls/policy';
 
-// Look of an organization's documents; platform-managed like tenant_profile. A missing row or a
-// null column means the PDF service default applies.
+// Look of an organization's documents, edited by the organization and by the platform console. A
+// missing row or a null column means the PDF service default applies.
 export const tenantBranding = pgTable(
   'tenant_branding',
   {
@@ -38,6 +38,6 @@ export const tenantBranding = pgTable(
   () => [
     check('tenant_branding_logo_check', sql`(logo_url IS NULL) = (logo_key IS NULL)`),
     check('tenant_branding_locale_check', sql`locale IN ('es', 'en')`),
-    tenantReadPolicy('tenant_branding'),
+    tenantIsolationPolicy('tenant_branding'),
   ],
 ).enableRLS();

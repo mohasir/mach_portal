@@ -75,6 +75,7 @@ export const permissionsMatrix = [
   { resource: RESOURCES.QUOTE_STAGES, actions: VIEW_UPDATE },
   { resource: RESOURCES.CATALOG_PREFERENCES, actions: VIEW_UPDATE },
   { resource: RESOURCES.QUOTE_PDF_TEMPLATE, actions: VIEW_UPDATE },
+  { resource: RESOURCES.ORGANIZATION_PROFILE, actions: VIEW_UPDATE },
   { resource: RESOURCES.QUOTE_BUILDER_PREFERENCES, actions: VIEW_UPDATE },
   { resource: RESOURCES.PIPELINE_PREFERENCES, actions: VIEW_UPDATE },
   { resource: RESOURCES.LOCATION_SETTINGS, actions: VIEW_UPDATE },

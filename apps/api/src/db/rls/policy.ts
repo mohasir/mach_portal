@@ -4,13 +4,12 @@ import { pgPolicy } from 'drizzle-orm/pg-core';
 export const TENANT_SETTING = 'app.tenant_id';
 
 // Tenant-owned tables written only by the platform role (BYPASSRLS), so they stay out of the FOR ALL
-// isolation contract: tenant_features, tenant_profile and tenant_branding have a read-only policy and
+// isolation contract: tenant_features and tenant_profile have a read-only policy and
 // tenant_feature_events and platform_audit_log none (the latter has an optional tenant_id).
 export const PLATFORM_MANAGED_TABLES: readonly string[] = [
   'tenant_features',
   'tenant_feature_events',
   'tenant_profile',
-  'tenant_branding',
   'platform_audit_log',
 ];
 

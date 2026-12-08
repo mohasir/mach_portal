@@ -7,8 +7,13 @@ import { useActiveOrganizationId } from './useTenant';
 
 const PROFILE_STALE_MS = 30_000;
 
-/** Platform-defined settings of the active organization; the default catalog kind until it loads. */
-export function useTenantProfile(): { catalogKind: CatalogKind; isPending: boolean } {
+/** What every member sees of the active organization; the default catalog kind until it loads. */
+export function useTenantProfile(): {
+  catalogKind: CatalogKind;
+  name: string | undefined;
+  logoUrl: string | null;
+  isPending: boolean;
+} {
   const trpc = useTRPC();
   const client = useTRPCClient();
   const organizationId = useActiveOrganizationId();
@@ -23,6 +28,8 @@ export function useTenantProfile(): { catalogKind: CatalogKind; isPending: boole
 
   return {
     catalogKind: query.data?.catalogKind ?? DEFAULT_CATALOG_KIND,
+    name: query.data?.name,
+    logoUrl: query.data?.logoUrl ?? null,
     isPending: query.isPending,
   };
 }

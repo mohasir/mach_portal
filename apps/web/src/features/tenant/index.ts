@@ -13,6 +13,7 @@ export { usePermissions, usePermissionsSync } from './hooks/usePermissions';
 export {
   createPermissionsFetch,
   handlePermissionDenial,
+  organizationScopedKey,
   watchPermissionsChanges,
   type PermissionsFilters,
 } from './permissions';

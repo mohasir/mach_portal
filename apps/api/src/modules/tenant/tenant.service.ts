@@ -81,6 +81,6 @@ export class TenantProfileService {
   constructor(private repo: TenantProfileRepository) {}
 
   async profile() {
-    return tenantProfileResource(await this.repo.catalogKind());
+    return tenantProfileResource(await this.repo.catalogKind(), await this.repo.identity());
   }
 }

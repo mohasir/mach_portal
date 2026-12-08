@@ -19,7 +19,7 @@ export const tenantRouter = router({
 
   permissionsVersion: protectedProcedure.query(({ ctx }) => service.permissionsVersion(ctx.access)),
 
-  // Any member of the organization: the web needs it to word the catalog.
+  // Any member of the organization: the web needs it to word the catalog and to name the sidebar.
   profile: protectedProcedure
     .output(tenantProfileSchema)
     .query(({ ctx }) => tenantProfileModule(ctx).profile()),

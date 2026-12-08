@@ -13,6 +13,7 @@ import { queryClient } from './db';
 import { assertAppRoleRestricted } from './db/rls/roleGuard';
 import { env } from './env';
 import { brandingLogoRouter } from './modules/console/branding/branding.express';
+import { organizationLogoRouter } from './modules/organizationProfile/organizationProfile.express';
 import { invoiceSignatureRouter } from './modules/invoices/invoices.express';
 import { paymentAttachmentsRouter } from './modules/payments/payments.express';
 import { productImagesRouter } from './modules/products/products.express';
@@ -36,6 +37,7 @@ app.all('/api/auth/*path', toNodeHandler(auth));
 app.use('/api/uploads/payments', paymentAttachmentsRouter);
 app.use('/api/uploads/products', productImagesRouter);
 app.use('/api/uploads/branding', brandingLogoRouter);
+app.use('/api/uploads/organization', organizationLogoRouter);
 app.use('/api/uploads/invoices', invoiceSignatureRouter);
 
 // 2) JSON parser for everything else
