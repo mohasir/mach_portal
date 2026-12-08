@@ -1,3 +1,4 @@
+import type { AppLocale, TimeFormat, UpdateUserPreferencesInput } from '@repo/schemas';
 import type {
   QuoteStageColor,
   QuoteStageId,
@@ -119,3 +120,23 @@ export const shouldLoadTenantSettings = ({
   tenantResolved: boolean;
   hasActiveTenant: boolean;
 }): boolean => hasSession && tenantResolved && hasActiveTenant;
+
+export async function changePreferences(
+  change: { locale?: AppLocale; timeFormat?: TimeFormat },
+  {
+    currentLocale,
+    save,
+    applyLocale,
+    applyTimeFormat,
+  }: {
+    currentLocale: AppLocale;
+    // Absent when there is no organization to save the preference under.
+    save?: (change: UpdateUserPreferencesInput) => Promise<unknown>;
+    applyLocale: (locale: AppLocale) => Promise<unknown>;
+    applyTimeFormat: (timeFormat: TimeFormat) => void;
+  },
+) {
+  await save?.(change);
+  if (change.timeFormat) applyTimeFormat(change.timeFormat);
+  if (change.locale && change.locale !== currentLocale) await applyLocale(change.locale);
+}

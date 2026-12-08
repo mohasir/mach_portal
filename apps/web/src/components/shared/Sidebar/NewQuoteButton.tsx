@@ -28,7 +28,7 @@ export function NewQuoteButton({ collapsed = false, onNavigate }: NewQuoteButton
 
   if (collapsed) {
     return (
-      <div className="flex justify-center px-1 py-2">
+      <div className="flex px-1 py-2">
         <Tooltip title={t('nav.newQuote')} placement="right">
           <Button
             type="primary"
@@ -42,8 +42,15 @@ export function NewQuoteButton({ collapsed = false, onNavigate }: NewQuoteButton
   }
 
   return (
+    // Same inset, height, type size and icon spacing as the menu items around it.
     <div className="py-2">
-      <Button type="primary" block icon={<Plus size={16} />} onClick={onClick}>
+      <Button
+        type="primary"
+        block
+        icon={<Plus size={16} />}
+        onClick={onClick}
+        className="h-9 justify-start gap-[11px] px-3 text-[13px]"
+      >
         {t('nav.newQuote')}
       </Button>
     </div>

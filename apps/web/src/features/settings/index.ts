@@ -1,5 +1,6 @@
 export { SettingsPage } from './components/SettingsPage';
 export { shouldLoadTenantSettings } from './helpers';
+export { useChangePreferences } from './hooks/useChangePreferences';
 export { useConfig } from './hooks/useConfig';
 export { useLocationSettings } from './hooks/useLocationSettings';
 export { useQuoteStages } from './hooks/useQuoteStages';

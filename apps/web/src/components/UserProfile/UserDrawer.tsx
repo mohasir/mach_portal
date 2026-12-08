@@ -1,5 +1,5 @@
 'use client';
-import { Button, Drawer } from 'antd';
+import { Button, Divider, Drawer } from 'antd';
 import { useRouter } from 'next/navigation';
 import { ArrowLeftRight, LayoutDashboard, LogOut, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useCanSwitchTenant, useIsPlatformAdmin, useSignOut } from '@/features/t
 import { useSession } from '@/lib/auth/client';
 import { CONSOLE_ROUTE, SELECT_ORGANIZATION_ROUTE } from '@/lib/auth/navigation';
 import { useCurrentRole } from '@/lib/auth/useCan';
+import { UserDrawerPreferences } from './UserDrawerPreferences';
 
 export function UserDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation('admin');
@@ -87,17 +88,22 @@ export function UserDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               {tt('menu.switch')}
             </Button>
           )}
-          <Button
-            type="text"
-            danger
-            block
-            icon={<LogOut size={16} />}
-            onClick={onLogout}
-            className="justify-start"
-          >
-            {t('common.logout')}
-          </Button>
         </div>
+
+        <Divider className="m-0" />
+        <UserDrawerPreferences />
+        <Divider className="m-0" />
+
+        <Button
+          type="text"
+          danger
+          block
+          icon={<LogOut size={16} />}
+          onClick={onLogout}
+          className="justify-start"
+        >
+          {t('common.logout')}
+        </Button>
       </div>
     </Drawer>
   );

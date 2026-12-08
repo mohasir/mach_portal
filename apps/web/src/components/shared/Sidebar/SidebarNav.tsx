@@ -5,12 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
 import { useCan } from '@/lib/auth/useCan';
 import { useNavigation } from '@/lib/navigation';
+import { BRAND } from '@/theme/antd';
 import { buildMenuItems, findActiveKey } from './helpers';
 import { NewQuoteButton } from './NewQuoteButton';
 
-// Denser than the app's other menus.
+// Denser than the app's other menus, with item text in the primary color.
 const SIDEBAR_THEME: ThemeConfig = {
-  components: { Menu: { fontSize: 13, groupTitleFontSize: 13, itemHeight: 36 } },
+  components: {
+    Menu: { fontSize: 13, groupTitleFontSize: 13, itemHeight: 36, itemColor: BRAND.navy },
+  },
 };
 
 interface SidebarNavProps {

@@ -32,7 +32,7 @@ export function useUpdateUserPreferences() {
 
 // Once per signed-in user, lines up the browser's locale store with the saved `locale`
 // preference: the saved value wins when there is one; otherwise the language picked on this
-// browser (if any — the bare default doesn't count) is saved so other devices pick it up. Later changes go through UserPreferencesCard, which saves
+// browser (if any — the bare default doesn't count) is saved so other devices pick it up. Later changes go through useChangePreferences, which saves
 // and applies them itself.
 export function useSyncUserPreferences(userId: string | undefined, enabled = true) {
   const trpc = useTRPC();

@@ -117,6 +117,12 @@
     margin-inline-end: 4px;
   }
 
+  /* AntD centers dropdown items vertically but not submenu titles, so a lucide icon (a block
+     svg) sits above its label there. */
+  .ant-dropdown-menu-submenu-title {
+    align-items: center;
+  }
+
   /* Phones collapse the DataTable to a single card column; drop the now-empty header row. */
   @media (max-width: 575px) {
     .oravi-datatable .ant-table-thead {
@@ -177,6 +183,12 @@
   .oravi-sidebar-menu .ant-menu-item-icon {
     width: 16px;
     height: 16px;
+  }
+
+  /* Labels use the primary color while resting icons stay muted; hover and selected keep both on
+     the item color. */
+  .oravi-sidebar-menu .ant-menu-item:not(:hover, .ant-menu-item-selected) .ant-menu-item-icon {
+    color: var(--color-muted);
   }
 
   /* The theme's per-component controlHeight (40px) leaks into the shared --ant-control-height var,

@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Button, Flex, Typography } from 'antd';
-import { Menu } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { CircleHelp, Menu } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Feature } from '@/lib/auth/Feature';
 import { NotificationMenu } from '@/components/NotificationMenu/NotificationMenu';
@@ -11,6 +12,7 @@ import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { t } = useTranslation('admin');
   const { date } = useDateFormatter();
+  const router = useRouter();
   const [today, setToday] = useState('');
 
   useEffect(() => {
@@ -32,6 +34,13 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
       </Flex>
 
       <Flex align="center" gap={16}>
+        <Button
+          type="text"
+          icon={<CircleHelp size={16} className="text-muted" />}
+          onClick={() => router.push('/admin/settings/support')}
+        >
+          {t('nav.support')}
+        </Button>
         <Feature name="notifications">
           <NotificationMenu />
         </Feature>

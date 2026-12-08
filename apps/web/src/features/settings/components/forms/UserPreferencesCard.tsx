@@ -1,25 +1,15 @@
 'use client';
-import { useState } from 'react';
 import { App, Button, Form, Select, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
-import {
-  LOCALES,
-  TIME_FORMATS,
-  type AppLocale,
-  type TimeFormat,
-} from '@repo/schemas';
+import { LOCALES, TIME_FORMATS, type AppLocale, type TimeFormat } from '@repo/schemas';
 import { FieldRow } from '@/components/shared/Inputs/FieldRow';
 import { WrapperAlert } from '@/components/shared/WrapperAlert';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 import { WrapperSpin } from '@/components/shared/WrapperSpin';
-import i18n from '@/lib/i18n/config';
 import { useIsFormUnchanged } from '@/lib/hooks/useIsFormUnchanged';
 import { useLocaleStore } from '@/lib/stores/locale.store';
-import { useUpdateUserPreferences, useUserPreferences } from '../../hooks/useUserPreferences';
-
-// Translations are bundled, so switching is near-instant; a floor keeps the full-screen overlay
-// from reading as a flicker.
-const MIN_LOCALE_SWITCH_MS = 400;
+import { useChangePreferences } from '../../hooks/useChangePreferences';
+import { useUserPreferences } from '../../hooks/useUserPreferences';
 
 interface UserPreferencesFormValues {
   locale: AppLocale;
@@ -30,11 +20,9 @@ export function UserPreferencesCard() {
   const { t } = useTranslation('settings');
   const { message } = App.useApp();
   const { data, isLoading, isError, refetch } = useUserPreferences();
-  const { updateUserPreferences, isPending } = useUpdateUserPreferences();
+  const { change, switchingLocale, isPending } = useChangePreferences();
   const currentLocale = useLocaleStore((s) => s.locale);
-  const setLocale = useLocaleStore((s) => s.setLocale);
   const [form] = Form.useForm<UserPreferencesFormValues>();
-  const [switchingLocale, setSwitchingLocale] = useState(false);
 
   const initialValues: UserPreferencesFormValues | undefined = data
     ? {
@@ -57,23 +45,7 @@ export function UserPreferencesCard() {
   if (isLoading || !initialValues) return <Skeleton active paragraph={{ rows: 3 }} />;
 
   const onFinish = async (values: UserPreferencesFormValues) => {
-    const localeChanged = values.locale !== currentLocale;
-    if (localeChanged) setSwitchingLocale(true);
-    try {
-      await updateUserPreferences(values);
-      if (localeChanged) {
-        await Promise.all([
-          i18n.changeLanguage(values.locale),
-          new Promise((resolve) => setTimeout(resolve, MIN_LOCALE_SWITCH_MS)),
-        ]);
-        setLocale(values.locale);
-      }
-    } catch {
-      return;
-    } finally {
-      setSwitchingLocale(false);
-    }
-    message.success(t('saveSuccess'));
+    if (await change(values)) message.success(t('saveSuccess'));
   };
 
   return (
