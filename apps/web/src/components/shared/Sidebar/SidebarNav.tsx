@@ -1,5 +1,5 @@
 'use client';
-import { Menu, Skeleton } from 'antd';
+import { ConfigProvider, Menu, Skeleton, type ThemeConfig } from 'antd';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
@@ -7,6 +7,11 @@ import { useCan } from '@/lib/auth/useCan';
 import { useNavigation } from '@/lib/navigation';
 import { buildMenuItems, findActiveKey } from './helpers';
 import { NewQuoteButton } from './NewQuoteButton';
+
+// Denser than the app's other menus.
+const SIDEBAR_THEME: ThemeConfig = {
+  components: { Menu: { fontSize: 13, groupTitleFontSize: 13, itemHeight: 36 } },
+};
 
 interface SidebarNavProps {
   collapsed?: boolean;
@@ -40,6 +45,7 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   };
   const menuProps = {
     mode: 'inline' as const,
+    inlineIndent: 12,
     theme: 'light' as const,
     selectedKeys: activeKey ? [activeKey] : [],
     onClick,
@@ -47,10 +53,10 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   };
 
   return (
-    <>
+    <ConfigProvider theme={SIDEBAR_THEME}>
       <Menu {...menuProps} items={items.slice(0, 1)} />
       <NewQuoteButton collapsed={collapsed} onNavigate={onNavigate} />
       <Menu {...menuProps} items={items.slice(1)} />
-    </>
+    </ConfigProvider>
   );
 }

@@ -42,7 +42,7 @@ export function NewQuoteButton({ collapsed = false, onNavigate }: NewQuoteButton
   }
 
   return (
-    <div className="px-1 py-2">
+    <div className="py-2">
       <Button type="primary" block icon={<Plus size={16} />} onClick={onClick}>
         {t('nav.newQuote')}
       </Button>

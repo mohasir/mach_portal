@@ -163,6 +163,22 @@
     font-weight: 600;
   }
 
+  /* AntD pads the right side of items and both sides of group titles with 16px; the sidebar lines
+     everything up at the same 12px as its left indent. Collapsed items keep AntD's centering. */
+  .oravi-sidebar-menu:not(.ant-menu-inline-collapsed) .ant-menu-item {
+    padding-inline-end: 12px;
+  }
+
+  .oravi-sidebar-menu .ant-menu-item-group-title {
+    padding-inline: 12px;
+  }
+
+  /* The navigation icons are shared with the mobile nav and carry their own width and height. */
+  .oravi-sidebar-menu .ant-menu-item-icon {
+    width: 16px;
+    height: 16px;
+  }
+
   /* The theme's per-component controlHeight (40px) leaks into the shared --ant-control-height var,
      which tooltips use as a min-height and which leaves empty space under one-line text. */
   .ant-tooltip .ant-tooltip-container {
