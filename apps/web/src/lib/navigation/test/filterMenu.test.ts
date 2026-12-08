@@ -16,7 +16,7 @@ describe('filterMenuByFeatures', () => {
   it('hides every module item when no module is active, keeping core items', () => {
     const hrefs = labels(filterMenuByFeatures(ADMIN_MENU, only()));
     expect(hrefs).toEqual(
-      expect.arrayContaining(['/admin', '/admin/clients', '/admin/products', '/admin/users']),
+      expect.arrayContaining(['/admin', '/admin/clients', '/admin/products', '/admin/settings']),
     );
     for (const hidden of [
       '/admin/calendar',
@@ -43,6 +43,13 @@ describe('filterMenuByFeatures', () => {
   it('shows invoices only with the invoicing module', () => {
     const hrefs = labels(filterMenuByFeatures(ADMIN_MENU, only('quotes', 'invoicing')));
     expect(hrefs).toContain('/admin/invoices');
+  });
+
+  it('leaves users and roles to the settings screen', () => {
+    const menu = filterMenuByFeatures(ADMIN_MENU, () => true);
+    const items = menu.flatMap((g) => g.items);
+    expect(items).not.toContain(NAV_ITEMS.USERS);
+    expect(items).not.toContain(NAV_ITEMS.ROLES);
   });
 
   it('drops groups left empty', () => {

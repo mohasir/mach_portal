@@ -11,6 +11,8 @@ import {
   SlidersHorizontal,
   ToggleRight,
   UserPen,
+  ShieldCheck,
+  UserCog,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -35,6 +37,8 @@ const MOBILE_SECTION_ICONS: Record<MobileSettingsSection, typeof UserPen> = {
   profileEdit: UserPen,
   userPreferences: Globe,
   security: Shield,
+  users: UserCog,
+  roles: ShieldCheck,
   permissions: KeyRound,
   organizationBranding: Palette,
   organizationDocument: FileType,

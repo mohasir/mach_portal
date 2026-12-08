@@ -33,7 +33,7 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         </Flex>
       </Flex>
 
-      <Flex align="center" gap={16}>
+      <Flex align="center" gap={4}>
         <Button
           type="text"
           icon={<CircleHelp size={16} className="text-muted" />}
@@ -44,7 +44,10 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         <Feature name="notifications">
           <NotificationMenu />
         </Feature>
-        <UserMenu />
+        {/* The buttons carry their own side padding; the avatar needs it to space evenly. */}
+        <div className="pl-4">
+          <UserMenu />
+        </div>
       </Flex>
     </Flex>
   );

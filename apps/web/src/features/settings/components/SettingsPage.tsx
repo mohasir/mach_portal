@@ -7,6 +7,8 @@ import type { SectionMenuItem } from '@/components/shared/SectionMenu';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { useCan } from '@/lib/auth/useCan';
 import { useFeature } from '@/lib/auth/useFeature';
+import { NAV_ITEMS } from '@/lib/navigation/constants/items';
+import { SETTINGS_PAGES, type SettingsPageKey } from '../contants';
 import { visibleSettingsSections } from '../helpers';
 import { useLayoutStore } from '@/lib/stores/layout.store';
 import { SettingsPageDesktop } from './SettingsPageDesktop';
@@ -22,9 +24,7 @@ export type SettingsSection =
   | 'preferences'
   | 'quotePdfTemplate'
   | 'permissions'
-  // Not a rendered section: selecting it navigates to /admin/settings/support
-  // instead of setting state (it's its own routed page, not a form panel).
-  | 'support'
+  | SettingsPageKey
   | 'about';
 export type MobileSettingsSection = Exclude<SettingsSection, 'profile'> | 'profileEdit';
 
@@ -38,11 +38,11 @@ export function SettingsPage() {
   const [mobileSection, setMobileSection] = useState<MobileSettingsSection | null>(null);
   const setFillViewport = useLayoutStore((s) => s.setFillViewport);
 
-  const goToSupport = () => router.push('/admin/settings/support');
+  const isPage = (key: string): key is SettingsPageKey => key in SETTINGS_PAGES;
   const selectSection = (key: SettingsSection) =>
-    key === 'support' ? goToSupport() : setSection(key);
+    isPage(key) ? router.push(SETTINGS_PAGES[key]) : setSection(key);
   const selectMobileSection = (key: MobileSettingsSection) =>
-    key === 'support' ? goToSupport() : setMobileSection(key);
+    isPage(key) ? router.push(SETTINGS_PAGES[key]) : setMobileSection(key);
 
   // The "about" section pins its copyright block to the bottom of the screen
   // (see AboutSettingsForm) instead of following normal document flow.
@@ -71,6 +71,12 @@ export function SettingsPage() {
     { key: 'profile', label: t('profile.title'), group: t('groups.account') },
     { key: 'userPreferences', label: t('userPreferences.title'), group: t('groups.account') },
     { key: 'security', label: t('security.title'), group: t('groups.account') },
+    ...(can(NAV_ITEMS.USERS.guard!)
+      ? [{ key: 'users', label: t('access.users'), group: t('groups.access') }]
+      : []),
+    ...(can(NAV_ITEMS.ROLES.guard!)
+      ? [{ key: 'roles', label: t('access.roles'), group: t('groups.access') }]
+      : []),
     { key: 'permissions', label: t('permissions.title'), group: t('groups.access') },
     ...(canViewOrganizationProfile
       ? (['organizationBranding', 'organizationDocument'] as const).map((key) => ({

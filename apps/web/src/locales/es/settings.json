@@ -58,6 +58,10 @@
     "loadError": "No se pudieron cargar tus preferencias.",
     "retry": "Reintentar"
   },
+  "access": {
+    "users": "Usuarios",
+    "roles": "Roles"
+  },
   "security": {
     "title": "Seguridad",
     "sessions": {

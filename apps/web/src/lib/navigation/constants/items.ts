@@ -152,14 +152,14 @@ export const OPTIONS_ITEM: NavItem = {
 
 export const USERS_ITEM: NavItem = {
   label: 'nav.users',
-  href: '/admin/users',
+  href: '/admin/settings/access/users',
   icon: 'users',
   guard: { user: ['list'] },
 };
 
 export const ROLES_ITEM: NavItem = {
   label: 'nav.roles',
-  href: '/admin/roles',
+  href: '/admin/settings/access/roles',
   icon: 'roles',
   guard: { [RESOURCES.ROLE]: [READ] },
 };

@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { TbBell, TbBellRinging } from 'react-icons/tb';
 import type { NotificationsListQuery } from '@repo/schemas';
-import { IconBadge } from '@/components/shared/IconBadge';
 import {
   NotificationCard,
   useMarkAllNotificationsRead,
@@ -76,6 +75,8 @@ export function NotificationMenu() {
 
   if (pathname === '/admin/notifications') return null;
 
+  const Bell = unreadCount > 0 ? TbBellRinging : TbBell;
+
   return (
     <Popover
       content={content}
@@ -86,11 +87,7 @@ export function NotificationMenu() {
       overlayClassName="notification-popover"
     >
       <Badge dot={unreadCount > 0} offset={[-10, 10]}>
-        <Button
-          type="text"
-          shape="circle"
-          icon={<IconBadge icon={unreadCount > 0 ? TbBellRinging : TbBell} size={18} />}
-        />
+        <Button type="text" icon={<Bell size={18} />} aria-label={t('title')} />
       </Badge>
     </Popover>
   );

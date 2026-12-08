@@ -58,6 +58,10 @@
     "loadError": "Your preferences couldn't be loaded.",
     "retry": "Retry"
   },
+  "access": {
+    "users": "Users",
+    "roles": "Roles"
+  },
   "security": {
     "title": "Security",
     "sessions": {

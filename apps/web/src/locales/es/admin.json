@@ -30,7 +30,6 @@
     "groups": {
       "commerce": "Comercio",
       "catalog": "Catálogo",
-      "users": "Usuarios",
       "others": "Otros",
       "help": "Ayuda"
     }

@@ -26,3 +26,12 @@ export const TAG_COLOR_PRESETS = [
     ],
   },
 ];
+
+// Entries of the settings menu that open their own routed page instead of an inline panel.
+export const SETTINGS_PAGES = {
+  users: '/admin/settings/access/users',
+  roles: '/admin/settings/access/roles',
+  support: '/admin/settings/support',
+} as const;
+
+export type SettingsPageKey = keyof typeof SETTINGS_PAGES;

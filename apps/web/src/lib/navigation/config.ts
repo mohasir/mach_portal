@@ -29,10 +29,6 @@ export const ADMIN_MENU: NavGroup[] = [
     ],
   },
   {
-    group: 'nav.groups.users',
-    items: [NAV_ITEMS.USERS, NAV_ITEMS.ROLES],
-  },
-  {
     group: 'nav.groups.others',
     items: [NAV_ITEMS.SETTINGS],
   },
