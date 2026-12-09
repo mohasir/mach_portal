@@ -16,6 +16,7 @@ import {
   type CreateInvoiceValues,
 } from '@/features/invoices';
 import type { EventType } from '@/features/event-types';
+import { BottomSheet } from '@/components/shared/BottomSheet';
 import { useConfirmModal, type ConfirmModalType } from '@/components/shared/ConfirmDialogs';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { QuoteNumberHeader } from '@/components/shared/QuoteNumberHeader';
@@ -86,6 +87,7 @@ export function QuoteBuilderContent({
   const can = useCan();
   const invoicingActive = useFeature('invoicing');
   const [invoiceSheetOpen, setInvoiceSheetOpen] = useState(false);
+  const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
   const { createAndInvoice, isPending: isInvoicing } = useCreateAndInvoice();
 
   const readOnly = !!stageId && stageId !== QUOTE_STAGE.PENDING && stageId !== QUOTE_STAGE.QUOTED;
@@ -202,6 +204,35 @@ export function QuoteBuilderContent({
     setInvoiceSheetOpen(true);
   };
 
+  const mobileActions = [
+    ...(showSendButton
+      ? [
+          {
+            key: 'send',
+            label: t('builder.saveQuote'),
+            disabled: !canSend || pendingAction !== null,
+            run: handleSend,
+          },
+        ]
+      : []),
+    ...(canInvoice
+      ? [
+          {
+            key: 'invoice',
+            label: tInvoices('createAndInvoice.action'),
+            disabled: !canSend || pendingAction !== null,
+            run: handleOpenInvoiceSheet,
+          },
+        ]
+      : []),
+    {
+      key: 'draft',
+      label: isUpdateAction ? t('builder.saveChanges') : t('builder.saveAsDraft'),
+      disabled: pendingAction !== null,
+      run: handleSaveDraft,
+    },
+  ];
+
   const handleCreateAndInvoice = async (values: CreateInvoiceValues) => {
     try {
       const result = await createAndInvoice({
@@ -308,23 +339,28 @@ export function QuoteBuilderContent({
     </div>
   );
 
+  const header = (
+    <PageHeader
+      title={quoteId ? t('builder.editTitle') : t('builder.newTitle')}
+      titleSize="sm"
+      onBack={handleBack}
+    />
+  );
+
   return (
     <div className="pb-24 lg:pb-0">
-      <PageHeader
-        title={quoteId ? t('builder.editTitle') : t('builder.newTitle')}
-        titleSize="sm"
-        onBack={handleBack}
-      />
+      {!isDesktop && header}
       {isDesktop ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_480px]">
-          <Card classNames={{ body: 'p-0 lg:p-[22px]' }}>{formFields}</Card>
-          <div>
+        <div className="-mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_480px]">
+          <div className="min-w-0 pt-8">
+            {header}
+            {formFields}
+          </div>
+          <div className="border-line border-l pt-8 pl-6">
             <div
               className={`sticky top-4 flex h-[calc(100vh-${showEnvBanner ? '7.75rem' : '6rem'})] flex-col gap-4`}
             >
-              <Card className="min-h-0 flex-1" classNames={{ body: 'flex h-full flex-col' }}>
-                {previewContent}
-              </Card>
+              <div className="flex min-h-0 flex-1 flex-col">{previewContent}</div>
               {!readOnly && (
                 <div className="flex mb-20 shrink-0 gap-2">
                   <Button
@@ -365,46 +401,43 @@ export function QuoteBuilderContent({
       ) : (
         <>
           {formFields}
-          <div className="border-line fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t bg-white p-3">
-            <div className="flex flex-col">
-              <span className="text-gray-500">{t('builder.pricing.total')}</span>
-              <span className="font-semibold text-lg">{money(totals.total)}</span>
-            </div>
+          <div className="border-line fixed inset-x-0 bottom-0 z-10 border-t bg-white p-3 pb-6">
             {!readOnly && (
-              <div className="flex mb-4 flex-wrap gap-2">
-                <Button
-                  className="flex-1"
-                  type={isUpdateAction ? 'primary' : undefined}
-                  variant={isUpdateAction ? 'solid' : 'outlined'}
-                  onClick={handleSaveDraft}
-                  loading={pendingAction === 'draft'}
-                  disabled={pendingAction === 'send'}
-                >
-                  {saveLabel}
-                </Button>
-                {showSendButton && (
-                  <Button
-                    className="flex-1"
-                    type="primary"
-                    disabled={!canSend || pendingAction === 'draft'}
-                    onClick={handleSend}
-                    loading={pendingAction === 'send'}
-                  >
-                    {t('builder.createQuote')}
-                  </Button>
-                )}
-                {canInvoice && (
-                  <Button
-                    className="basis-full"
-                    disabled={!canSend || pendingAction !== null}
-                    onClick={handleOpenInvoiceSheet}
-                  >
-                    {tInvoices('createAndInvoice.action')}
-                  </Button>
-                )}
-              </div>
+              <Button
+                block
+                type="primary"
+                loading={pendingAction !== null}
+                onClick={() =>
+                  mobileActions.length === 1 ? mobileActions[0]!.run() : setActionsSheetOpen(true)
+                }
+              >
+                {isUpdateAction ? t('builder.saveChanges') : t('builder.generateQuote')} (
+                {money(totals.total)})
+              </Button>
             )}
           </div>
+          <BottomSheet
+            open={actionsSheetOpen}
+            onClose={() => setActionsSheetOpen(false)}
+            title={t('builder.generateQuote')}
+          >
+            <div className="flex flex-col gap-2 pb-4">
+              {mobileActions.map((action) => (
+                <Button
+                  key={action.key}
+                  block
+                  type={action.key === 'draft' ? 'default' : 'primary'}
+                  disabled={action.disabled}
+                  onClick={() => {
+                    setActionsSheetOpen(false);
+                    action.run();
+                  }}
+                >
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+          </BottomSheet>
         </>
       )}
       {canInvoice && (
