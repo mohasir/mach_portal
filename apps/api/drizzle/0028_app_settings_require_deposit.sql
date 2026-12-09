@@ -1,0 +1,1 @@
+ALTER TABLE "app_settings" ADD COLUMN "require_deposit" boolean DEFAULT true NOT NULL;

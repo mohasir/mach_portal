@@ -13,6 +13,7 @@ export type UpdateTaxPreferencesInput = z.infer<typeof updateTaxPreferencesSchem
 const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/, 'config.validation.currencyInvalid');
 
 export const updateQuoteDefaultsSchema = z.object({
+  requireDeposit: z.boolean(),
   depositRate: rateSchema('config.validation.depositRateInvalid'),
   quoteValidityMonths: z.number().int().min(1, 'config.validation.quoteValidityInvalid'),
   quoteSeqStart: z.number().int().min(1, 'config.validation.quoteSeqStartInvalid'),

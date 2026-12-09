@@ -147,6 +147,8 @@
   },
   "quoteDefaults": {
     "title": "Cotizaciones",
+    "requireDeposit": "Pedir depósito",
+    "requireDepositCaption": "Si está activo, las cotizaciones nuevas piden el depósito por defecto. Se puede cambiar en cada cotización.",
     "depositRate": "Depósito por defecto",
     "depositRateCaption": "Porcentaje del total que se pide como depósito al confirmar una cotización.",
     "quoteValidityMonths": "Validez",

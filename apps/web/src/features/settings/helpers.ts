@@ -25,6 +25,7 @@ export const toDefaultTaxUpdateInput = (
 });
 
 export interface QuoteDefaultsFormValues {
+  requireDeposit: boolean;
   depositRatePercent: number;
   quoteValidityMonths: number;
   quoteSeqStart: number;
@@ -34,6 +35,7 @@ export interface QuoteDefaultsFormValues {
 
 export function toQuoteDefaultsFormValues(config: Config): QuoteDefaultsFormValues {
   return {
+    requireDeposit: config.appSettings.requireDeposit,
     depositRatePercent: toPercent(config.appSettings.depositRate),
     quoteValidityMonths: config.appSettings.quoteValidityMonths,
     quoteSeqStart: Math.max(config.appSettings.quoteSeqStart, config.lastUsedSeq + 1),
@@ -46,6 +48,7 @@ export function toQuoteDefaultsUpdateInput(
   values: QuoteDefaultsFormValues,
 ): UpdateQuoteDefaultsInput {
   return {
+    requireDeposit: values.requireDeposit,
     depositRate: fromPercent(values.depositRatePercent),
     quoteValidityMonths: values.quoteValidityMonths,
     quoteSeqStart: values.quoteSeqStart,

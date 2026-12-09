@@ -11,6 +11,8 @@ export const appSettings = pgTable(
     depositRate: numeric('deposit_rate', { mode: 'number', precision: 4, scale: 3 })
       .notNull()
       .default(0.5),
+    // Whether new quotes start with the default deposit rate or with no deposit.
+    requireDeposit: boolean('require_deposit').notNull().default(true),
     quoteValidityMonths: integer('quote_validity_months').notNull().default(3),
     quoteSeqStart: integer('quote_seq_start').notNull().default(1),
     currency: text('currency').notNull().default('USD'), // ISO 4217 currency code

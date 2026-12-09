@@ -99,6 +99,7 @@ describe('visibleSettingsSections', () => {
 describe('quote defaults', () => {
   const config = {
     appSettings: {
+      requireDeposit: false,
       depositRate: 0.5,
       quoteValidityMonths: 3,
       quoteSeqStart: 1,
@@ -107,6 +108,12 @@ describe('quote defaults', () => {
     },
     lastUsedSeq: 4,
   } as unknown as Config;
+
+  it('round-trips whether a deposit is required', () => {
+    const values = toQuoteDefaultsFormValues(config);
+    expect(values.requireDeposit).toBe(false);
+    expect(toQuoteDefaultsUpdateInput(values).requireDeposit).toBe(false);
+  });
 
   it('neither reads nor sends a global minimum per line', () => {
     const values = toQuoteDefaultsFormValues(config);

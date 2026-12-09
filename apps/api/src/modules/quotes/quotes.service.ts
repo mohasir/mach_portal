@@ -331,7 +331,7 @@ export class QuotesService {
       {
         discountType: input.discountType,
         discountValue: input.discountValue,
-        depositRate: input.depositRate ?? appRow.depositRate,
+        depositRate: input.depositRate ?? (appRow.requireDeposit ? appRow.depositRate : 0),
       },
     );
 

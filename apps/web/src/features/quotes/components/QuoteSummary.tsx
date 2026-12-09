@@ -73,58 +73,62 @@ export function QuoteSummary({
         <span>{t('builder.pricing.total')}</span>
         <span>{money(total)}</span>
       </div>
-      <Divider className="my-1" />
-      <div className="flex justify-between">
-        <span className="flex items-center gap-1 text-gray-500">
-          {t('builder.pricing.deposit', { rate: Math.round(depositRate * 100) })}
-          {onChangeDepositRate && (
-            <Button
-              type="text"
-              size="small"
-              icon={
-                <IconBadge
-                  icon={SquarePen}
-                  shape="square"
-                  badgeSize="xs"
-                  size={12}
-                  rounded="rounded-md"
-                  className="bg-primary text-on-primary"
+      {depositRate > 0 && (
+        <>
+          <Divider className="my-1" />
+          <div className="flex justify-between">
+            <span className="flex items-center gap-1 text-gray-500">
+              {t('builder.pricing.deposit', { rate: Math.round(depositRate * 100) })}
+              {onChangeDepositRate && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={
+                    <IconBadge
+                      icon={SquarePen}
+                      shape="square"
+                      badgeSize="xs"
+                      size={12}
+                      rounded="rounded-md"
+                      className="bg-primary text-on-primary"
+                    />
+                  }
+                  onClick={() => setDepositSheetOpen(true)}
+                  aria-label={t('builder.pricing.editDeposit')}
                 />
-              }
-              onClick={() => setDepositSheetOpen(true)}
-              aria-label={t('builder.pricing.editDeposit')}
-            />
-          )}
-        </span>
-        <span>{money(depositAmount)}</span>
-      </div>
-      {onChangeDepositRate && (
-        <WrapperDialog
-          open={depositSheetOpen}
-          onClose={() => setDepositSheetOpen(false)}
-          title={t('builder.pricing.editDepositTitle')}
-        >
-          <div className="flex flex-col gap-1 p-4 pb-8">
-            {DEPOSIT_RATE_OPTIONS.map((rate) => {
-              const selected = rate === depositRate;
-              return (
-                <button
-                  key={rate}
-                  type="button"
-                  onClick={() => {
-                    onChangeDepositRate(rate);
-                    setDepositSheetOpen(false);
-                  }}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-left text-base ${
-                    selected ? 'bg-primary/5 text-navy font-semibold' : ''
-                  }`}
-                >
-                  {Math.round(rate * 100)}%{selected && <Check size={16} />}
-                </button>
-              );
-            })}
+              )}
+            </span>
+            <span>{money(depositAmount)}</span>
           </div>
-        </WrapperDialog>
+          {onChangeDepositRate && (
+            <WrapperDialog
+              open={depositSheetOpen}
+              onClose={() => setDepositSheetOpen(false)}
+              title={t('builder.pricing.editDepositTitle')}
+            >
+              <div className="flex flex-col gap-1 p-4 pb-8">
+                {DEPOSIT_RATE_OPTIONS.map((rate) => {
+                  const selected = rate === depositRate;
+                  return (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => {
+                        onChangeDepositRate(rate);
+                        setDepositSheetOpen(false);
+                      }}
+                      className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-left text-base ${
+                        selected ? 'bg-primary/5 text-navy font-semibold' : ''
+                      }`}
+                    >
+                      {Math.round(rate * 100)}%{selected && <Check size={16} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </WrapperDialog>
+          )}
+        </>
       )}
     </div>
   );

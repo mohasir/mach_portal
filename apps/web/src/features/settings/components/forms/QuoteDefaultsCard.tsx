@@ -1,9 +1,10 @@
 'use client';
-import { Button, Form, InputNumber, Select, Skeleton } from 'antd';
+import { Button, Form, InputNumber, Select, Skeleton, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
 import { CURRENCY_OPTIONS } from '../../contants';
 import { FieldRow } from '@/components/shared/Inputs/FieldRow';
+import { SwitchRow } from '@/components/shared/Inputs/SwitchRow';
 import { Feature } from '@/lib/auth/Feature';
 import { useCan } from '@/lib/auth/useCan';
 import { useIsFormUnchanged } from '@/lib/hooks/useIsFormUnchanged';
@@ -45,19 +46,45 @@ export function QuoteDefaultsCard() {
         onFinish={onFinish}
         disabled={!canEdit}
       >
-        <FieldRow
-          title={t('quoteDefaults.depositRate')}
-          caption={t('quoteDefaults.depositRateCaption')}
-          required
+        <SwitchRow
+          title={t('quoteDefaults.requireDeposit')}
+          caption={t('quoteDefaults.requireDepositCaption')}
+          control={
+            <Form.Item name="requireDeposit" valuePropName="checked" noStyle>
+              <Switch />
+            </Form.Item>
+          }
+        />
+
+        <Form.Item
+          noStyle
+          shouldUpdate={(prev, next) => prev.requireDeposit !== next.requireDeposit}
         >
-          <Form.Item
-            name="depositRatePercent"
-            className="mb-0"
-            rules={[{ required: true, message: t('validation.depositRateInvalid') }]}
-          >
-            <InputNumber min={0} max={100} step={1} precision={0} suffix="%" className="w-full" />
-          </Form.Item>
-        </FieldRow>
+          {({ getFieldValue }) =>
+            getFieldValue('requireDeposit') && (
+              <FieldRow
+                title={t('quoteDefaults.depositRate')}
+                caption={t('quoteDefaults.depositRateCaption')}
+                required
+              >
+                <Form.Item
+                  name="depositRatePercent"
+                  className="mb-0"
+                  rules={[{ required: true, message: t('validation.depositRateInvalid') }]}
+                >
+                  <InputNumber
+                    min={0}
+                    max={100}
+                    step={1}
+                    precision={0}
+                    suffix="%"
+                    className="w-full"
+                  />
+                </Form.Item>
+              </FieldRow>
+            )
+          }
+        </Form.Item>
 
         <FieldRow
           title={t('quoteDefaults.quoteValidityMonths')}

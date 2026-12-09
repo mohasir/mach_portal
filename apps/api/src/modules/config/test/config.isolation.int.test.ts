@@ -64,6 +64,7 @@ describe('config tenant isolation', () => {
       'updateQuoteDefaults',
       (r) =>
         r.updateQuoteDefaults({
+          requireDeposit: true,
           depositRate: 0.3,
           quoteValidityMonths: 6,
           quoteSeqStart: 77,

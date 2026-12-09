@@ -10,6 +10,7 @@ describe('quote defaults without a global minimum per line', () => {
 
   it('drops the setting from the update input', () => {
     const parsed = updateQuoteDefaultsSchema.parse({
+      requireDeposit: true,
       depositRate: 0.3,
       quoteValidityMonths: 6,
       minPersonsPerLine: 10,

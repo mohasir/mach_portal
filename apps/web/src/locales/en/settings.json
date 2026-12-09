@@ -147,6 +147,8 @@
   },
   "quoteDefaults": {
     "title": "Quotes",
+    "requireDeposit": "Require deposit",
+    "requireDepositCaption": "When on, new quotes ask for the default deposit. It can be changed on each quote.",
     "depositRate": "Default deposit",
     "depositRateCaption": "Percentage of the total charged as a deposit when a quote is confirmed.",
     "quoteValidityMonths": "Validity",

@@ -59,7 +59,7 @@ export function QuoteBuilderPage({ quoteId }: QuoteBuilderPageProps) {
   const initialState = detail
     ? toBuilderState(detail)
     : emptyBuilderState(
-        config.appSettings.depositRate,
+        config.appSettings.requireDeposit ? config.appSettings.depositRate : 0,
         prefillClientId && prefillClientName
           ? { clientId: prefillClientId, clientName: prefillClientName }
           : undefined,
