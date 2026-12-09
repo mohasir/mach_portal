@@ -1,5 +1,4 @@
 'use client';
-import { Button } from 'antd';
 import { usePathname, useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -26,37 +25,42 @@ export function BottomNav() {
     if (!isNavItemAvailable(item, (key) => keys.has(key))) return null;
     if (!item.alwaysVisible && item.guard && !can(item.guard)) return null;
     const active = isActive(item.href!);
+    const label = t(item.label, vocabulary);
     return (
       <button
         key={item.href}
+        type="button"
         onClick={() => router.push(item.href!)}
-        className={`flex flex-1 flex-col items-center gap-0.5 px-1 py-4 ${active ? 'text-navy font-semibold' : 'text-muted'}`}
+        aria-label={label}
+        aria-current={active ? 'page' : undefined}
+        className={`flex h-11 items-center justify-center gap-2 rounded-full ${
+          active
+            ? 'bg-primary text-on-primary min-w-0 px-4 font-semibold'
+            : 'text-muted w-11 shrink-0 bg-white'
+        }`}
       >
-        {IconMap[item.icon!]}
-        <span className="text-xs">{t(item.label, vocabulary)}</span>
+        <span className="shrink-0">{IconMap[item.icon!]}</span>
+        {active && <span className="truncate text-sm">{label}</span>}
       </button>
     );
   };
 
   return (
-    <nav className="border-line bg-surface flex border-t px-4 pb-[env(safe-area-inset-bottom)]">
-      {NAV_BOTTOM_MENU.leftItems.map(renderTab)}
+    <nav className="flex items-center gap-3 bg-white px-4 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+      <div className="bg-surface border-line flex min-w-0 flex-1 items-center justify-between gap-1 rounded-full border p-1.5">
+        {[...NAV_BOTTOM_MENU.leftItems, ...NAV_BOTTOM_MENU.rightItems].map(renderTab)}
+      </div>
 
       {canCreateQuote && (
-        <div className="-mt-5 flex flex-1 items-start justify-center">
-          <Button
-            type="primary"
-            shape="circle"
-            size="large"
-            icon={<Plus size={28} />}
-            onClick={() => router.push('/admin/quotes/new')}
-            aria-label={t('nav.newQuote')}
-            className="shadow-lg"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => router.push('/admin/quotes/new')}
+          aria-label={t('nav.newQuote')}
+          className="bg-primary text-on-primary flex h-14 w-14 shrink-0 items-center justify-center rounded-full shadow-lg"
+        >
+          <Plus size={26} />
+        </button>
       )}
-
-      {NAV_BOTTOM_MENU.rightItems.map(renderTab)}
     </nav>
   );
 }
