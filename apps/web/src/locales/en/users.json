@@ -1,15 +1,13 @@
 {
-  "title": "Users",
+  "title": "Members",
   "index": {
-    "add": "New user"
+    "add": "New member"
   },
   "columns": {
     "name": "Name",
     "email": "Email",
     "emailVerified": "Verified",
-    "role": "Role",
-    "sessions": "Sessions",
-    "createdAt": "Created"
+    "role": "Role"
   },
   "form": {
     "name": "Name",
@@ -26,22 +24,27 @@
     "operator": "Operator"
   },
   "create": {
-    "title": "New user"
+    "title": "New member"
   },
   "edit": {
-    "title": "Edit user"
+    "title": "Edit member"
   },
   "delete": {
-    "confirmTitle": "Delete user?",
+    "confirmTitle": "Delete member?",
     "confirmContent": "Are you sure you want to delete {{name}}?"
   },
-  "empty": "No users",
+  "empty": "No members",
   "validation": {
     "nameRequired": "Name is required",
     "emailInvalid": "Invalid email",
     "roleRequired": "Role is required"
   },
+  "sections": {
+    "invitations": "Invitations",
+    "members": "Members"
+  },
   "pending": {
+    "expired": "Link expired",
     "badge": "Pending activation"
   },
   "rowActions": {
@@ -50,12 +53,12 @@
   "passwordSetupLink": {
     "create": {
       "title": "Send activation link",
-      "description": "By sharing this link, the user will be able to activate their account and sign in for the first time. This link is personal and shouldn't be shared with anyone else.",
+      "description": "By sharing this link, the member will be able to activate their account and sign in for the first time. This link is personal and shouldn't be shared with anyone else.",
       "message": "Hi {{name}}, we've created your OraviCloud account with the email {{email}}. To get started, set your password here: {{url}}\n\nThis link is personal and expires in 24 hours."
     },
     "reset": {
       "title": "Send password reset link",
-      "description": "By sharing this link, the user will be able to create a new password and sign in again. This link is personal and shouldn't be shared with anyone else.",
+      "description": "By sharing this link, the member will be able to create a new password and sign in again. This link is personal and shouldn't be shared with anyone else.",
       "message": "Hi {{name}}, we received your request to reset the password for your OraviCloud account ({{email}}). Set your new password here: {{url}}\n\nThis link is personal and expires in 24 hours."
     },
     "directLink": "Direct link",
@@ -65,7 +68,7 @@
     "shareVia": "Share via"
   },
   "existingAccount": {
-    "title": "User added",
+    "title": "Member added",
     "description": "{{email}} already had an account, so they were added to the organization. Their sign-in details were not changed."
   }
 }

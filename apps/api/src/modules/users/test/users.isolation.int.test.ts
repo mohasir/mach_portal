@@ -289,6 +289,26 @@ describe('users tenant isolation (membership scope)', () => {
       expect(resA.items.find((u) => u.id === shared)?.sessionsCount).toBe(1);
       expect(resB.items.find((u) => u.id === shared)?.sessionsCount).toBe(2);
     });
+
+    it('filters by pending or active and flags a missing or expired setup link', async () => {
+      await testDb.update(user).set({ mustChangePassword: true }).where(eq(user.id, onlyA));
+      await testDb.update(user).set({ mustChangePassword: true }).where(eq(user.id, shared));
+      await testDb.insert(verification).values({
+        id: randomUUID(),
+        identifier: 'reset-password:valid-token',
+        value: shared,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+      const repo = new UsersRepository(testDb, a.id);
+
+      const pending = await repo.findPaginated({ ...listAll, status: 'pending' }, true);
+      expect(pending.items.map((u) => u.id).sort()).toEqual([onlyA, shared].sort());
+      expect(pending.items.find((u) => u.id === onlyA)?.setupExpired).toBe(true);
+      expect(pending.items.find((u) => u.id === shared)?.setupExpired).toBe(false);
+
+      const active = await repo.findPaginated({ ...listAll, status: 'active' }, true);
+      expect(active.items.map((u) => u.id).sort()).toEqual([a.userId, superA].sort());
+    });
   });
 
   describe('repository writes', () => {

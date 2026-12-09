@@ -20,7 +20,7 @@ export type PublicUser = Pick<
   Exclude<keyof typeof publicUserColumns, 'role'>
 > & { role: MembershipRole };
 
-export type UserWithSessions = PublicUser & { sessionsCount: number };
+export type UserWithSessions = PublicUser & { sessionsCount: number; setupExpired: boolean };
 
 export const userResource = (row: UserWithSessions) => ({
   id: row.id,
@@ -31,6 +31,7 @@ export const userResource = (row: UserWithSessions) => ({
   banned: row.banned ?? false,
   mustChangePassword: row.mustChangePassword ?? false,
   sessionsCount: row.sessionsCount,
+  setupExpired: row.setupExpired,
   createdAt: row.createdAt,
 });
 

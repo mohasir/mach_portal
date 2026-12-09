@@ -60,8 +60,8 @@
   "delete": {
     "confirmContent": "¿Eliminar el rol «{{name}}»?",
     "inUseTitle": "Este rol tiene miembros",
-    "inUseContent_one": "{{count}} miembro tiene este rol. Asignale otro rol desde Usuarios y después eliminalo.",
-    "inUseContent_other": "{{count}} miembros tienen este rol. Asignales otro rol desde Usuarios y después eliminalo.",
+    "inUseContent_one": "{{count}} miembro tiene este rol. Asignale otro rol desde Miembros y después eliminalo.",
+    "inUseContent_other": "{{count}} miembros tienen este rol. Asignales otro rol desde Miembros y después eliminalo.",
     "success": "Rol eliminado"
   },
   "validation": {
@@ -100,7 +100,7 @@
       "manage_selections": "Elegir opciones del evento",
       "manage_line_pricing": "Personalizar cantidad y precio de línea",
       "manage_staff_assignments": "Asignar o quitar staff del evento",
-      "manage_assignment": "Reasignar a otro usuario",
+      "manage_assignment": "Reasignar a otro miembro",
       "regenerate_pdf": "Regenerar PDF",
       "view_archived": "Ver archivadas",
       "view_summary": "Ver métricas del mes",
@@ -232,8 +232,8 @@
         "caption": "Roles de la organización y sus permisos."
       },
       "user": {
-        "label": "Usuarios",
-        "caption": "Usuarios de la organización y su acceso."
+        "label": "Miembros",
+        "caption": "Miembros de la organización y su acceso."
       }
     }
   }

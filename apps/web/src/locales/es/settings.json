@@ -59,7 +59,7 @@
     "retry": "Reintentar"
   },
   "access": {
-    "users": "Usuarios",
+    "users": "Miembros",
     "roles": "Roles"
   },
   "security": {

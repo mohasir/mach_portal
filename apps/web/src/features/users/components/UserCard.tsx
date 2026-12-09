@@ -1,11 +1,11 @@
 'use client';
-import { Card, Flex, Tag, Typography } from 'antd';
+import { Card, Flex, Tag } from 'antd';
 import { BadgeCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DataTableRowActions } from '@/components/shared/DataTable';
 import { AvatarUser } from '@/components/shared/AvatarUser';
 import { RoleTag } from '@/components/shared/RoleTag';
-import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
+import { InvitationStatusTag } from './InvitationStatusTag';
 import { useUserRowActions } from '../hooks/useUserRowActions';
 import type { User } from '../types';
 
@@ -24,7 +24,6 @@ interface UserCardProps {
 export function UserCard({ user, onEdit, onDelete, onPasswordSetupLink }: UserCardProps) {
   const { t } = useTranslation('users');
   const { t: tc } = useTranslation('common');
-  const { date } = useDateFormatter();
   const rowActions = useUserRowActions({ onEdit, onDelete, onPasswordSetupLink });
 
   return (
@@ -36,20 +35,13 @@ export function UserCard({ user, onEdit, onDelete, onPasswordSetupLink }: UserCa
 
       <Flex wrap gap={8} align="center" className="mt-3">
         <RoleTag role={user.role} />
-        {user.mustChangePassword ? <Tag color="orange">{t('pending.badge')}</Tag> : null}
+        {user.mustChangePassword ? <InvitationStatusTag user={user} /> : null}
         {user.emailVerified ? (
           <Tag color="green" icon={<BadgeCheck size={14} />}>
             {t('columns.emailVerified')}
           </Tag>
         ) : null}
-        <Tag color={user.sessionsCount > 0 ? 'blue' : 'default'}>
-          {t('columns.sessions')}: {user.sessionsCount}
-        </Tag>
       </Flex>
-
-      <Typography.Text type="secondary" className="mt-3 block text-xs">
-        {t('columns.createdAt')}: {date(user.createdAt)}
-      </Typography.Text>
     </Card>
   );
 }

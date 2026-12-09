@@ -1,15 +1,13 @@
 {
-  "title": "Usuarios",
+  "title": "Miembros",
   "index": {
-    "add": "Nuevo usuario"
+    "add": "Nuevo miembro"
   },
   "columns": {
     "name": "Nombre",
     "email": "Email",
     "emailVerified": "Verificado",
-    "role": "Rol",
-    "sessions": "Sesiones",
-    "createdAt": "Creado"
+    "role": "Rol"
   },
   "form": {
     "name": "Nombre",
@@ -26,22 +24,27 @@
     "operator": "Operador"
   },
   "create": {
-    "title": "Nuevo usuario"
+    "title": "Nuevo miembro"
   },
   "edit": {
-    "title": "Editar usuario"
+    "title": "Editar miembro"
   },
   "delete": {
-    "confirmTitle": "¿Eliminar usuario?",
+    "confirmTitle": "¿Eliminar miembro?",
     "confirmContent": "¿Estás seguro que deseas eliminar a {{name}}?"
   },
-  "empty": "No hay usuarios",
+  "empty": "No hay miembros",
   "validation": {
     "nameRequired": "Nombre requerido",
     "emailInvalid": "Email inválido",
     "roleRequired": "Rol requerido"
   },
+  "sections": {
+    "invitations": "Invitaciones",
+    "members": "Miembros"
+  },
   "pending": {
+    "expired": "Enlace expirado",
     "badge": "Pendiente de activación"
   },
   "rowActions": {
@@ -50,12 +53,12 @@
   "passwordSetupLink": {
     "create": {
       "title": "Enviar link de activación",
-      "description": "Al compartir este link, el usuario podrá activar su cuenta e iniciar sesión por primera vez. Este enlace es personal y no debería compartirse con nadie más.",
+      "description": "Al compartir este link, el miembro podrá activar su cuenta e iniciar sesión por primera vez. Este enlace es personal y no debería compartirse con nadie más.",
       "message": "Hola {{name}}, te hemos creado una cuenta en OraviCloud con el correo {{email}}. Para empezar, configurá tu contraseña acá: {{url}}\n\nEste enlace es personal y vence en 24 horas."
     },
     "reset": {
       "title": "Enviar link para restablecer contraseña",
-      "description": "Al compartir este link, el usuario podrá crear una nueva contraseña e iniciar sesión nuevamente. Este enlace es personal y no debería compartirse con nadie más.",
+      "description": "Al compartir este link, el miembro podrá crear una nueva contraseña e iniciar sesión nuevamente. Este enlace es personal y no debería compartirse con nadie más.",
       "message": "Hola {{name}}, recibimos tu pedido para restablecer la contraseña de tu cuenta de OraviCloud ({{email}}). Para continuar, creá tu nueva contraseña acá: {{url}}\n\nEste enlace es personal y vence en 24 horas."
     },
     "directLink": "Enlace directo",
@@ -65,7 +68,7 @@
     "shareVia": "Compartir vía"
   },
   "existingAccount": {
-    "title": "Usuario agregado",
+    "title": "Miembro agregado",
     "description": "{{email}} ya tenía una cuenta, así que se agregó a la organización. Sus datos de acceso no se modificaron."
   }
 }
