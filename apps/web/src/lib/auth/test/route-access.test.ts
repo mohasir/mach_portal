@@ -96,11 +96,11 @@ describe('resolveRouteAccess', () => {
   });
 
   it('requires user:list on the users screen under settings', () => {
-    expect(resolveRouteAccess('/admin/settings/access/users')).toEqual({ user: ['list'] });
+    expect(resolveRouteAccess('/admin/settings/members')).toEqual({ user: ['list'] });
   });
 
   it('requires ROLE:READ on the roles editor', () => {
-    expect(resolveRouteAccess('/admin/settings/access/roles')).toEqual({
+    expect(resolveRouteAccess('/admin/settings/roles')).toEqual({
       [RESOURCES.ROLE]: [ACTIONS.READ],
     });
   });
@@ -153,7 +153,7 @@ describe('resolveRouteFeature', () => {
     for (const path of [
       '/admin',
       '/admin/clients',
-      '/admin/settings/access/users',
+      '/admin/settings/members',
       '/admin/settings',
       '/admin/product-categories',
       '/nowhere',

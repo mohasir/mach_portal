@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PageHeader } from '@/components/shared/PageHeader';
+import { SettingsPageHeader } from '@/features/settings/components/SettingsPageHeader';
 import { useCan } from '@/lib/auth/useCan';
 import { CreateUserModal } from './CreateUserModal';
 import { EditUserModal } from './EditUserModal';
@@ -24,9 +24,8 @@ export function UsersPage() {
 
   return (
     <div>
-      <PageHeader
+      <SettingsPageHeader
         title={t('title')}
-        backHref="/admin/settings"
         actionLabel={canCreate ? t('index.add') : undefined}
         onAction={canCreate ? () => setCreateOpen(true) : undefined}
       />

@@ -1,5 +1,5 @@
-import { SettingsPage } from '@/features/settings/components/SettingsPage';
+import { SettingsIndexPage } from '@/features/settings/components/SettingsIndexPage';
 
 export default function Page() {
-  return <SettingsPage />;
+  return <SettingsIndexPage />;
 }
