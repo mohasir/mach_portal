@@ -152,3 +152,10 @@ const PAGE_ENTRIES = (Object.entries(SETTINGS_PAGES) as [SettingsPageKey, string
 
 export const settingsKeyFromPathname = (pathname: string): SettingsPageKey | undefined =>
   PAGE_ENTRIES.find(([, href]) => pathname === href || pathname.startsWith(`${href}/`))?.[0];
+
+// Support is a full-screen page of its own, so the main sidebar stays for it.
+export const usesSettingsSidebar = (pathname: string): boolean => {
+  if (pathname === '/admin/settings') return true;
+  const key = settingsKeyFromPathname(pathname);
+  return key !== undefined && key !== 'support';
+};

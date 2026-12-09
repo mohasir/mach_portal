@@ -1,23 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Card } from 'antd';
 import { ChevronRight } from 'lucide-react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { NotFound } from '@/components/shared/NotFound';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { SectionMenu } from '@/components/shared/SectionMenu';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { useLayoutStore } from '@/lib/stores/layout.store';
-import { SETTINGS_PAGES, SETTINGS_ACTION_PAGES, type SettingsPageKey } from '../contants';
+import { SETTINGS_ACTION_PAGES } from '../contants';
 import { settingsKeyFromPathname } from '../helpers';
 import { useSettingsMenu } from '../hooks/useSettingsMenu';
 import { SettingsHeaderSlotContext } from './SettingsHeaderSlot';
 
-/** Frame shared by the settings sections: side menu on desktop, a plain screen with back on mobile. */
+/** Frame shared by the settings sections: breadcrumb header on desktop (the menu lives in the sidebar), a plain screen with back on mobile. */
 export function SettingsShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation('settings');
-  const router = useRouter();
   const pathname = usePathname() ?? '';
   const isDesktop = useIsDesktop();
   const menuItems = useSettingsMenu();
@@ -64,26 +61,11 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
           </span>
         }
         actions={<div ref={setHeaderSlot} />}
-        backHref="/admin/options"
       />
 
-      <div
-        className={`flex flex-col gap-6 md:flex-row md:gap-6 ${isAbout ? 'min-h-0 flex-1' : 'md:items-start'}`}
-      >
-        <Card className="md:sticky md:top-4 md:self-start" classNames={{ body: 'p-2' }}>
-          <SectionMenu
-            items={menuItems}
-            activeKey={active.key}
-            onSelect={(key) => router.push(SETTINGS_PAGES[key as SettingsPageKey])}
-          />
-        </Card>
-
-        <SettingsHeaderSlotContext.Provider value={headerSlot}>
-          <div className={`min-w-0 flex-1 ${isAbout ? 'flex min-h-0 flex-col' : ''}`}>
-            {children}
-          </div>
-        </SettingsHeaderSlotContext.Provider>
-      </div>
+      <SettingsHeaderSlotContext.Provider value={headerSlot}>
+        <div className={isAbout ? 'flex min-h-0 flex-1 flex-col' : undefined}>{children}</div>
+      </SettingsHeaderSlotContext.Provider>
     </div>
   );
 }

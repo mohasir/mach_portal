@@ -5,6 +5,7 @@ import { SidebarContent } from './SidebarContent';
 
 export function AppSidebar() {
   const collapsed = useLayoutStore((s) => s.sidebarCollapsed);
+  const toggleSidebarCollapsed = useLayoutStore((s) => s.toggleSidebarCollapsed);
 
   return (
     <Layout.Sider
@@ -15,7 +16,7 @@ export function AppSidebar() {
       trigger={null}
       className="border-line h-full border-r"
     >
-      <SidebarContent collapsed={collapsed} />
+      <SidebarContent collapsed={collapsed} onToggle={toggleSidebarCollapsed} />
     </Layout.Sider>
   );
 }

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SETTINGS_PAGES } from '../contants';
-import { settingsKeyFromPathname } from '../helpers';
+import { settingsKeyFromPathname, usesSettingsSidebar } from '../helpers';
 
 const pageFile = (dir: string) =>
   fileURLToPath(new URL(`../../../app${dir}/page.tsx`, import.meta.url));
@@ -34,5 +34,19 @@ describe('settingsKeyFromPathname', () => {
   it('is undefined outside the settings pages', () => {
     expect(settingsKeyFromPathname('/admin/settings')).toBeUndefined();
     expect(settingsKeyFromPathname('/admin/clients')).toBeUndefined();
+  });
+});
+
+describe('usesSettingsSidebar', () => {
+  it('is on for the settings sections and the settings root', () => {
+    expect(usesSettingsSidebar('/admin/settings')).toBe(true);
+    expect(usesSettingsSidebar('/admin/settings/security')).toBe(true);
+    expect(usesSettingsSidebar('/admin/settings/members')).toBe(true);
+  });
+
+  it('keeps the main sidebar for support and everything else', () => {
+    expect(usesSettingsSidebar('/admin/settings/support')).toBe(false);
+    expect(usesSettingsSidebar('/admin/settings/support/some-article')).toBe(false);
+    expect(usesSettingsSidebar('/admin/quotes')).toBe(false);
   });
 });

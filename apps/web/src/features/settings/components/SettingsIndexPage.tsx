@@ -1,45 +1,14 @@
 'use client';
 import { useEffect } from 'react';
-import {
-  FileText,
-  FileType,
-  Globe,
-  Info,
-  KeyRound,
-  LifeBuoy,
-  Palette,
-  Shield,
-  ShieldCheck,
-  SlidersHorizontal,
-  ToggleRight,
-  UserCog,
-  UserPen,
-  type LucideIcon,
-} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { LG_QUERY, useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { SETTINGS_PAGES, type SettingsPageKey } from '../contants';
+import { SETTINGS_SECTION_ICONS } from '../sectionIcons';
 import { useSettingsMenu } from '../hooks/useSettingsMenu';
 import { ProfileSummaryCardMobile } from './ProfileSummaryCardMobile';
 import { SettingsMenuMobile } from './SettingsMenuMobile';
-
-const SECTION_ICONS: Record<SettingsPageKey, LucideIcon> = {
-  profile: UserPen,
-  userPreferences: Globe,
-  security: Shield,
-  members: UserCog,
-  roles: ShieldCheck,
-  permissions: KeyRound,
-  organizationBranding: Palette,
-  organizationDocument: FileType,
-  general: SlidersHorizontal,
-  preferences: ToggleRight,
-  quotePdfTemplate: FileText,
-  support: LifeBuoy,
-  about: Info,
-};
 
 /** Settings root: the section list on mobile, a redirect to the first section on desktop. */
 export function SettingsIndexPage() {
@@ -59,7 +28,7 @@ export function SettingsIndexPage() {
   const items = menuItems.map((item) => ({
     ...item,
     label: item.key === 'profile' ? t('profile.editTitle') : item.label,
-    icon: SECTION_ICONS[item.key],
+    icon: SETTINGS_SECTION_ICONS[item.key],
   }));
 
   return (
