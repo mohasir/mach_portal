@@ -44,6 +44,42 @@
       "mismatch": "Passwords don't match",
       "success": "Password updated",
       "error": "Couldn't change the password"
+    },
+    "authentication": {
+      "title": "Authentication",
+      "add": "Add",
+      "manage": "Manage",
+      "signIn": {
+        "title": "Sign-in methods",
+        "caption": "Customize how you access your account."
+      },
+      "password": {
+        "title": "Password",
+        "configured": "Configured"
+      },
+      "passkeys": {
+        "title": "Passkeys",
+        "none": "None registered"
+      },
+      "google": {
+        "connect": "Connect your Google account"
+      },
+      "twoFactor": {
+        "title": "Two-factor authentication",
+        "notEnabled": "Not enabled",
+        "enable": "Enable",
+        "caption": "Add an additional layer of security by requiring at least two methods of authentication to sign in.",
+        "passkeysNote": "Passkeys are not supported as a 2FA method, but they are 2FA-compliant. Signing in with a passkey won't require a TOTP code."
+      },
+      "totp": {
+        "title": "Authenticator app (TOTP)",
+        "none": "No devices registered"
+      },
+      "recovery": {
+        "title": "Recovery codes",
+        "description": "Use these codes to access your account if you lose your two-factor device.",
+        "regenerate": "Regenerate"
+      }
     }
   },
   "userPreferences": {

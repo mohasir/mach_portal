@@ -44,6 +44,42 @@
       "mismatch": "Las contraseñas no coinciden",
       "success": "Contraseña actualizada",
       "error": "No se pudo cambiar la contraseña"
+    },
+    "authentication": {
+      "title": "Autenticación",
+      "add": "Agregar",
+      "manage": "Administrar",
+      "signIn": {
+        "title": "Métodos de inicio de sesión",
+        "caption": "Personalizá cómo accedés a tu cuenta."
+      },
+      "password": {
+        "title": "Contraseña",
+        "configured": "Configurada"
+      },
+      "passkeys": {
+        "title": "Passkeys",
+        "none": "Ninguna registrada"
+      },
+      "google": {
+        "connect": "Conectá tu cuenta de Google"
+      },
+      "twoFactor": {
+        "title": "Autenticación en dos pasos",
+        "notEnabled": "No habilitada",
+        "enable": "Habilitar",
+        "caption": "Agregá una capa extra de seguridad pidiendo al menos dos métodos de autenticación para iniciar sesión.",
+        "passkeysNote": "Las passkeys no se admiten como método 2FA, pero cumplen con 2FA. Iniciar sesión con una passkey no requiere un código TOTP."
+      },
+      "totp": {
+        "title": "App autenticadora (TOTP)",
+        "none": "Sin dispositivos registrados"
+      },
+      "recovery": {
+        "title": "Códigos de recuperación",
+        "description": "Usá estos códigos para acceder a tu cuenta si perdés tu dispositivo de dos pasos.",
+        "regenerate": "Regenerar"
+      }
     }
   },
   "userPreferences": {

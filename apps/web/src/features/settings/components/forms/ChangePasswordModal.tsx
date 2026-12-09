@@ -2,8 +2,8 @@
 import { Button, Form, Input } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
+import { WrapperModal } from '@/components/shared/WrapperModal';
 import { useChangePassword } from '../../hooks/useChangePassword';
-import { WrapperCard } from '@/components/shared/WrapperCard';
 
 interface ChangePasswordFormValues {
   currentPassword: string;
@@ -11,7 +11,12 @@ interface ChangePasswordFormValues {
   confirmPassword: string;
 }
 
-export function ChangePasswordCard() {
+interface ChangePasswordModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function ChangePasswordModal({ open, onClose }: ChangePasswordModalProps) {
   const { t } = useTranslation('settings');
   const [form] = Form.useForm<ChangePasswordFormValues>();
   const { changePassword, isPending } = useChangePassword();
@@ -21,11 +26,17 @@ export function ChangePasswordCard() {
       currentPassword: values.currentPassword,
       newPassword: values.newPassword,
     });
-    form.resetFields();
+    onClose();
   };
 
   return (
-    <WrapperCard title={t('profile.changePassword.title')}>
+    <WrapperModal
+      open={open}
+      onCancel={onClose}
+      title={t('profile.changePassword.title')}
+      destroyOnHidden
+      afterClose={() => form.resetFields()}
+    >
       <Form layout="vertical" form={form} onFinish={onFinish} requiredMark={false}>
         <Form.Item
           name="currentPassword"
@@ -63,10 +74,13 @@ export function ChangePasswordCard() {
           <Input.Password />
         </Form.Item>
 
-        <Button type="primary" htmlType="submit" loading={isPending}>
-          {t('save')}
-        </Button>
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose}>{t('common:cancel')}</Button>
+          <Button type="primary" htmlType="submit" loading={isPending}>
+            {t('save')}
+          </Button>
+        </div>
       </Form>
-    </WrapperCard>
+    </WrapperModal>
   );
 }

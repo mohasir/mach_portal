@@ -1,12 +1,12 @@
 'use client';
 import { ProfileInfoCard } from './ProfileInfoCard';
-import { ChangePasswordCard } from './forms/ChangePasswordCard';
+import { AuthenticationCard } from './AuthenticationCard';
 
 export function ProfileSettingsForm() {
   return (
     <div className="flex flex-col gap-6">
       <ProfileInfoCard />
-      <ChangePasswordCard />
+      <AuthenticationCard />
     </div>
   );
 }
