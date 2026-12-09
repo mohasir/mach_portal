@@ -88,7 +88,9 @@ export function syncLinePeriods(
     if (!products.has(line.productId)) return line;
     const current = products.get(line.productId) ?? null;
     if (!current) {
-      const { periodType: _type, periodStart: _start, ...rest } = line;
+      const rest = { ...line };
+      delete rest.periodType;
+      delete rest.periodStart;
       return rest;
     }
     if (line.periodType === current && line.periodStart) return line;
