@@ -57,11 +57,18 @@ export class InvoicesService {
     if (method === 'not-found') throw notFound(ErrorCodes.paymentMethod.NOT_FOUND);
     if (method === 'inactive') throw badRequest(ErrorCodes.paymentMethod.INACTIVE);
 
-    const quote = await this.quotes.create(
-      { ...input.data, isDraft: false },
-      access.userId,
-      access.canManagePricing,
-    );
+    const quote = input.quoteId
+      ? await this.quotes.update(
+          input.quoteId,
+          { ...input.data, isDraft: false },
+          access.canManagePricing,
+          access.quoteOwnerId,
+        )
+      : await this.quotes.create(
+          { ...input.data, isDraft: false },
+          access.userId,
+          access.canManagePricing,
+        );
     await this.quotes.updateStage(quote.id, QUOTE_STAGE.QUOTED, access.userId, access.quoteOwnerId);
     const approved = await this.quotes.approve(
       quote.id,

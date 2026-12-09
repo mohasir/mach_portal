@@ -46,6 +46,12 @@
     "createQuote": "Create quote",
     "saved": "Quote saved",
     "created": "Quote created",
+    "resume": {
+      "title": "Quote in progress",
+      "content": "You have an unsaved quote. Do you want to continue with it or start a new one?",
+      "continue": "Continue",
+      "startNew": "Start new"
+    },
     "exitConfirm": {
       "title": "Exit without saving?",
       "content": "You have unsaved changes. If you leave now, they will be lost.",
@@ -99,6 +105,7 @@
     "lines": {
       "title": "{{Items}}",
       "empty": "No {{items}} added yet",
+      "createItem": "Create {{item}}",
       "addPlaceholder": "+ Add {{item}}",
       "remove": "Remove line",
       "show": "View selection",

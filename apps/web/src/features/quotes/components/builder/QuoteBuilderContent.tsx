@@ -16,6 +16,7 @@ import {
   type CreateInvoiceValues,
 } from '@/features/invoices';
 import type { EventType } from '@/features/event-types';
+import { useQuoteDraftCache } from '../../hooks/useQuoteDraftCache';
 import { BottomSheet } from '@/components/shared/BottomSheet';
 import { useConfirmModal, type ConfirmModalType } from '@/components/shared/ConfirmDialogs';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -44,6 +45,8 @@ import { LinesBuilderSection } from './LinesBuilderSection';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 
 interface QuoteBuilderContentProps {
+  /** Where a new quote's in-progress form is kept; absent when editing a saved quote. */
+  draftCacheKey?: string | null;
   quoteId?: string;
   number?: string;
   stageId?: QuoteStageId;
@@ -67,6 +70,7 @@ export function QuoteBuilderContent({
   catalog,
   eventTypes,
   createdAt,
+  draftCacheKey,
 }: QuoteBuilderContentProps) {
   const { t } = useTranslation('quotes');
   const { t: tc } = useTranslation('common');
@@ -80,6 +84,7 @@ export function QuoteBuilderContent({
   const onApiError = useApiError();
   const [confirmExit, exitContextHolder] = useConfirmModal();
   const isDirty = hasBuilderChanges(state, initialState);
+  const { clear: clearDraftCache } = useQuoteDraftCache(draftCacheKey, state, isDirty);
 
   const { createQuote } = useCreateQuote();
   const { updateQuote } = useUpdateQuote();
@@ -105,10 +110,10 @@ export function QuoteBuilderContent({
   const { data: locationSettings } = useLocationSettings();
   const canSend = isQuoteReadyToSend(state, locationSettings);
 
-  // Only a brand-new quote can be created and invoiced in one step.
+  // A new quote or a saved draft can be created and invoiced in one step.
   const mayInvoice =
     invoicingActive &&
-    !quoteId &&
+    (!quoteId || !!isDraft) &&
     can({ [RESOURCES.INVOICE]: [ACTIONS.CREATE], [RESOURCES.QUOTE]: [ACTIONS.UPDATE] });
   const canCollect = can({ [RESOURCES.PAYMENT]: [ACTIONS.CREATE] });
   const { data: invoiceOptions } = useInvoiceCreateOptions(mayInvoice);
@@ -159,6 +164,7 @@ export function QuoteBuilderContent({
       } else {
         await createQuote(input);
       }
+      clearDraftCache();
       message.success(t('builder.saved'));
       router.push('/admin/quotes?view=pipeline');
     } catch (error) {
@@ -191,6 +197,7 @@ export function QuoteBuilderContent({
     } finally {
       setPendingAction(null);
     }
+    clearDraftCache();
     message.success(t('builder.created'));
     router.push(isNew ? '/admin/quotes?view=pipeline' : `/admin/quotes/${id}`);
   };
@@ -236,11 +243,13 @@ export function QuoteBuilderContent({
   const handleCreateAndInvoice = async (values: CreateInvoiceValues) => {
     try {
       const result = await createAndInvoice({
+        quoteId,
         data: toCreateInput(state, false, locationSettings),
         paymentMethodId: values.paymentMethodId,
         collect: values.collect,
         paidAt: dayjs().format('YYYY-MM-DD'),
       });
+      clearDraftCache();
       router.push(`/admin/invoices/${result.invoiceId}`);
     } catch (error) {
       setInvoiceSheetOpen(false);
@@ -270,7 +279,10 @@ export function QuoteBuilderContent({
       okText: t('builder.exitConfirm.ok'),
       cancelText: t('builder.exitConfirm.cancel'),
       danger: false,
-      onOk: () => router.back(),
+      onOk: () => {
+        clearDraftCache();
+        router.back();
+      },
     };
     if (!isDesktop) return confirmExit({ ...options, type: 'warning' as ConfirmModalType });
     modal.confirm({ ...options, okButtonProps: { danger: true } });
@@ -351,7 +363,7 @@ export function QuoteBuilderContent({
     <div className="pb-24 lg:pb-0">
       {!isDesktop && header}
       {isDesktop ? (
-        <div className="-mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_480px]">
+        <div className="-mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_420px]">
           <div className="min-w-0 pt-8">
             {header}
             {formFields}
@@ -387,6 +399,7 @@ export function QuoteBuilderContent({
                   {canInvoice && (
                     <Button
                       className="flex-1"
+                      type="primary"
                       disabled={!canSend || pendingAction !== null}
                       onClick={handleOpenInvoiceSheet}
                     >

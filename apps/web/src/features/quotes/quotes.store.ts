@@ -87,9 +87,12 @@ export interface QuoteBuilderStore {
   reset: (state: QuoteBuilderState) => void;
 }
 
-export function createQuoteBuilderStore(initialState: QuoteBuilderState) {
+export function createQuoteBuilderStore(
+  initialState: QuoteBuilderState,
+  state: QuoteBuilderState = initialState,
+) {
   return createStore<QuoteBuilderStore>((set) => ({
-    state: initialState,
+    state,
     initialState,
     setFields: (payload) => set((s) => ({ state: { ...s.state, ...payload } })),
     addLine: (line) => set((s) => ({ state: { ...s.state, lines: [...s.state.lines, line] } })),

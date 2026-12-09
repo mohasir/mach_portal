@@ -46,6 +46,12 @@
     "createQuote": "Crear cotización",
     "saved": "Cotización guardada",
     "created": "Cotización creada",
+    "resume": {
+      "title": "Cotización en curso",
+      "content": "Tienes una cotización sin guardar. ¿Quieres continuar con ella o empezar una nueva?",
+      "continue": "Continuar",
+      "startNew": "Empezar nueva"
+    },
     "exitConfirm": {
       "title": "¿Salir sin guardar?",
       "content": "Tenés cambios sin guardar. Si salís ahora, se perderán.",
@@ -99,6 +105,7 @@
     "lines": {
       "title": "{{Items}}",
       "empty": "Todavía no agregaste ningún {{item}}",
+      "createItem": "Crear {{item}}",
       "addPlaceholder": "+ Agregar {{item}}",
       "remove": "Quitar línea",
       "show": "Ver selección",
