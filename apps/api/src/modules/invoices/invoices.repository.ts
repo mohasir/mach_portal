@@ -207,6 +207,8 @@ export class InvoicesRepository {
         amount: invoiceLines.amount,
         taxRate: invoiceLines.taxRate,
         taxAmount: invoiceLines.taxAmount,
+        periodType: invoiceLines.periodType,
+        periodStart: invoiceLines.periodStart,
       })
       .from(invoiceLines)
       .where(and(eq(invoiceLines.invoiceId, id), tenantEq(invoiceLines, this.tenantId)))
@@ -398,6 +400,8 @@ export class InvoicesRepository {
           amount: quoteLines.subtotal,
           taxRate: quoteLines.taxRate,
           taxAmount: quoteLines.taxAmount,
+          periodType: quoteLines.periodType,
+          periodStart: quoteLines.periodStart,
         })
         .from(quoteLines)
         .innerJoin(
@@ -451,6 +455,8 @@ export class InvoicesRepository {
           amount: l.amount,
           taxRate: l.taxRate,
           taxAmount: l.taxAmount,
+          periodType: l.periodType,
+          periodStart: l.periodStart,
           sortOrder: i,
         })),
         ...charges.map((c, i) => ({

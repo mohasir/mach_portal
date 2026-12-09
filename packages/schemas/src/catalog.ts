@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { billingPeriodSchema } from './billingPeriods';
 import { optionalText } from './fields';
 
 export const OPTION_GROUP_TYPES = ['select', 'included'] as const;
@@ -79,6 +80,9 @@ const productMutationFields = {
     .optional(),
   // Omitted: false on create, the stored value on update.
   taxExempt: z.boolean().optional(),
+  // Null makes the product a one-off; omitted keeps the stored one on update. Needs the
+  // recurringServices add-on.
+  billingPeriod: billingPeriodSchema.nullable().optional(),
 } as const;
 
 export const createProductSchema = z.object(productMutationFields);

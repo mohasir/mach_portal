@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import dayjs from 'dayjs';
 import { Skeleton } from 'antd';
 import { QUOTE_STAGE, type QuoteStageId } from '@repo/schemas';
 import { useFullCatalog } from '@/features/catalog';
@@ -8,7 +9,14 @@ import { useEventTypesList } from '@/features/event-types';
 import { useConfig } from '@/features/settings';
 import { useActiveOrganizationId } from '@/features/tenant/hooks/useTenant';
 import { useSession } from '@/lib/auth/client';
-import { clearDraft, draftCacheKey, dropMissingProducts, readDraft } from '../../draftCache';
+import { useFeature } from '@/lib/auth/useFeature';
+import {
+  clearDraft,
+  draftCacheKey,
+  dropMissingProducts,
+  readDraft,
+  syncLinePeriods,
+} from '../../draftCache';
 import { toBuilderState } from '../../helpers';
 import { emptyBuilderState, QuoteBuilderProvider } from '../../hooks/useQuoteBuilder';
 import { useQuote } from '../../hooks/useQuotes';
@@ -37,6 +45,7 @@ export function QuoteBuilderPage({ quoteId }: QuoteBuilderPageProps) {
   const { data: session } = useSession();
   const organizationId = useActiveOrganizationId();
   const userId = session?.user.id;
+  const recurringActive = useFeature('recurringServices');
   const cacheKey =
     !quoteId && organizationId && userId ? draftCacheKey(organizationId, userId) : null;
   const cachedDraft = useMemo(
@@ -74,8 +83,16 @@ export function QuoteBuilderPage({ quoteId }: QuoteBuilderPageProps) {
     return <Skeleton active paragraph={{ rows: 12 }} />;
   }
 
+  const periodsByProduct = new Map(
+    catalog.map((product) => [
+      product.id,
+      recurringActive ? (product.billingPeriod ?? null) : null,
+    ]),
+  );
+  const today = dayjs().format('YYYY-MM-DD');
+
   const initialState = detail
-    ? toBuilderState(detail)
+    ? syncLinePeriods(toBuilderState(detail), periodsByProduct, today)
     : emptyBuilderState(
         config.appSettings.requireDeposit ? config.appSettings.depositRate : 0,
         prefillClientId && prefillClientName
@@ -86,7 +103,11 @@ export function QuoteBuilderPage({ quoteId }: QuoteBuilderPageProps) {
 
   const restored =
     draftChoice === 'resume' && cachedDraft
-      ? dropMissingProducts(cachedDraft, new Set(catalog.map((product) => product.id)))
+      ? syncLinePeriods(
+          dropMissingProducts(cachedDraft, new Set(catalog.map((product) => product.id))),
+          periodsByProduct,
+          today,
+        )
       : undefined;
 
   const startNew = () => {

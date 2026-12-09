@@ -40,6 +40,7 @@ export function quotesModule(ctx: TenantCtx) {
     ctx.features.has('events'),
     ctx.features.has('extraCharges'),
     ctx.features.has('clientTaxData'),
+    ctx.features.has('recurringServices'),
   );
 }
 

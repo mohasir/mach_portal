@@ -78,6 +78,8 @@ export const quoteLineInputSchema = z.object({
   uomId: z.uuid().optional(),
   quantity: z.number().int().min(1, 'quotes:validation.quantityInvalid'),
   subtotal: z.number().int().min(0, 'quotes:validation.subtotalInvalid'),
+  // First day of the period a line of a recurring product bills; the periodicity is the product's.
+  periodStart: z.iso.date().optional(),
   selections: z.array(quoteLineSelectionSchema).default([]),
 });
 export type QuoteLineInput = z.infer<typeof quoteLineInputSchema>;

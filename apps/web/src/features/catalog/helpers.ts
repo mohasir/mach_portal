@@ -1,6 +1,13 @@
-import { isCatalogItemOffered, type PriceTierInput, type UpdateProductInput } from '@repo/schemas';
+import {
+  isCatalogItemOffered,
+  type BillingPeriod,
+  type PriceTierInput,
+  type UpdateProductInput,
+} from '@repo/schemas';
 import { fromPercent, toDisplayPercent } from '@/lib/utils/percent';
 import type { Product } from './types';
+
+export const ONE_OFF = 'oneOff';
 
 export interface ProductFormValues {
   name: string;
@@ -15,6 +22,8 @@ export interface ProductFormValues {
   minQuantity: number;
   taxRatePercent?: number | null;
   taxExempt?: boolean;
+  /** `ONE_OFF` is the form's stand-in for a product with no billing period. */
+  billingPeriod?: BillingPeriod | typeof ONE_OFF;
 }
 
 /**
@@ -76,11 +85,13 @@ export function buildProductPayload(
     priceTiersEnabled,
     unitsEnabled = true,
     costMode = 'hidden',
+    recurringEnabled = false,
   }: {
     tiers: PriceTierInput[];
     priceTiersEnabled: boolean;
     unitsEnabled?: boolean;
     costMode?: CostFieldMode;
+    recurringEnabled?: boolean;
   },
 ): ProductPayload {
   return {
@@ -91,6 +102,13 @@ export function buildProductPayload(
     price: values.price ?? null,
     // Without the units add-on the API keeps the stored unit (or the default one on create).
     ...(unitsEnabled ? { uomId: values.uomId } : {}),
+    // Without the recurringServices add-on the API keeps the stored period.
+    ...(recurringEnabled
+      ? {
+          billingPeriod:
+            !values.billingPeriod || values.billingPeriod === ONE_OFF ? null : values.billingPeriod,
+        }
+      : {}),
     sku: values.sku ?? null,
     categoryId: values.categoryId ?? null,
     minQuantity: values.minQuantity,

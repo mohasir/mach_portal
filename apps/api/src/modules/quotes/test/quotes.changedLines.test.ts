@@ -88,4 +88,14 @@ describe('matchStoredLines', () => {
   it('flags a line that sends a different unit than the stored one', () => {
     expect(changedLines([line({ uomId: 'u2' })], [stored()], units)).toHaveLength(1);
   });
+
+  it('a stored line only matches a resend with the same period', () => {
+    const month = { periodStart: '2027-03-01' };
+    expect(changedLines([line(month)], [stored(month)], units)).toEqual([]);
+    expect(
+      changedLines([line({ periodStart: '2027-04-01' })], [stored(month)], units),
+    ).toHaveLength(1);
+    expect(changedLines([line()], [stored(month)], units)).toHaveLength(1);
+    expect(changedLines([line(month)], [stored()], units)).toHaveLength(1);
+  });
 });

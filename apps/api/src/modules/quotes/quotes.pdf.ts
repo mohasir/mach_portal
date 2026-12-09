@@ -1,6 +1,7 @@
 import { formatPhone } from '@repo/geo';
 import {
   BRAND_TEXT_MAX,
+  describeWithPeriod,
   isCatalogItemOffered,
   summarizeLineTaxes,
   type BrandLocale,
@@ -67,7 +68,13 @@ function buildItems(
     return [
       {
         sku: product.id,
-        description: product.name,
+        description: describeWithPeriod(
+          product.name,
+          line.periodType && line.periodStart
+            ? { type: line.periodType, start: line.periodStart }
+            : null,
+          locale,
+        ),
         quantity: line.quantity,
         total: line.subtotal / 100,
         details: buildItemDetails(product, locale, quoteCreatedAt),

@@ -4,6 +4,7 @@ import {
   draftCacheKey,
   dropMissingProducts,
   readDraft,
+  syncLinePeriods,
   writeDraft,
 } from '../draftCache';
 import { emptyBuilderState } from '../quotes.store';
@@ -84,5 +85,45 @@ describe('quote draft cache', () => {
     expect(dropMissingProducts(state, new Set(['p1'])).lines.map((l) => l.productId)).toEqual([
       'p1',
     ]);
+  });
+});
+
+describe('syncLinePeriods', () => {
+  const recurring = (productId: string, periodType: 'month' | 'year', periodStart: string) => ({
+    ...line(productId),
+    periodType,
+    periodStart,
+  });
+  const stateWith = (lines: ReturnType<typeof line>[]) => ({ ...emptyBuilderState(0), lines });
+
+  it('drops the period of a line whose product is now one-off', () => {
+    const synced = syncLinePeriods(
+      stateWith([recurring('p1', 'month', '2027-03-01')]),
+      new Map([['p1', null]]),
+    );
+    expect('periodType' in synced.lines[0]!).toBe(false);
+    expect('periodStart' in synced.lines[0]!).toBe(false);
+  });
+
+  it('realigns a line whose product changed its period', () => {
+    const synced = syncLinePeriods(
+      stateWith([recurring('p1', 'month', '2027-03-01')]),
+      new Map([['p1', 'year' as const]]),
+    );
+    expect(synced.lines[0]).toMatchObject({ periodType: 'year', periodStart: '2027-01-01' });
+  });
+
+  it('leaves an unchanged line alone', () => {
+    const state = stateWith([recurring('p1', 'month', '2027-03-01')]);
+    expect(syncLinePeriods(state, new Map([['p1', 'month' as const]]))).toStrictEqual(state);
+  });
+
+  it('gives a line without a period the current one when its product became recurring', () => {
+    const synced = syncLinePeriods(
+      stateWith([line('p1')]),
+      new Map([['p1', 'month' as const]]),
+      '2027-03-20',
+    );
+    expect(synced.lines[0]).toMatchObject({ periodType: 'month', periodStart: '2027-03-01' });
   });
 });

@@ -54,7 +54,17 @@
       "taxRateCaption": "Se aplica a las líneas nuevas de este {{item}}. Las líneas ya cotizadas conservan su tasa.",
       "taxExempt": "Exento de impuesto",
       "taxExemptCaption": "Se cotiza sin impuesto, sin importar la tasa.",
-      "advanced": "Opciones avanzadas"
+      "advanced": "Opciones avanzadas",
+      "billingPeriod": "Periodicidad",
+      "billingPeriodCaption": "Si el {{item}} se cobra de forma recurrente. Las cotizaciones indican a qué período corresponde."
+    },
+    "billingPeriods": {
+      "oneOff": "Puntual",
+      "week": "Semanal",
+      "biweekly": "Quincenal",
+      "month": "Mensual",
+      "quarter": "Trimestral",
+      "year": "Anual"
     },
     "duplicateConfirm": {
       "title": "¿Duplicar este {{item}}?",

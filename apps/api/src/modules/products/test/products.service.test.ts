@@ -163,3 +163,40 @@ describe('ProductsService price and quotable', () => {
     await expect(without.createProduct(input)).resolves.toMatchObject({ quotable: false });
   });
 });
+
+describe('ProductsService billingPeriod add-on gate', () => {
+  const notEnabled = {
+    code: 'FORBIDDEN',
+    cause: { code: 'FEATURE_NOT_ENABLED' },
+  };
+  const makeService = (recurringActive: boolean) => {
+    const repo = makeRepo();
+    const service = new ProductsService(
+      repo as unknown as ProductsRepository,
+      true,
+      undefined,
+      true,
+      recurringActive,
+    );
+    return { repo, service };
+  };
+  const input = { name: 'Redes', isPremium: false, tiers: [], billingPeriod: 'month' as const };
+
+  it('rejects writing a periodicity without the add-on', async () => {
+    const { service } = makeService(false);
+    await expect(service.updateProduct('id-1', input)).rejects.toMatchObject(notEnabled);
+    await expect(service.createProduct(input)).rejects.toMatchObject(notEnabled);
+  });
+
+  it('does not gate an omitted periodicity', async () => {
+    const { repo, service } = makeService(false);
+    const { billingPeriod: _omit, ...withoutPeriod } = input;
+    Object.assign(repo, {
+      updateProduct: vi.fn().mockResolvedValue({ ...copy, id: 'id-1' }),
+      findProductImages: vi.fn().mockResolvedValue([]),
+    });
+    await expect(service.updateProduct('id-1', withoutPeriod)).resolves.toMatchObject({
+      id: 'id-1',
+    });
+  });
+});

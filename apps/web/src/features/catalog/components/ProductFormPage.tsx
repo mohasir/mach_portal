@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { WrapperCard } from '@/components/shared/WrapperCard';
 import { useProduct } from '../hooks/useCatalog';
 import { useProductMutations } from '../hooks/useProductMutations';
-import { taxFormValues, type ProductFormValues, type ProductPayload } from '../helpers';
+import { ONE_OFF, taxFormValues, type ProductFormValues, type ProductPayload } from '../helpers';
 import { NotQuotableAlert } from './NotQuotableAlert';
 import { ProductForm } from './ProductForm';
 
@@ -69,6 +69,7 @@ export function ProductFormPage({ productId }: ProductFormPageProps) {
                     isPremium: product.isPremium,
                     price: product.price,
                     uomId: product.uomId,
+                    billingPeriod: product.billingPeriod ?? ONE_OFF,
                     sku: product.sku,
                     categoryId: product.categoryId,
                     cost: product.cost,

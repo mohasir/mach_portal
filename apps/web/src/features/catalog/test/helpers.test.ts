@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { updateProductSchema } from '@repo/schemas';
 import {
   buildProductPayload,
+  ONE_OFF,
   categoryFilterOptions,
   costFieldMode,
   filterByCategory,
@@ -64,6 +65,22 @@ describe('buildProductPayload', () => {
       unitsEnabled: false,
     });
     expect(payload).not.toHaveProperty('uomId');
+  });
+
+  it('sends the chosen billing period, and null for a one-off product, when recurringServices is on', () => {
+    const on = { tiers, priceTiersEnabled: false, recurringEnabled: true };
+    expect(buildProductPayload({ ...values, billingPeriod: 'month' }, on).billingPeriod).toBe(
+      'month',
+    );
+    expect(buildProductPayload({ ...values, billingPeriod: ONE_OFF }, on).billingPeriod).toBeNull();
+  });
+
+  it('omits the billing period when recurringServices is off so the API keeps the stored one', () => {
+    const payload = buildProductPayload(
+      { ...values, billingPeriod: 'month' },
+      { tiers, priceTiersEnabled: false },
+    );
+    expect(payload).not.toHaveProperty('billingPeriod');
   });
 
   it('defaults isPremium to false', () => {

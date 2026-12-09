@@ -1,4 +1,5 @@
-import type { QuoteLineInput, QuoteLineSelectionInput } from '@repo/schemas';
+import { isPeriodStart } from '@repo/schemas';
+import type { BillingPeriod, QuoteLineInput, QuoteLineSelectionInput } from '@repo/schemas';
 import type { QuotesRepository } from './quotes.repository';
 
 export type CatalogContext = Awaited<ReturnType<QuotesRepository['loadCatalogContext']>>;
@@ -42,9 +43,15 @@ export function validateLineSelections(
   return true;
 }
 
-type LineShape = { productId: string; quantity: number; subtotal: number; uomId?: string };
+type LineShape = {
+  productId: string;
+  quantity: number;
+  subtotal: number;
+  uomId?: string;
+  periodStart?: string | null;
+};
 
-// Order-insensitive identity of a line: its values, its unit and the set of chosen options.
+// Order-insensitive identity of a line: its values, its unit, its period and the set of chosen options.
 // Groups with no chosen option are dropped because a stored line cannot represent them.
 function lineKey(
   line: LineShape,
@@ -53,7 +60,14 @@ function lineKey(
   const picked = selections
     .flatMap((s) => s.optionIds.map((optionId) => `${s.optionGroupId}:${optionId}`))
     .sort();
-  return JSON.stringify([line.productId, line.uomId, line.quantity, line.subtotal, picked]);
+  return JSON.stringify([
+    line.productId,
+    line.uomId,
+    line.quantity,
+    line.subtotal,
+    line.periodStart ?? null,
+    picked,
+  ]);
 }
 
 // For each submitted line, the stored line it resends unchanged, if any. Matching is a multiset:
@@ -92,4 +106,40 @@ export function keptOptionIdsByLine(
     const [stored] = index < 0 ? [] : available.splice(index, 1);
     return new Set(stored?.selections.flatMap((s) => s.optionIds) ?? []);
   });
+}
+
+export type LinePeriod = { periodType: BillingPeriod | null; periodStart: string | null };
+export type LinePeriodsResult =
+  { ok: true; periods: LinePeriod[] } | { ok: false; code: 'required' | 'invalid' };
+
+// The period each submitted line is saved with. A line resent unchanged keeps what it stored,
+// whatever the product or the add-on say now; any other line takes the periodicity of its product,
+// which only applies while the add-on is on.
+export function resolveLinePeriods(
+  lines: readonly QuoteLineInput[],
+  matches: ReadonlyArray<{ periodType: string | null; periodStart: string | null } | undefined>,
+  productPeriods: ReadonlyMap<string, BillingPeriod | null>,
+  recurringActive: boolean,
+): LinePeriodsResult {
+  const periods: LinePeriod[] = [];
+  for (const [index, line] of lines.entries()) {
+    const stored = matches[index];
+    if (stored) {
+      periods.push({
+        periodType: stored.periodType as BillingPeriod | null,
+        periodStart: stored.periodStart,
+      });
+      continue;
+    }
+    const type = recurringActive ? (productPeriods.get(line.productId) ?? null) : null;
+    if (!type) {
+      if (line.periodStart) return { ok: false, code: 'invalid' };
+      periods.push({ periodType: null, periodStart: null });
+      continue;
+    }
+    if (!line.periodStart) return { ok: false, code: 'required' };
+    if (!isPeriodStart(type, line.periodStart)) return { ok: false, code: 'invalid' };
+    periods.push({ periodType: type, periodStart: line.periodStart });
+  }
+  return { ok: true, periods };
 }

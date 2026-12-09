@@ -272,6 +272,7 @@ export class ProductsRepository {
           ...(data.minQuantity !== undefined && { minQuantity: data.minQuantity }),
           taxRate: data.taxRate,
           taxExempt: data.taxExempt ?? false,
+          billingPeriod: data.billingPeriod ?? null,
           tenantId: this.tenantId,
         })
         .returning(productColumns(withCost));
@@ -307,6 +308,7 @@ export class ProductsRepository {
           minQuantity: source.minQuantity,
           taxRate: source.taxRate,
           taxExempt: source.taxExempt,
+          billingPeriod: source.billingPeriod,
           isActive: true,
           sortOrder: (last?.value ?? -1) + 1,
           tenantId: this.tenantId,
@@ -392,6 +394,7 @@ export class ProductsRepository {
           ...(data.minQuantity !== undefined && { minQuantity: data.minQuantity }),
           ...(data.taxRate !== undefined && { taxRate: data.taxRate }),
           ...(data.taxExempt !== undefined && { taxExempt: data.taxExempt }),
+          ...(data.billingPeriod !== undefined && { billingPeriod: data.billingPeriod }),
         })
         .where(and(eq(products.id, id), tenantEq(products, this.tenantId), liveProduct))
         .returning(productColumns(withCost));

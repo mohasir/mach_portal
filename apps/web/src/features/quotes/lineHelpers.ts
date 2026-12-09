@@ -1,3 +1,4 @@
+import { periodStartContaining, type BillingPeriod } from '@repo/schemas';
 import type { QuantityUnit } from '@/lib/format/quantity';
 
 interface QuotableProduct {
@@ -130,4 +131,17 @@ export function lineTaxRates(
     }
     return productTaxRate(product);
   });
+}
+
+/** A recurring product's line starts on the period that contains today; the add-on gates it. */
+export function newLinePeriod(
+  product: { billingPeriod: BillingPeriod | null },
+  enabled: boolean,
+  today: string,
+): { periodType?: BillingPeriod; periodStart?: string } {
+  if (!enabled || !product.billingPeriod) return {};
+  return {
+    periodType: product.billingPeriod,
+    periodStart: periodStartContaining(product.billingPeriod, today),
+  };
 }

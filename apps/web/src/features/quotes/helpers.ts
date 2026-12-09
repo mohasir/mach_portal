@@ -51,6 +51,7 @@ export function toQuoteLineInputs(lines: LineDraft[]): QuoteLineInput[] {
     quantity: line.quantity,
     subtotal: line.subtotal,
     ...(line.uomId ? { uomId: line.uomId } : {}),
+    ...(line.periodStart ? { periodStart: line.periodStart } : {}),
     selections: Object.entries(line.selections)
       .filter(([, optionIds]) => optionIds.length > 0)
       .map(([optionGroupId, optionIds]) => ({ optionGroupId, optionIds })),
@@ -142,6 +143,9 @@ export function toBuilderState(detail: QuoteDetail): QuoteBuilderState {
       uomId: line.uomId,
       unit: line.unit,
       taxRate: line.taxRate,
+      ...(line.periodType && line.periodStart
+        ? { periodType: line.periodType, periodStart: line.periodStart }
+        : {}),
       selections: Object.fromEntries(line.selections.map((s) => [s.optionGroupId, s.optionIds])),
     })),
   };

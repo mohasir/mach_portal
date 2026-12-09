@@ -1,4 +1,4 @@
-import type { InvoiceStatus } from '@repo/schemas';
+import type { BillingPeriod, InvoiceStatus } from '@repo/schemas';
 import { derivePaymentStatus } from '../payments/payments.resource';
 
 // Voided wins; otherwise the status follows how much of the quote is paid.
@@ -64,6 +64,8 @@ export type InvoiceLineRow = {
   amount: number;
   taxRate: number | null;
   taxAmount: number;
+  periodType: BillingPeriod | null;
+  periodStart: string | null;
 };
 
 export const invoiceDetailResource = (row: InvoiceDetailRow, lineRows: InvoiceLineRow[]) => ({
@@ -99,6 +101,8 @@ export const invoiceDetailResource = (row: InvoiceDetailRow, lineRows: InvoiceLi
       amount: l.amount,
       taxRate: l.taxRate,
       taxAmount: l.taxAmount,
+      periodType: l.periodType,
+      periodStart: l.periodStart,
     })),
   charges: lineRows
     .filter((l) => l.kind === 'charge')

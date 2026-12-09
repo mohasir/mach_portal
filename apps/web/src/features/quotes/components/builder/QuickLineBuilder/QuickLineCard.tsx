@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, InputNumber, Select, Tag } from 'antd';
 import { Eye, ListChecks, Minus, Plus, SquarePen, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { isCatalogItemOffered } from '@repo/schemas';
+import { isCatalogItemOffered, type BillingPeriod } from '@repo/schemas';
 import { ProductThumb, groupsToSelect, type Product } from '@/features/catalog';
 import { WrapperDialog } from '@/components/shared/WrapperDialog';
 import { IconBadge } from '@/components/shared/IconBadge';
@@ -12,6 +12,7 @@ import { MoneyInput } from '@/components/shared/Inputs/MoneyInput';
 import { formatQuantity, type QuantityUnit } from '@/lib/format/quantity';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
 import { useLineConfig } from '../../../hooks/useLineConfig';
+import { LinePeriod } from '../LinePeriod';
 import {
   isQuantityLocked,
   lineMinQuantity,
@@ -22,7 +23,13 @@ import {
 } from '../../../lineHelpers';
 
 interface QuickLineCardBaseProps {
-  line: { quantity: number; subtotal: number; unit?: QuantityUnit | null };
+  line: {
+    quantity: number;
+    subtotal: number;
+    unit?: QuantityUnit | null;
+    periodType?: BillingPeriod | null;
+    periodStart?: string | null;
+  };
   product: Product;
 }
 
@@ -32,7 +39,7 @@ type QuickLineCardProps = QuickLineCardBaseProps &
         mode: 'edit';
         canEditPricing: boolean;
         onRemove: () => void;
-        onChange: (payload: { quantity?: number; subtotal?: number }) => void;
+        onChange: (payload: { quantity?: number; subtotal?: number; periodStart?: string }) => void;
       }
     | {
         mode: 'selection';
@@ -149,6 +156,15 @@ export function QuickLineCard(props: QuickLineCardProps) {
             </Tag>
           )}
         </div>
+
+        {line.periodType && line.periodStart && (
+          <LinePeriod
+            periodType={line.periodType}
+            periodStart={line.periodStart}
+            readOnly={mode !== 'edit' || unavailable}
+            onChange={(periodStart) => mode === 'edit' && props.onChange({ periodStart })}
+          />
+        )}
 
         <div className="flex flex-col gap-2 min-[375px]:flex-row min-[375px]:items-center min-[375px]:justify-between">
           {mode === 'edit' && !unavailable && tierPicker ? (

@@ -69,6 +69,8 @@
     "QUOTE_INVALID_LINES": "One of the quote lines has invalid data",
     "QUOTE_AMOUNT_TOO_LARGE": "An amount of the quote is above the allowed maximum",
     "QUOTE_INVALID_LINE_UNIT": "A line has a unit that is not valid for this quote",
+    "QUOTE_PERIOD_REQUIRED": "Set the period of each recurring service",
+    "QUOTE_PERIOD_INVALID": "A line has a period that is not valid",
     "QUOTE_PRICING_NOT_ALLOWED": "You don't have permission to customize a line's quantity or price",
     "QUOTE_BELOW_MIN_QUANTITY": "A line's quantity is below the minimum quantity of its {{item}}",
     "QUOTE_INCOMPLETE": "The quote is missing required data to be sent",

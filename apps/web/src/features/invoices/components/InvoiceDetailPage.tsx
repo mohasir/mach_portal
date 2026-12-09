@@ -5,6 +5,7 @@ import { Button, Card, Skeleton, Typography } from 'antd';
 import { Ban, Download, Mail, MapPin, Phone, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
+import { formatBillingPeriod } from '@repo/schemas';
 import { useActionConfirm } from '@/components/shared/ConfirmDialogs/useActionConfirm';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { WrapperAlert } from '@/components/shared/WrapperAlert';
@@ -14,6 +15,7 @@ import { useCan, useCanRegenerateInvoicePdf } from '@/lib/auth/useCan';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import { useMoneyFormatter } from '@/lib/hooks/useMoneyFormatter';
 import { openPdf } from '@/lib/pdf';
+import { useLocaleStore } from '@/lib/stores/locale.store';
 import { canDownloadInvoicePdf, canRegenerateInvoicePdf, canVoidInvoice } from '../helpers';
 import { useGenerateInvoicePdf, useRegenerateInvoicePdf } from '../hooks/useInvoiceMutations';
 import { useInvoice } from '../hooks/useInvoices';
@@ -188,6 +190,7 @@ function ClientCard({ invoice }: { invoice: InvoiceDetail }) {
 function LinesCard({ invoice }: { invoice: InvoiceDetail }) {
   const { t } = useTranslation('invoices');
   const { money } = useMoneyFormatter();
+  const locale = useLocaleStore((s) => s.locale);
 
   return (
     <Card title={t('detail.lines')}>
@@ -197,6 +200,11 @@ function LinesCard({ invoice }: { invoice: InvoiceDetail }) {
             key={`${line.name}-${index}`}
             label={line.name}
             hint={[line.quantity, line.unitName].filter(Boolean).join(' ')}
+            period={
+              line.periodType && line.periodStart
+                ? formatBillingPeriod(line.periodType, line.periodStart, locale)
+                : undefined
+            }
             value={money(line.amount)}
           />
         ))}
@@ -232,12 +240,14 @@ function LinesCard({ invoice }: { invoice: InvoiceDetail }) {
 function Row({
   label,
   hint,
+  period,
   value,
   muted,
   strong,
 }: {
   label: string;
   hint?: string;
+  period?: string;
   value: string;
   muted?: boolean;
   strong?: boolean;
@@ -249,6 +259,7 @@ function Row({
           {label}
         </span>
         {hint && <span className="ml-2 text-xs text-gray-500">{hint}</span>}
+        {period && <div className="text-xs text-gray-500">{period}</div>}
       </div>
       <span className={strong ? 'font-semibold' : muted ? 'text-gray-500' : undefined}>
         {value}

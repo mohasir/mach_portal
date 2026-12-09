@@ -54,7 +54,17 @@
       "taxRateCaption": "Applied to new lines of this {{item}}. Lines that were already quoted keep their rate.",
       "taxExempt": "Tax exempt",
       "taxExemptCaption": "Quoted without tax, whatever the rate.",
-      "advanced": "Advanced options"
+      "advanced": "Advanced options",
+      "billingPeriod": "Billing period",
+      "billingPeriodCaption": "Whether the {{item}} is billed on a recurring basis. Quotes state which period each line covers."
+    },
+    "billingPeriods": {
+      "oneOff": "One-off",
+      "week": "Weekly",
+      "biweekly": "Biweekly",
+      "month": "Monthly",
+      "quarter": "Quarterly",
+      "year": "Yearly"
     },
     "duplicateConfirm": {
       "title": "Duplicate this {{item}}?",

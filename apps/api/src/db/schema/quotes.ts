@@ -11,7 +11,10 @@ import {
   unique,
   index,
   primaryKey,
+  check,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import type { BillingPeriod } from '@repo/schemas';
 import { clients } from './clients';
 import { eventTypes } from './eventTypes';
 import { products, optionGroups, options } from './catalog';
@@ -134,9 +137,13 @@ export const quoteLines = pgTable(
     // product's rate do not reach it.
     taxRate: numeric('tax_rate', { mode: 'number', precision: 6, scale: 5 }).notNull(),
     taxAmount: integer('tax_amount').notNull(),
+    // The product's periodicity when the line was quoted, and the first day of the period it bills.
+    periodType: text('period_type').$type<BillingPeriod>(),
+    periodStart: date('period_start', { mode: 'string' }),
     sortOrder: integer('sort_order').default(0).notNull(),
   },
   (t) => [
+    check('quote_lines_period_check', sql`(period_type IS NULL) = (period_start IS NULL)`),
     index('quote_lines_tenant_idx').on(t.tenantId),
     index('quote_lines_tenant_uom_idx').on(t.tenantId, t.uomId),
     tenantIsolationPolicy('quote_lines'),

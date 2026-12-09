@@ -27,4 +27,5 @@ export * from './console';
 export * from './branding';
 export * from './paymentMethods';
 export * from './invoices';
+export * from './billingPeriods';
 export * from './catalogAvailability';

@@ -25,6 +25,7 @@ export const publicProductColumns = {
   minQuantity: products.minQuantity,
   taxRate: products.taxRate,
   taxExempt: products.taxExempt,
+  billingPeriod: products.billingPeriod,
   deletedAt: products.deletedAt,
 } as const;
 
@@ -167,6 +168,7 @@ export const productResource = (
   minQuantity: row.minQuantity,
   taxRate: row.taxRate,
   taxExempt: row.taxExempt,
+  billingPeriod: row.billingPeriod,
   deletedAt: row.deletedAt,
   images: images.map(productImageResource),
   quotable,

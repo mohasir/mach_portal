@@ -1,3 +1,4 @@
+import { periodStartContaining, type BillingPeriod } from '@repo/schemas';
 import type { QuoteBuilderState } from './quotes.store';
 
 const KEY_PREFIX = 'oravi:quote-draft:';
@@ -72,4 +73,28 @@ export function dropMissingProducts(
   productIds: ReadonlySet<string>,
 ): QuoteBuilderState {
   return { ...state, lines: state.lines.filter((line) => productIds.has(line.productId)) };
+}
+
+/**
+ * Aligns line periods with what the catalog says today: a product may have become one-off,
+ * changed its period, or turned recurring after the draft or quote was saved.
+ */
+export function syncLinePeriods(
+  state: QuoteBuilderState,
+  products: ReadonlyMap<string, BillingPeriod | null>,
+  today?: string,
+): QuoteBuilderState {
+  const lines = state.lines.map((line) => {
+    if (!products.has(line.productId)) return line;
+    const current = products.get(line.productId) ?? null;
+    if (!current) {
+      const { periodType: _type, periodStart: _start, ...rest } = line;
+      return rest;
+    }
+    if (line.periodType === current && line.periodStart) return line;
+    const anchor = line.periodStart ?? today;
+    if (!anchor) return line;
+    return { ...line, periodType: current, periodStart: periodStartContaining(current, anchor) };
+  });
+  return { ...state, lines };
 }

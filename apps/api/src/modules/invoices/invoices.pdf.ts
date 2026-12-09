@@ -1,5 +1,6 @@
 import { formatPhone } from '@repo/geo';
 import {
+  describeWithPeriod,
   PAYMENT_METHOD_FIELDS,
   summarizeLineTaxes,
   type BrandLocale,
@@ -140,7 +141,11 @@ export function buildInvoicePdfPayload(
     document_number: row.number,
     client: buildClient(row),
     items: items.map((l) => ({
-      description: l.name,
+      description: describeWithPeriod(
+        l.name,
+        l.periodType && l.periodStart ? { type: l.periodType, start: l.periodStart } : null,
+        locale,
+      ),
       quantity: l.quantity ?? 1,
       total: l.amount / 100,
     })),

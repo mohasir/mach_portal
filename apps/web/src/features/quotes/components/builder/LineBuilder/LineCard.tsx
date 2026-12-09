@@ -17,6 +17,7 @@ import {
   selectableTiers,
   usesTierPicker,
 } from '../../../lineHelpers';
+import { LinePeriod } from '../LinePeriod';
 import { OptionGroupChips } from './OptionGroupChips';
 
 interface LineCardProps {
@@ -25,7 +26,7 @@ interface LineCardProps {
   readOnly?: boolean;
   canEditPricing: boolean;
   onRemove: () => void;
-  onChange: (payload: Partial<Pick<LineDraft, 'quantity' | 'subtotal'>>) => void;
+  onChange: (payload: Partial<Pick<LineDraft, 'quantity' | 'subtotal' | 'periodStart'>>) => void;
   onSelectionChange: (optionGroupId: string, optionIds: string[]) => void;
 }
 
@@ -132,6 +133,18 @@ export function LineCard({
                   />
                 </div>
               </div>
+
+              {line.periodType && line.periodStart && (
+                <div className="mb-3 flex flex-col gap-1">
+                  <span className="text-xs text-gray-500">{t('builder.lines.period')}</span>
+                  <LinePeriod
+                    periodType={line.periodType}
+                    periodStart={line.periodStart}
+                    readOnly={readOnly}
+                    onChange={(periodStart) => onChange({ periodStart })}
+                  />
+                </div>
+              )}
 
               <div className="flex flex-col gap-3">
                 {product.optionGroups.map((group) => (

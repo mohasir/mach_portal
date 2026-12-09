@@ -56,6 +56,7 @@ export class ProductsService {
     private priceTiersActive: boolean,
     private cost: CostAccess = NO_COST_ACCESS,
     private unitsActive = true,
+    private recurringActive = true,
   ) {}
 
   private get visibility() {
@@ -113,6 +114,13 @@ export class ProductsService {
   private async assertUnit(uomId: string, currentUomId?: string) {
     const unit = await this.repo.findUnit(uomId);
     if (!unit || (!unit.isActive && uomId !== currentUomId)) throw unitNotFound();
+  }
+
+  // A periodicity can only be written with the add-on; products keep one stored before it was off.
+  private assertRecurringWritable(input: { billingPeriod?: unknown }) {
+    if (input.billingPeriod !== undefined && !this.recurringActive) {
+      throw featureNotEnabled('recurringServices');
+    }
   }
 
   // Without the add-on products take the default unit and cannot pick or change it.
@@ -191,6 +199,7 @@ export class ProductsService {
   // ── product ──
   async createProduct(input: CreateProductInput) {
     this.assertCostWritable(input);
+    this.assertRecurringWritable(input);
     const data = this.withTiersRule(input);
     const uomId = await this.resolveCreateUnit(input.uomId);
     await this.assertCategory(input.categoryId);
@@ -228,6 +237,7 @@ export class ProductsService {
 
   async updateProduct(id: string, input: UpdateProductInput) {
     this.assertCostWritable(input);
+    this.assertRecurringWritable(input);
     const current = await this.repo.findProductById(id);
     if (!current) throw productNotFound();
     if (input.uomId !== undefined && input.uomId !== current.uomId) {

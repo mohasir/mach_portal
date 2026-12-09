@@ -71,6 +71,8 @@ const line = (over: Partial<InvoiceLineRow> = {}): InvoiceLineRow => ({
   amount: 10000,
   taxRate: 0.18,
   taxAmount: 1800,
+  periodType: null,
+  periodStart: null,
   ...over,
 });
 const charge = (name: string, amount: number): InvoiceLineRow => ({
@@ -81,12 +83,19 @@ const charge = (name: string, amount: number): InvoiceLineRow => ({
   amount,
   taxRate: null,
   taxAmount: 0,
+  periodType: null,
+  periodStart: null,
 });
 
 const build = (over: Partial<InvoicePdfContext> = {}, r = row, lines = [line()]) =>
   buildInvoicePdfPayload(r, lines, { ...context, ...over });
 
 describe('buildInvoicePdfPayload', () => {
+  it('names the period of a recurring line in its description', () => {
+    const payload = build({}, row, [line({ periodType: 'month', periodStart: '2027-03-01' })]);
+    expect(payload.items[0]?.description).toBe('Taco Bar (March 2027)');
+  });
+
   it('maps the frozen copy of the invoice', () => {
     const payload = build();
     expect(payload).toMatchObject({
