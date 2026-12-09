@@ -36,10 +36,6 @@ export function useSettingsMenu(): SettingsMenuItem[] {
     { key: 'profile', label: t('profile.title'), group: t('groups.account') },
     { key: 'userPreferences', label: t('userPreferences.title'), group: t('groups.account') },
     { key: 'security', label: t('security.title'), group: t('groups.account') },
-    ...(can(NAV_ITEMS.ROLES.guard!)
-      ? [{ key: 'roles' as const, label: t('access.roles'), group: t('groups.access') }]
-      : []),
-    { key: 'permissions', label: t('permissions.title'), group: t('groups.access') },
     ...(canViewGeneral
       ? [{ key: 'general' as const, label: t('general.title'), group: t('groups.system') }]
       : []),
@@ -55,6 +51,10 @@ export function useSettingsMenu(): SettingsMenuItem[] {
           },
         ]
       : []),
+    ...(can(NAV_ITEMS.ROLES.guard!)
+      ? [{ key: 'roles' as const, label: t('access.roles'), group: t('groups.access') }]
+      : []),
+    { key: 'permissions', label: t('permissions.title'), group: t('groups.access') },
     { key: 'support', label: t('support.title'), group: t('groups.about') },
     { key: 'about', label: t('about.title'), group: t('groups.about') },
   ];
