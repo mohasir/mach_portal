@@ -8,20 +8,21 @@ interface SettingsPageHeaderProps {
   title: string;
   actionLabel?: string;
   onAction?: () => void;
+  backHref?: string;
 }
 
 /** Header of a settings page with an action: hosted by the shell header on desktop, its own on mobile. */
-export function SettingsPageHeader({ title, actionLabel, onAction }: SettingsPageHeaderProps) {
+export function SettingsPageHeader({
+  title,
+  actionLabel,
+  onAction,
+  backHref = '/admin/settings',
+}: SettingsPageHeaderProps) {
   const isDesktop = useIsDesktop();
 
   if (!isDesktop) {
     return (
-      <PageHeader
-        title={title}
-        backHref="/admin/settings"
-        actionLabel={actionLabel}
-        onAction={onAction}
-      />
+      <PageHeader title={title} backHref={backHref} actionLabel={actionLabel} onAction={onAction} />
     );
   }
 

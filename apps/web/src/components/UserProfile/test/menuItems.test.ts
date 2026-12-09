@@ -82,4 +82,22 @@ describe('buildUserMenuItems', () => {
     expect(o.onLocale).toHaveBeenCalledWith('es');
     expect(o.onTimeFormat).toHaveBeenCalledWith('12h');
   });
+
+  it('adds the organization entry only when asked and keeps its handler', () => {
+    const onOrganization = vi.fn();
+    const without = build(options());
+    expect(without.some((i) => i.key === 'organization')).toBe(false);
+
+    const withIt = build(
+      options({
+        showOrganization: true,
+        onOrganization,
+        labels: { ...options().labels, organization: 'Organization settings' },
+      }),
+    );
+    const entry = find(withIt, 'organization');
+    entry.onClick?.();
+    expect(entry.label).toBe('Organization settings');
+    expect(onOrganization).toHaveBeenCalledOnce();
+  });
 });

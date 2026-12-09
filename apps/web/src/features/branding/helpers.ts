@@ -21,6 +21,8 @@ const DOCUMENT_TEXT_FIELDS = [
   'footerSubtitle',
 ] as const;
 
+export const NAME_FIELDS = ['displayName'] as const;
+export const LEGAL_FIELDS = ['legalName', 'taxId', 'address', 'email', 'phone', 'social'] as const;
 export const IDENTITY_FIELDS = IDENTITY_TEXT_FIELDS;
 export const DOCUMENT_FIELDS = [...DOCUMENT_TEXT_FIELDS, 'locale', 'footerContact'] as const;
 

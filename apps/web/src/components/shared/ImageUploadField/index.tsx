@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { App, Button, Image, Typography, Upload } from 'antd';
 import type { UploadProps } from 'antd';
 import { ImagePlus, Trash2 } from 'lucide-react';
@@ -16,6 +16,10 @@ interface ImageUploadFieldProps {
   onUploaded: () => void;
   onUploadError: (errorCode: string | undefined) => void;
   onRemove: () => Promise<unknown>;
+  /** `avatar` stacks a centered preview, the caption, then the actions. */
+  layout?: 'inline' | 'avatar';
+  /** Shown under the preview in the avatar layout. */
+  caption?: ReactNode;
   labels: {
     alt: string;
     empty: string;
@@ -41,6 +45,8 @@ export function ImageUploadField({
   onUploaded,
   onUploadError,
   onRemove,
+  layout = 'inline',
+  caption,
   labels,
 }: ImageUploadFieldProps) {
   const { message } = App.useApp();
@@ -75,15 +81,27 @@ export function ImageUploadField({
       onOk: () => onRemove().catch(() => {}),
     });
 
+  const avatar = layout === 'avatar';
+
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      <div className="border-line flex h-24 w-full items-center justify-center overflow-hidden rounded-xl border border-dashed p-2 sm:w-48">
+    <div
+      className={
+        avatar
+          ? 'flex flex-col items-center gap-3'
+          : 'flex flex-col gap-3 sm:flex-row sm:items-center'
+      }
+    >
+      <div
+        className={`border-line flex items-center justify-center overflow-hidden border p-2 ${
+          avatar ? 'size-36 rounded-3xl' : 'h-24 w-full rounded-xl border-dashed sm:w-48'
+        }`}
+      >
         {imageUrl ? (
           <Image
             src={imageUrl}
             alt={labels.alt}
             rootClassName="flex size-full items-center justify-center"
-            className="max-h-20 object-contain"
+            className={avatar ? 'max-h-28 object-contain' : 'max-h-20 object-contain'}
           />
         ) : (
           <Typography.Text type="secondary" className="text-sm">
@@ -91,9 +109,10 @@ export function ImageUploadField({
           </Typography.Text>
         )}
       </div>
-      <div className="flex flex-col gap-2">
+      {avatar && caption}
+      <div className={`flex flex-col gap-2 ${avatar ? 'items-center text-center' : ''}`}>
         {!disabled && (
-          <div className="flex flex-wrap gap-2">
+          <div className={`flex flex-wrap gap-2 ${avatar ? 'justify-center' : ''}`}>
             <Upload
               name="file"
               action={uploadUrl}

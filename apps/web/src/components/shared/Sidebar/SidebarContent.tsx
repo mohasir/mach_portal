@@ -1,8 +1,10 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
+import { usesOrganizationSidebar } from '@/features/organization';
 import { usesSettingsSidebar } from '@/features/settings';
 import { SidebarOrganization } from './SidebarOrganization';
+import { OrganizationSidebarNav } from './OrganizationSidebarNav';
 import { SettingsSidebarNav } from './SettingsSidebarNav';
 import { SidebarNav } from './SidebarNav';
 
@@ -13,7 +15,9 @@ interface SidebarContentProps {
 }
 
 export function SidebarContent({ collapsed = false, onNavigate, onToggle }: SidebarContentProps) {
-  const inSettings = usesSettingsSidebar(usePathname() ?? '');
+  const pathname = usePathname() ?? '';
+  const inSettings = usesSettingsSidebar(pathname);
+  const inOrganization = usesOrganizationSidebar(pathname);
 
   return (
     <div className="bg-surface flex h-full flex-col">
@@ -27,7 +31,9 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: Side
         }}
         defer
       >
-        {inSettings ? (
+        {inOrganization ? (
+          <OrganizationSidebarNav collapsed={collapsed} onNavigate={onNavigate} />
+        ) : inSettings ? (
           <SettingsSidebarNav collapsed={collapsed} onNavigate={onNavigate} />
         ) : (
           <SidebarNav collapsed={collapsed} onNavigate={onNavigate} />

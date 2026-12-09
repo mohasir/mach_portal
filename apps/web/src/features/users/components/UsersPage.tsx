@@ -26,6 +26,7 @@ export function UsersPage() {
     <div>
       <SettingsPageHeader
         title={t('title')}
+        backHref="/admin/organization"
         actionLabel={canCreate ? t('index.add') : undefined}
         onAction={canCreate ? () => setCreateOpen(true) : undefined}
       />

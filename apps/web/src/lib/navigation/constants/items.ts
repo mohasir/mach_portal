@@ -152,7 +152,7 @@ export const OPTIONS_ITEM: NavItem = {
 
 export const USERS_ITEM: NavItem = {
   label: 'nav.users',
-  href: '/admin/settings/members',
+  href: '/admin/organization/members',
   icon: 'users',
   guard: { user: ['list'] },
 };

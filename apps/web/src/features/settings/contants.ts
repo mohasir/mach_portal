@@ -32,11 +32,8 @@ export const SETTINGS_PAGES = {
   profile: '/admin/settings/profile',
   userPreferences: '/admin/settings/user-preferences',
   security: '/admin/settings/security',
-  members: '/admin/settings/members',
   roles: '/admin/settings/roles',
   permissions: '/admin/settings/permissions',
-  organizationBranding: '/admin/settings/organization-branding',
-  organizationDocument: '/admin/settings/organization-document',
   general: '/admin/settings/general',
   preferences: '/admin/settings/preferences',
   quotePdfTemplate: '/admin/settings/quote-pdf-template',
@@ -48,4 +45,4 @@ export type SettingsPageKey = keyof typeof SETTINGS_PAGES;
 
 // Pages with a header action (e.g. "Add"): on desktop the shell header hosts it, on mobile the
 // page draws its own header.
-export const SETTINGS_ACTION_PAGES: readonly SettingsPageKey[] = ['members', 'roles'];
+export const SETTINGS_ACTION_PAGES: readonly SettingsPageKey[] = ['roles'];

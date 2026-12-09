@@ -3,8 +3,14 @@
   "snapshotHint": "Changes only affect new quotes; existing ones keep their snapshot.",
   "save": "Save",
   "saveSuccess": "Settings saved",
-  "organizationBranding": {
-    "title": "Branding"
+  "organizationSettings": {
+    "title": "My organization"
+  },
+  "organizationGeneral": {
+    "title": "General"
+  },
+  "organizationLegal": {
+    "title": "Legal"
   },
   "organizationDocument": {
     "title": "Document"

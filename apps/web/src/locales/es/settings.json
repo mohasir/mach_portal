@@ -3,8 +3,14 @@
   "snapshotHint": "Los cambios afectan solo a las cotizaciones nuevas; las existentes conservan su snapshot.",
   "save": "Guardar",
   "saveSuccess": "Configuración guardada",
-  "organizationBranding": {
-    "title": "Marca"
+  "organizationSettings": {
+    "title": "Mi organización"
+  },
+  "organizationGeneral": {
+    "title": "General"
+  },
+  "organizationLegal": {
+    "title": "Legal"
   },
   "organizationDocument": {
     "title": "Documento"

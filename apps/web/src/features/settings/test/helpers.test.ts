@@ -36,7 +36,6 @@ describe('visibleSettingsSections', () => {
     canLocationSettings: true,
     canCatalogPreferences: true,
     canQuotePdfTemplate: true,
-    canOrganizationProfile: true,
   };
 
   it('shows every section when quotes is active and the user can see everything', () => {
@@ -44,7 +43,6 @@ describe('visibleSettingsSections', () => {
       general: true,
       preferences: true,
       quotePdfTemplate: true,
-      organizationProfile: true,
     });
   });
 
@@ -53,7 +51,6 @@ describe('visibleSettingsSections', () => {
       general: true,
       preferences: true,
       quotePdfTemplate: false,
-      organizationProfile: true,
     });
   });
 
@@ -62,13 +59,6 @@ describe('visibleSettingsSections', () => {
       visibleSettingsSections({ ...all, quotesActive: false, canTaxRates: false }).general,
     ).toBe(false);
     expect(visibleSettingsSections({ ...all, canTaxRates: false }).general).toBe(true);
-  });
-
-  it('shows the organization profile only with its permission, whatever the modules', () => {
-    expect(visibleSettingsSections({ ...all, quotesActive: false }).organizationProfile).toBe(true);
-    expect(
-      visibleSettingsSections({ ...all, canOrganizationProfile: false }).organizationProfile,
-    ).toBe(false);
   });
 
   it('still depends on the permissions', () => {

@@ -41,7 +41,7 @@ describe('usesSettingsSidebar', () => {
   it('is on for the settings sections and the settings root', () => {
     expect(usesSettingsSidebar('/admin/settings')).toBe(true);
     expect(usesSettingsSidebar('/admin/settings/security')).toBe(true);
-    expect(usesSettingsSidebar('/admin/settings/members')).toBe(true);
+    expect(usesSettingsSidebar('/admin/settings/roles')).toBe(true);
   });
 
   it('keeps the main sidebar for support and everything else', () => {

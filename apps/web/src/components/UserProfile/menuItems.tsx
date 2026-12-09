@@ -2,6 +2,7 @@ import type { MenuProps } from 'antd';
 import {
   ArrowLeftRight,
   Check,
+  Building2,
   Clock,
   Languages,
   LayoutDashboard,
@@ -15,10 +16,12 @@ export interface UserMenuOptions {
   locale: AppLocale;
   timeFormat: TimeFormat;
   showSettings: boolean;
+  showOrganization?: boolean;
   showConsole: boolean;
   showSwitchTenant: boolean;
   labels: {
     settings: string;
+    organization?: string;
     language: string;
     timeFormat: string;
     console: string;
@@ -28,6 +31,7 @@ export interface UserMenuOptions {
     timeFormats: Record<TimeFormat, string>;
   };
   onSettings: () => void;
+  onOrganization?: () => void;
   onConsole: () => void;
   onSwitchTenant: () => void;
   onLocale: (locale: AppLocale) => void;
@@ -54,10 +58,12 @@ export function buildUserMenuItems({
   locale,
   timeFormat,
   showSettings,
+  showOrganization = false,
   showConsole,
   showSwitchTenant,
   labels,
   onSettings,
+  onOrganization,
   onConsole,
   onSwitchTenant,
   onLocale,
@@ -74,6 +80,16 @@ export function buildUserMenuItems({
             icon: <Settings size={16} />,
             label: labels.settings,
             onClick: onSettings,
+          },
+        ]
+      : []),
+    ...(showOrganization && onOrganization
+      ? [
+          {
+            key: 'organization',
+            icon: <Building2 size={16} />,
+            label: labels.organization,
+            onClick: onOrganization,
           },
         ]
       : []),
