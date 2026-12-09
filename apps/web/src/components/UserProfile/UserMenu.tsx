@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { AvatarUser } from '@/components/shared/AvatarUser';
 import { WrapperSpin } from '@/components/shared/WrapperSpin';
+import { useOrganizationMenu } from '@/features/organization';
 import { useChangePreferences } from '@/features/settings';
 import {
   useActiveTenantStatus,
@@ -26,6 +27,7 @@ export function UserMenu() {
   const { data } = useSession();
   const user = data?.user;
   const canSwitchTenant = useCanSwitchTenant();
+  const showOrganization = useOrganizationMenu().length > 0;
   const isPlatformAdmin = useIsPlatformAdmin();
   const pathname = usePathname() ?? '';
   const onLogout = useSignOut();
@@ -39,10 +41,12 @@ export function UserMenu() {
     locale,
     timeFormat,
     showSettings: hasTenant,
+    showOrganization: hasTenant && showOrganization,
     showConsole: isPlatformAdmin && !pathname.startsWith(CONSOLE_ROUTE),
     showSwitchTenant: canSwitchTenant,
     labels: {
       settings: t('nav.settings'),
+      organization: t('nav.organizationSettings'),
       language: ts('userPreferences.language'),
       timeFormat: ts('userPreferences.timeFormat'),
       console: tk('menu.backToConsole'),
@@ -58,6 +62,7 @@ export function UserMenu() {
       },
     },
     onSettings: () => router.push('/admin/settings'),
+    onOrganization: () => router.push('/admin/organization'),
     onConsole: () => router.push(CONSOLE_ROUTE),
     onSwitchTenant: () => router.push(SELECT_ORGANIZATION_ROUTE),
     onLocale: (value) => void change({ locale: value }),

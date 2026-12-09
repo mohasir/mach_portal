@@ -53,6 +53,7 @@ const product = (
   minQuantity: 1,
   taxRate: 0,
   taxExempt: false,
+  billingPeriod: null,
   deletedAt: null,
   images: [],
   quotable: false,
@@ -601,5 +602,34 @@ describe('buildQuotePdfPayload client', () => {
     });
     expect(client.name).toBe('n'.repeat(119) + '🎉');
     expect(client.address).toHaveLength(120);
+  });
+});
+
+describe('buildQuotePdfPayload period', () => {
+  const recurring = [
+    {
+      productId: 'p1',
+      quantity: 1,
+      subtotal: 100000,
+      periodType: 'month',
+      periodStart: '2027-03-01',
+    },
+  ] as unknown as QuoteLineDetail[];
+
+  it('names the period of a recurring line in its description', () => {
+    const payload = buildQuotePdfPayload(
+      quoteRow,
+      recurring,
+      [],
+      [product([])],
+      undefined,
+      context,
+    );
+    expect(payload.items[0]?.description).toBe('Taco Bar (March 2027)');
+  });
+
+  it('leaves a one-off line with the product name', () => {
+    const payload = buildQuotePdfPayload(quoteRow, lines, [], [product([])], undefined, context);
+    expect(payload.items[0]?.description).toBe('Taco Bar');
   });
 });

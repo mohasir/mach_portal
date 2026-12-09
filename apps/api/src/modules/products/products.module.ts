@@ -15,6 +15,7 @@ export function productsModule(ctx: TenantCtx) {
       update: can(ctx.access, { [RESOURCES.PRODUCT_COST]: [ACTIONS.UPDATE] }),
     },
     ctx.features.has('unitsOfMeasure'),
+    ctx.features.has('recurringServices'),
   );
 }
 

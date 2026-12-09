@@ -1,5 +1,6 @@
 import {
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -13,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import type { BillingPeriod } from '@repo/schemas';
 import { user } from './auth';
 import { quotes } from './quotes';
 import { tenantId } from './tenantColumn';
@@ -93,9 +95,13 @@ export const invoiceLines = pgTable(
     amount: integer('amount').notNull(),
     taxRate: numeric('tax_rate', { mode: 'number', precision: 6, scale: 5 }),
     taxAmount: integer('tax_amount').notNull().default(0),
+    // Copied from the quote line: the periodicity and the first day of the period it bills.
+    periodType: text('period_type').$type<BillingPeriod>(),
+    periodStart: date('period_start', { mode: 'string' }),
     sortOrder: integer('sort_order').notNull().default(0),
   },
   (t) => [
+    check('invoice_lines_period_check', sql`(period_type IS NULL) = (period_start IS NULL)`),
     index('invoice_lines_tenant_invoice_idx').on(t.tenantId, t.invoiceId),
     check('invoice_lines_kind_check', sql`${t.kind} in ('line', 'charge')`),
     tenantIsolationPolicy('invoice_lines'),

@@ -27,11 +27,22 @@ export const TAG_COLOR_PRESETS = [
   },
 ];
 
-// Entries of the settings menu that open their own routed page instead of an inline panel.
+// Every settings menu entry is a routed page of its own.
 export const SETTINGS_PAGES = {
-  users: '/admin/settings/access/users',
-  roles: '/admin/settings/access/roles',
+  profile: '/admin/settings/profile',
+  userPreferences: '/admin/settings/user-preferences',
+  security: '/admin/settings/security',
+  roles: '/admin/settings/roles',
+  permissions: '/admin/settings/permissions',
+  general: '/admin/settings/general',
+  preferences: '/admin/settings/preferences',
+  quotePdfTemplate: '/admin/settings/quote-pdf-template',
   support: '/admin/settings/support',
+  about: '/admin/settings/about',
 } as const;
 
 export type SettingsPageKey = keyof typeof SETTINGS_PAGES;
+
+// Pages with a header action (e.g. "Add"): on desktop the shell header hosts it, on mobile the
+// page draws its own header.
+export const SETTINGS_ACTION_PAGES: readonly SettingsPageKey[] = ['roles'];

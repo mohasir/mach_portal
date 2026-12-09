@@ -43,6 +43,7 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
   const canSeeCost = can({ [RESOURCES.PRODUCT_COST]: [ACTIONS.READ] });
   const router = useRouter();
   const priceTiers = useFeature('priceTiers');
+  const recurringEnabled = useFeature('recurringServices');
   const configurableOptions = useFeature('configurableOptions');
   const { money } = useMoneyFormatter();
   const detailTabs = getDetailTabs({ priceTiers, configurableOptions });
@@ -179,6 +180,17 @@ export function ProductDetailPage({ productId }: ProductDetailPageProps) {
                   {product.unit.name} ({product.unit.code})
                 </Typography.Text>
               </div>
+
+              {recurringEnabled && product.billingPeriod && (
+                <div>
+                  <Typography.Text strong className="block text-sm">
+                    {t('product.form.billingPeriod')}
+                  </Typography.Text>
+                  <Typography.Text type="secondary" className="block text-sm">
+                    {t(`product.billingPeriods.${product.billingPeriod}`)}
+                  </Typography.Text>
+                </div>
+              )}
 
               <div>
                 <Typography.Text strong className="block text-sm">

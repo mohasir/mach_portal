@@ -3,6 +3,8 @@ import { listQuerySchema } from './pagination';
 
 export const usersListQuerySchema = listQuerySchema.extend({
   sortBy: z.enum(['name', 'email', 'role', 'createdAt']).default('createdAt'),
+  // Pending = has not set a password yet (invitation); active = has.
+  status: z.enum(['pending', 'active']).optional(),
 });
 export type UsersListQuery = z.infer<typeof usersListQuerySchema>;
 

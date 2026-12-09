@@ -2,7 +2,7 @@
 import { Button, Result, Skeleton, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
-import { BrandingPanel, DocumentForm, type BrandingAdapter } from '@/features/branding';
+import { BrandingPanel, DocumentForm, LegalForm, type BrandingAdapter } from '@/features/branding';
 import { useActiveTenant } from '@/features/tenant';
 import { useCan } from '@/lib/auth/useCan';
 import {
@@ -14,6 +14,7 @@ import type { OrganizationProfile } from '../types';
 interface SectionProps {
   profile: OrganizationProfile;
   organizationName: string;
+  organizationSlug: string;
   adapter: BrandingAdapter;
   readOnly: boolean;
 }
@@ -51,6 +52,7 @@ function OrganizationProfileQuery({
       {children({
         profile: data,
         organizationName: tenant.name,
+        organizationSlug: tenant.slug,
         adapter,
         readOnly: !can({ [RESOURCES.ORGANIZATION_PROFILE]: [ACTIONS.UPDATE] }),
       })}
@@ -63,13 +65,33 @@ export function OrganizationBrandingSection() {
 
   return (
     <OrganizationProfileQuery>
-      {({ profile, organizationName, adapter, readOnly }) => (
+      {({ profile, organizationName, organizationSlug, adapter, readOnly }) => (
         <div className="flex flex-col gap-4">
           <Typography.Text type="secondary">{t('description')}</Typography.Text>
           <BrandingPanel
             branding={profile.branding}
             adapter={adapter}
             namePlaceholder={organizationName}
+            identifier={organizationSlug}
+            readOnly={readOnly}
+          />
+        </div>
+      )}
+    </OrganizationProfileQuery>
+  );
+}
+
+export function OrganizationLegalSection() {
+  const { t } = useTranslation('branding');
+
+  return (
+    <OrganizationProfileQuery>
+      {({ profile, adapter, readOnly }) => (
+        <div className="flex flex-col gap-4">
+          <Typography.Text type="secondary">{t('legal.description')}</Typography.Text>
+          <LegalForm
+            branding={profile.branding}
+            adapter={adapter}
             defaultCountry={profile.operatingCountry}
             readOnly={readOnly}
           />

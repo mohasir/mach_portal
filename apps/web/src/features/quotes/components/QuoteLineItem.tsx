@@ -18,6 +18,8 @@ interface QuoteLineItemProps {
   name: string;
   /** Already formatted with its unit ("40 personas"). */
   quantity?: string;
+  /** Billing period label, shown under the name. */
+  period?: string;
   total?: number;
   groups: QuoteLineItemGroup[];
   onRemove?: () => void;
@@ -28,6 +30,7 @@ export function QuoteLineItem({
   media,
   name,
   quantity,
+  period,
   total,
   groups,
   onRemove,
@@ -91,6 +94,7 @@ export function QuoteLineItem({
           />
         )}
       </div>
+      {period && <div className="text-muted pl-5.5 text-xs">{period}</div>}
       {expanded && hasDetails && (
         <div className="mt-1.5 flex flex-col gap-2 pl-6">
           {groups.map((group) => (

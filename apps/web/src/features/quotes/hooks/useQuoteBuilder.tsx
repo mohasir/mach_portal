@@ -14,12 +14,15 @@ const QuoteBuilderContext = createContext<QuoteBuilderStoreApi | null>(null);
 
 export function QuoteBuilderProvider({
   initialState,
+  state,
   children,
 }: {
   initialState: QuoteBuilderState;
+  /** Where the form starts when it differs from `initialState`, e.g. a restored draft. */
+  state?: QuoteBuilderState;
   children: ReactNode;
 }) {
-  const [store] = useState(() => createQuoteBuilderStore(initialState));
+  const [store] = useState(() => createQuoteBuilderStore(initialState, state));
   return <QuoteBuilderContext.Provider value={store}>{children}</QuoteBuilderContext.Provider>;
 }
 

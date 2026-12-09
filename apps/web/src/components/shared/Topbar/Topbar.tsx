@@ -2,14 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Button, Flex, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
-import { CircleHelp, Menu } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Feature } from '@/lib/auth/Feature';
 import { NotificationMenu } from '@/components/NotificationMenu/NotificationMenu';
 import { UserMenu } from '@/components/UserProfile/UserMenu';
 import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 
-export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
+export function Topbar() {
   const { t } = useTranslation('admin');
   const { date } = useDateFormatter();
   const router = useRouter();
@@ -22,12 +22,6 @@ export function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   return (
     <Flex align="center" justify="space-between" gap={16} className="w-full">
       <Flex align="center" gap={12}>
-        <Button
-          type="text"
-          icon={<Menu size={18} />}
-          onClick={onToggleSidebar}
-          aria-label={t('topbar.toggleMenu')}
-        />
         <Flex align="center" gap={8} className="text-muted sm:flex">
           <Typography.Text className="text-muted whitespace-nowrap">{today}</Typography.Text>
         </Flex>

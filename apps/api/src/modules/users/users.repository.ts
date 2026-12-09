@@ -83,16 +83,25 @@ export class UsersRepository {
           and ${session.activeOrganizationId} = ${this.tenantId}
           and ${session.expiresAt} > now()
       )`,
+      // A pending account whose setup link is missing or past its expiry needs a new link.
+      setupExpired: sql<boolean>`coalesce((
+        select max(${verification.expiresAt}) from ${verification}
+        where ${verification.value} = ${user.id}
+          and ${verification.identifier} like 'reset-password:%'
+      ) < now(), true)`,
     };
   }
 
   // Members holding the owner role are listed only when `includeOwners` is set (the caller is an
   // owner); everyone else never gets them back, e.g. in the quote reassignment user picker.
   async findPaginated(query: UsersListQuery, includeOwners: boolean) {
-    const { search, sortBy, sortDir } = query;
+    const { search, sortBy, sortDir, status } = query;
     const conditions = [
       search
         ? or(ilike(user.name, containsPattern(search)), ilike(user.email, containsPattern(search)))
+        : undefined,
+      status
+        ? sql`coalesce(${user.mustChangePassword}, false) = ${status === 'pending'}`
         : undefined,
       includeOwners ? undefined : eq(role.isOwner, false),
     ].filter((c): c is SQL => c !== undefined);

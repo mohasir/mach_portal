@@ -19,6 +19,7 @@ import {
 import { alias } from 'drizzle-orm/pg-core';
 import {
   QUOTE_STAGE,
+  type BillingPeriod,
   type CreateClientInput,
   type QuoteLineInput,
   type QuoteStageId,
@@ -73,7 +74,12 @@ export type MissingRef = { missingRef: 'client' | 'eventType' | 'user' };
 export type InvalidLine = { invalidLine: 'product' | 'unit' };
 
 // A submitted line with the tax the service settled for it.
-export type PricedQuoteLine = QuoteLineInput & { taxRate: number; taxAmount: number };
+export type PricedQuoteLine = QuoteLineInput & {
+  taxRate: number;
+  taxAmount: number;
+  // The product's periodicity at quote time; `periodStart` (from the input type) is the settled one.
+  periodType?: BillingPeriod | null;
+};
 
 // A charge as the service settled it: copied from its type (or from the quote, when kept as it was)
 // with the amount the totals gave it.
@@ -615,6 +621,19 @@ export class QuotesRepository {
     return new Map(rows.map((r) => [r.id, r.uomId]));
   }
 
+  // The periodicity a new or edited line of each product takes; null for a one-off product.
+  async findProductBillingPeriods(
+    productIds: string[],
+  ): Promise<Map<string, BillingPeriod | null>> {
+    const uniqueIds = [...new Set(productIds)];
+    if (uniqueIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: products.id, billingPeriod: products.billingPeriod })
+      .from(products)
+      .where(and(inArray(products.id, uniqueIds), tenantEq(products, this.tenantId)));
+    return new Map(rows.map((r) => [r.id, r.billingPeriod]));
+  }
+
   // The rate a new or edited line of each product takes: 0 when the product is exempt.
   async findProductTaxRates(productIds: string[]): Promise<Map<string, number>> {
     const uniqueIds = [...new Set(productIds)];
@@ -731,6 +750,8 @@ export class QuotesRepository {
       subtotal: line.subtotal,
       taxRate: line.taxRate,
       taxAmount: line.taxAmount,
+      periodType: line.periodType ?? null,
+      periodStart: line.periodStart ?? null,
       sortOrder: index,
       tenantId: this.tenantId,
     }));

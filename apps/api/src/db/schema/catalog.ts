@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { BillingPeriod } from '@repo/schemas';
 import {
   pgTable,
   uuid,
@@ -48,6 +49,8 @@ export const products = pgTable(
     // An exempt product quotes at 0% whatever its rate says, so the rate survives toggling it.
     taxRate: numeric('tax_rate', { mode: 'number', precision: 6, scale: 5 }).notNull(),
     taxExempt: boolean('tax_exempt').default(false).notNull(),
+    // NULL is a one-off product; a value makes it recurring on that period.
+    billingPeriod: text('billing_period').$type<BillingPeriod>(),
     // Deleted rows stay for the quotes and events that reference them.
     deletedAt: timestamp('deleted_at'),
   },
@@ -63,6 +66,12 @@ export const products = pgTable(
     index('products_category_idx').on(t.categoryId),
     check('products_min_quantity_check', sql`min_quantity >= 1`),
     check('products_cost_check', sql`cost >= 0`),
+    // Listed here rather than imported from BILLING_PERIODS: drizzle-kit loads the schema without
+    // compiling workspace packages. A unit test keeps both lists equal.
+    check(
+      'products_billing_period_check',
+      sql`billing_period IS NULL OR billing_period IN ('week', 'biweekly', 'month', 'quarter', 'year')`,
+    ),
     tenantIsolationPolicy('products'),
   ],
 ).enableRLS();

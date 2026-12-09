@@ -56,6 +56,8 @@ export const voidInvoiceSchema = z.object({
 export type VoidInvoiceInput = z.infer<typeof voidInvoiceSchema>;
 
 export const createAndInvoiceSchema = z.object({
+  // A saved draft to graduate and invoice; without it a new quote is created.
+  quoteId: z.uuid().optional(),
   data: createQuoteSchema,
   paymentMethodId: z.uuid(),
   collect: z.boolean(),

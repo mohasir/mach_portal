@@ -1,5 +1,5 @@
 import { createStore } from 'zustand';
-import type { ClientType, DiscountType } from '@repo/schemas';
+import type { BillingPeriod, ClientType, DiscountType } from '@repo/schemas';
 import type { QuantityUnit } from '@/lib/format/quantity';
 import type { BuilderCharge } from './chargeHelpers';
 
@@ -14,6 +14,9 @@ export interface LineDraft {
   unit?: QuantityUnit;
   /** Rate frozen on a line loaded from a saved quote; absent on lines added from the catalog. */
   taxRate?: number;
+  /** Set only on lines of a recurring product; periodStart is the first day of the period. */
+  periodType?: BillingPeriod;
+  periodStart?: string;
 }
 
 export interface NewClientDraft {
@@ -81,15 +84,18 @@ export interface QuoteBuilderStore {
   removeLine: (key: string) => void;
   updateLine: (
     key: string,
-    payload: Partial<Pick<LineDraft, 'quantity' | 'subtotal' | 'uomId' | 'unit'>>,
+    payload: Partial<Pick<LineDraft, 'quantity' | 'subtotal' | 'uomId' | 'unit' | 'periodStart'>>,
   ) => void;
   setSelection: (key: string, optionGroupId: string, optionIds: string[]) => void;
   reset: (state: QuoteBuilderState) => void;
 }
 
-export function createQuoteBuilderStore(initialState: QuoteBuilderState) {
+export function createQuoteBuilderStore(
+  initialState: QuoteBuilderState,
+  state: QuoteBuilderState = initialState,
+) {
   return createStore<QuoteBuilderStore>((set) => ({
-    state: initialState,
+    state,
     initialState,
     setFields: (payload) => set((s) => ({ state: { ...s.state, ...payload } })),
     addLine: (line) => set((s) => ({ state: { ...s.state, lines: [...s.state.lines, line] } })),

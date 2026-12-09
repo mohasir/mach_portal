@@ -46,7 +46,9 @@ import { buildQuotePdfPayload } from './quotes.pdf';
 import type { QuotePdfContextRepository } from './quotes.pdfContext';
 import {
   matchStoredLines,
+  resolveLinePeriods,
   validateLineSelections,
+  type LinePeriod,
   type CatalogContext,
   keptOptionIdsByLine,
 } from './quotes.validation';
@@ -96,6 +98,15 @@ function refNotFound({ missingRef }: MissingRef) {
 
 function invalidLineRef({ invalidLine }: InvalidLine) {
   return invalidLine === 'unit' ? invalidLineUnit() : invalidLines();
+}
+
+function periodError(code: 'required' | 'invalid') {
+  return new TRPCError({
+    code: 'BAD_REQUEST',
+    cause: new AppError(
+      code === 'required' ? ErrorCodes.quote.PERIOD_REQUIRED : ErrorCodes.quote.PERIOD_INVALID,
+    ),
+  });
 }
 
 function invalidLineUnit() {
@@ -232,7 +243,18 @@ export class QuotesService {
     private eventsActive: boolean,
     private extraChargesActive: boolean,
     private clientTaxDataActive = false,
+    private recurringActive = false,
   ) {}
+
+  private settleLinePeriods(
+    lines: QuoteLineInput[],
+    matches: Parameters<typeof resolveLinePeriods>[1],
+    productPeriods: Parameters<typeof resolveLinePeriods>[2],
+  ): LinePeriod[] {
+    const result = resolveLinePeriods(lines, matches, productPeriods, this.recurringActive);
+    if (!result.ok) throw periodError(result.code);
+    return result.periods;
+  }
 
   // A client created along with a quote follows the same rules as one created on its own.
   private assertNewClient(newClient: CreateQuoteInput['newClient']) {
@@ -317,21 +339,28 @@ export class QuotesService {
     await this.validateLines(input.lines, canManagePricing);
     const charges = await this.resolveCharges(input.charges ?? [], []);
 
-    const [appRow, productRates] = await Promise.all([
+    const [appRow, productRates, productPeriods] = await Promise.all([
       this.configRepo.findAppSettings(),
       this.repo.findProductTaxRates(input.lines.map((l) => l.productId)),
+      this.repo.findProductBillingPeriods(input.lines.map((l) => l.productId)),
     ]);
     if (!appRow) throw configNotFound();
+    const linePeriods = this.settleLinePeriods(
+      input.lines,
+      input.lines.map(() => undefined),
+      productPeriods,
+    );
 
     const now = new Date();
     const { totals, lines, pricedCharges } = priceQuote(
       input.lines,
       input.lines.map((l) => productTaxRate(productRates, l.productId)),
+      linePeriods,
       charges,
       {
         discountType: input.discountType,
         discountValue: input.discountValue,
-        depositRate: input.depositRate ?? appRow.depositRate,
+        depositRate: input.depositRate ?? (appRow.requireDeposit ? appRow.depositRate : 0),
       },
     );
 
@@ -389,9 +418,10 @@ export class QuotesService {
     // against the catalog and take the product's current rate.
     const stored = await this.repo.findLinesWithOptions(id);
     const productIds = input.lines.map((l) => l.productId);
-    const [currentUnits, productRates] = await Promise.all([
+    const [currentUnits, productRates, productPeriods] = await Promise.all([
       this.repo.findProductUnits(productIds),
       this.repo.findProductTaxRates(productIds),
+      this.repo.findProductBillingPeriods(productIds),
     ]);
     const storedLines = storedLinesWithSelections(stored);
     const matches = matchStoredLines(input.lines, storedLines, currentUnits);
@@ -405,6 +435,7 @@ export class QuotesService {
         storedLines.filter((line) => !matches.includes(line)),
       ),
     );
+    const linePeriods = this.settleLinePeriods(input.lines, matches, productPeriods);
     const charges = await this.resolveCharges(input.charges ?? [], await this.repo.findCharges(id));
 
     const { totals, lines, pricedCharges } = priceQuote(
@@ -412,6 +443,7 @@ export class QuotesService {
       input.lines.map(
         (l, index) => matches[index]?.taxRate ?? productTaxRate(productRates, l.productId),
       ),
+      linePeriods,
       charges,
       {
         discountType: input.discountType,
@@ -708,6 +740,7 @@ const fitsInt4 = (value: number) => value >= -INT4_MAX - 1 && value <= INT4_MAX;
 function priceQuote(
   lines: QuoteLineInput[],
   taxRates: number[],
+  periods: LinePeriod[],
   charges: SettledCharge[],
   rest: Omit<QuoteTotalsInput, 'lines' | 'charges'>,
 ) {
@@ -738,6 +771,8 @@ function priceQuote(
       ...line,
       taxRate: taxRates[index]!,
       taxAmount: lineTotals[index]!.taxAmount,
+      periodType: periods[index]!.periodType,
+      periodStart: periods[index]!.periodStart ?? undefined,
     })),
   };
 }
@@ -792,6 +827,8 @@ function storedLinesWithSelections({
       quantity: line.quantity,
       subtotal: line.subtotal,
       taxRate: line.taxRate,
+      periodType: line.periodType,
+      periodStart: line.periodStart,
       selections: [...byGroup].map(([optionGroupId, optionIds]) => ({ optionGroupId, optionIds })),
     };
   });

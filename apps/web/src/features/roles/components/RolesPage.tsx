@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
-import { PageHeader } from '@/components/shared/PageHeader';
+import { SettingsPageHeader } from '@/features/settings/components/SettingsPageHeader';
 import { useCan } from '@/lib/auth/useCan';
 import { CreateRoleModal } from './CreateRoleModal';
 import { EditRoleModal } from './EditRoleModal';
@@ -17,9 +17,8 @@ export function RolesPage() {
 
   return (
     <div>
-      <PageHeader
+      <SettingsPageHeader
         title={t('title')}
-        backHref="/admin/settings"
         actionLabel={canCreate ? t('index.add') : undefined}
         onAction={canCreate ? () => setCreateOpen(true) : undefined}
       />

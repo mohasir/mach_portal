@@ -25,6 +25,7 @@ const DEFINITIONS = {
   productGallery: { kind: 'addon', requires: [] },
   unitsOfMeasure: { kind: 'addon', requires: [] },
   extraCharges: { kind: 'addon', requires: [] },
+  recurringServices: { kind: 'addon', requires: [] },
   clientTaxData: { kind: 'addon', requires: [] },
 } as const satisfies Record<string, FeatureShape>;
 

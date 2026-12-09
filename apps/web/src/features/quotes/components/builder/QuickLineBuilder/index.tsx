@@ -1,11 +1,18 @@
 'use client';
+import dayjs from 'dayjs';
 import { Empty } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useFeature } from '@/lib/auth/useFeature';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
 import type { Product } from '@/features/catalog';
 import { nextLineKey } from '../../../helpers';
 import { useLineConfig } from '../../../hooks/useLineConfig';
-import { buildNewLine, lineUnit, withCurrentUnitOnRepricing } from '../../../lineHelpers';
+import {
+  buildNewLine,
+  lineUnit,
+  newLinePeriod,
+  withCurrentUnitOnRepricing,
+} from '../../../lineHelpers';
 import { useQuoteBuilder } from '../../../hooks/useQuoteBuilder';
 import { ProductPicker } from '../LineBuilder/ProductPicker';
 import { QuickLineCard } from './QuickLineCard';
@@ -20,12 +27,19 @@ export function QuickLineBuilder({ catalog, readOnly, canEditPricing }: QuickLin
   const { t } = useTranslation('quotes');
   const vocabulary = useCatalogVocabulary();
   const { priceTiersEnabled } = useLineConfig();
+  const recurringActive = useFeature('recurringServices');
   const { state, addLine, removeLine, updateLine } = useQuoteBuilder();
 
   const handleAdd = (product: Product) => {
     const newLine = buildNewLine(product, { priceTiersEnabled });
     if (!newLine) return;
-    addLine({ key: nextLineKey(), productId: product.id, ...newLine, selections: {} });
+    addLine({
+      key: nextLineKey(),
+      productId: product.id,
+      ...newLine,
+      ...newLinePeriod(product, recurringActive, dayjs().format('YYYY-MM-DD')),
+      selections: {},
+    });
   };
 
   return (

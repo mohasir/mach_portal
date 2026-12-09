@@ -241,6 +241,57 @@ describe('creating and invoicing in one step', () => {
     });
   });
 
+  it('graduates a saved draft and invoices it without creating another quote', async () => {
+    const { tenant, seed } = await setup('ask');
+    const api = callerFor(tenant, { id: tenant.userId });
+    const draft = await api.quotes.create({ ...input(seed, false).data, isDraft: true });
+    const before = await counts();
+
+    const result = await api.invoices.createAndInvoice({
+      ...input(seed, false),
+      quoteId: draft.id,
+    });
+
+    expect(result.quoteId).toBe(draft.id);
+    const [quote] = await testDb.select().from(quotes).where(eq(quotes.id, draft.id));
+    expect(quote).toMatchObject({
+      isDraft: false,
+      stageId: QUOTE_STAGE.CONFIRMED,
+      total: 1000,
+    });
+    expect(await counts()).toEqual({ ...before, invoices: 1, events: before.events + 1 });
+  });
+
+  it('rejects a quote that is no longer editable and writes nothing', async () => {
+    const { tenant, seed } = await setup('ask');
+    const api = callerFor(tenant, { id: tenant.userId });
+    const done = await api.invoices.createAndInvoice(input(seed, false));
+    const before = await counts();
+
+    await expect(
+      api.invoices.createAndInvoice({ ...input(seed, false), quoteId: done.quoteId }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+    expect(await counts()).toEqual(before);
+  });
+
+  it('rejects the draft of another tenant', async () => {
+    const { tenant, seed } = await setup('ask');
+    const other = await seedInvoicingTenant('tenant-b');
+    const foreign = await callerFor(other.tenant, { id: other.tenant.userId }).quotes.create({
+      ...input(other.seed, false).data,
+      isDraft: true,
+    });
+    const api = callerFor(tenant, { id: tenant.userId });
+    const before = await counts();
+
+    await expect(
+      api.invoices.createAndInvoice({ ...input(seed, false), quoteId: foreign.id }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    expect(await counts()).toEqual(before);
+  });
+
   it('an own-scope user creates and invoices only the quote they just made', async () => {
     const { tenant, seed } = await setup('always');
     const me = await createTestUser();

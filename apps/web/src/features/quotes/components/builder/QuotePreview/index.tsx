@@ -11,6 +11,7 @@ import { useDateFormatter } from '@/lib/hooks/useDateFormatter';
 import type { BuilderTotals } from '../../../builderTotals';
 import { useQuoteBuilder } from '../../../hooks/useQuoteBuilder';
 import { newClientName } from '../../../helpers';
+import { usePeriodLabel } from '../../../hooks/usePeriodLabel';
 import { lineUnit } from '../../../lineHelpers';
 import { QuoteLineItem } from '../../QuoteLineItem';
 import { QuoteSummary } from '../../QuoteSummary';
@@ -35,6 +36,7 @@ export function QuotePreview({
   const { t } = useTranslation('quotes');
   const vocabulary = useCatalogVocabulary();
   const { date } = useDateFormatter();
+  const periodLabel = usePeriodLabel();
   const { state, removeLine, setFields } = useQuoteBuilder();
   const { data: locationSettings } = useLocationSettings();
   const eventsActive = useFeature('events');
@@ -121,6 +123,11 @@ export function QuotePreview({
                   media={<ProductThumb product={product} size="xs" />}
                   name={product.name}
                   quantity={formatQuantity(line.quantity, lineUnit(line, product))}
+                  period={
+                    line.periodType && line.periodStart
+                      ? periodLabel(line.periodType, line.periodStart)
+                      : undefined
+                  }
                   total={line.subtotal}
                   groups={groups}
                   onRemove={readOnly ? undefined : () => removeLine(line.key)}

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-const LG_QUERY = '(min-width: 992px)';
+export const LG_QUERY = '(min-width: 992px)';
 
 export function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState(true);

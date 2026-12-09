@@ -41,6 +41,10 @@ describe('FEATURES', () => {
     expect(FEATURES.extraCharges).toEqual({ kind: 'addon', requires: [] });
   });
 
+  it('offers recurring services as an add-on of its own', () => {
+    expect(FEATURES.recurringServices).toEqual({ kind: 'addon', requires: [] });
+  });
+
   it('makes invoicing a module that needs quotes but not events', () => {
     expect(FEATURES.invoicing).toEqual({ kind: 'module', requires: ['quotes'] });
   });

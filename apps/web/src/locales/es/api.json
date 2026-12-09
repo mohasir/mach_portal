@@ -69,6 +69,8 @@
     "QUOTE_INVALID_LINES": "Alguna línea de la cotización tiene datos inválidos",
     "QUOTE_AMOUNT_TOO_LARGE": "Algún monto de la cotización supera el máximo permitido",
     "QUOTE_INVALID_LINE_UNIT": "La unidad de una línea no es válida para esta cotización",
+    "QUOTE_PERIOD_REQUIRED": "Indica el período de cada servicio recurrente",
+    "QUOTE_PERIOD_INVALID": "El período de una línea no es válido",
     "QUOTE_PRICING_NOT_ALLOWED": "No tenés permiso para personalizar la cantidad o el precio de una línea",
     "QUOTE_BELOW_MIN_QUANTITY": "La cantidad de una línea es menor que la cantidad mínima del {{item}}",
     "QUOTE_INCOMPLETE": "Faltan datos para enviar la cotización",

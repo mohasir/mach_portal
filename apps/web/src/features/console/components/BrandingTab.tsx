@@ -1,7 +1,7 @@
 'use client';
 import { Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { BrandingPanel } from '@/features/branding';
+import { BrandingPanel, LegalForm } from '@/features/branding';
 import { useConsoleBrandingAdapter } from '../hooks/useConsoleBrandingAdapter';
 import { useOperatingCountry } from '../hooks/useOperatingCountry';
 import { BrandingQuery } from './BrandingQuery';
@@ -22,12 +22,8 @@ export function BrandingTab({
       {(branding) => (
         <div className="flex flex-col gap-4">
           <Typography.Text type="secondary">{t('description')}</Typography.Text>
-          <BrandingPanel
-            branding={branding}
-            adapter={adapter}
-            namePlaceholder={organizationName}
-            defaultCountry={operatingCountry}
-          />
+          <BrandingPanel branding={branding} adapter={adapter} namePlaceholder={organizationName} />
+          <LegalForm branding={branding} adapter={adapter} defaultCountry={operatingCountry} />
         </div>
       )}
     </BrandingQuery>

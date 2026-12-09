@@ -7,23 +7,29 @@ export function BrandingPanel({
   branding,
   adapter,
   namePlaceholder,
-  defaultCountry,
+  identifier,
   readOnly,
 }: {
   branding: BrandingData;
   adapter: BrandingAdapter;
   namePlaceholder: string;
-  defaultCountry: string | null;
+  /** The organization's unique, read-only identifier. */
+  identifier?: string;
   readOnly?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <BrandingLogoField logoUrl={branding.logoUrl} logo={adapter.logo} readOnly={readOnly} />
+      <BrandingLogoField
+        logoUrl={branding.logoUrl}
+        logo={adapter.logo}
+        name={branding.displayName || namePlaceholder}
+        readOnly={readOnly}
+      />
       <BrandingForm
         branding={branding}
         adapter={adapter}
         namePlaceholder={namePlaceholder}
-        defaultCountry={defaultCountry}
+        identifier={identifier}
         readOnly={readOnly}
       />
     </div>

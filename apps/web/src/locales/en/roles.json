@@ -60,8 +60,8 @@
   "delete": {
     "confirmContent": "Delete the role “{{name}}”?",
     "inUseTitle": "This role has members",
-    "inUseContent_one": "{{count}} member has this role. Assign them another role from Users, then delete it.",
-    "inUseContent_other": "{{count}} members have this role. Assign them another role from Users, then delete it.",
+    "inUseContent_one": "{{count}} member has this role. Assign them another role from Members, then delete it.",
+    "inUseContent_other": "{{count}} members have this role. Assign them another role from Members, then delete it.",
     "success": "Role deleted"
   },
   "validation": {
@@ -100,7 +100,7 @@
       "manage_selections": "Choose event options",
       "manage_line_pricing": "Customize line quantity and price",
       "manage_staff_assignments": "Assign or remove event staff",
-      "manage_assignment": "Reassign to another user",
+      "manage_assignment": "Reassign to another member",
       "regenerate_pdf": "Regenerate PDF",
       "view_archived": "View archived",
       "view_summary": "View monthly metrics",
@@ -232,8 +232,8 @@
         "caption": "Organization roles and their permissions."
       },
       "user": {
-        "label": "Users",
-        "caption": "Organization users and their access."
+        "label": "Members",
+        "caption": "Organization members and their access."
       }
     }
   }

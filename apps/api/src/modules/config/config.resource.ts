@@ -10,6 +10,7 @@ export const publicQuoteStageColumns = {
 
 export const publicAppSettingsColumns = {
   depositRate: appSettings.depositRate,
+  requireDeposit: appSettings.requireDeposit,
   quoteValidityMonths: appSettings.quoteValidityMonths,
   quoteSeqStart: appSettings.quoteSeqStart,
   currency: appSettings.currency,
@@ -32,6 +33,7 @@ export type PublicQuoteStage = Pick<
 
 export const appSettingsResource = (row: PublicAppSettings) => ({
   depositRate: row.depositRate,
+  requireDeposit: row.requireDeposit,
   quoteValidityMonths: row.quoteValidityMonths,
   quoteSeqStart: row.quoteSeqStart,
   currency: row.currency,

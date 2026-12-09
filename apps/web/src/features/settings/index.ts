@@ -1,5 +1,7 @@
-export { SettingsPage } from './components/SettingsPage';
-export { shouldLoadTenantSettings } from './helpers';
+export { SETTINGS_PAGES } from './contants';
+export { settingsKeyFromPathname, shouldLoadTenantSettings, usesSettingsSidebar } from './helpers';
+export { useSettingsMenu } from './hooks/useSettingsMenu';
+export { SETTINGS_SECTION_ICONS } from './sectionIcons';
 export { useChangePreferences } from './hooks/useChangePreferences';
 export { useConfig } from './hooks/useConfig';
 export { useLocationSettings } from './hooks/useLocationSettings';

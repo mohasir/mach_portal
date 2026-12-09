@@ -43,12 +43,22 @@
   "organization": {
     "title": "Organization details",
     "displayName": "Display name",
+    "caption": "Basic information about your organization.",
+    "identifier": "Name (unique identifier)",
+    "identifierCaption": "It cannot be changed.",
+    "displayNameCaption": "A human-readable name that does not have to be unique.",
+    "readOnlyNote": "Changing the display name requires permission to edit the organization."
+  },
+  "legal": {
+    "title": "Legal details",
+    "saved": "Legal details saved",
     "legalName": "Legal name",
     "taxId": "Tax ID",
+    "address": "Address",
     "email": "Email",
     "phone": "Phone",
-    "address": "Address",
-    "social": "Social account"
+    "social": "Social account",
+    "description": "Details that identify the organization on invoices and quotes."
   },
   "footer": {
     "title": "Footer",

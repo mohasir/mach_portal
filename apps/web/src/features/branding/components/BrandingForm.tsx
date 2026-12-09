@@ -1,26 +1,34 @@
 'use client';
-import { Button, Form, Input } from 'antd';
+import type { ReactNode } from 'react';
+import { Button, Form, Input, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { BRAND_TEXT_MAX } from '@repo/schemas';
-import { PhoneInput } from '@/components/shared/Inputs/PhoneInput';
+import { FieldLabel } from '@/components/shared/Inputs/FieldLabel';
 import { WrapperCard } from '@/components/shared/WrapperCard';
-import { IDENTITY_FIELDS } from '../helpers';
+import { NAME_FIELDS } from '../helpers';
 import { useBrandingForm } from '../hooks/useBrandingForm';
 import type { BrandingAdapter, BrandingData } from '../types';
 
-const DETAILS = ['legalName', 'taxId', 'address', 'email', 'phone', 'social'] as const;
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      {label}
+      <div className="sm:w-72">{children}</div>
+    </div>
+  );
+}
 
 export function BrandingForm({
   branding,
   adapter,
   namePlaceholder,
-  defaultCountry,
+  identifier,
   readOnly,
 }: {
   branding: BrandingData;
   adapter: BrandingAdapter;
   namePlaceholder: string;
-  defaultCountry: string | null;
+  identifier?: string;
   readOnly?: boolean;
 }) {
   const { t } = useTranslation('branding');
@@ -28,7 +36,7 @@ export function BrandingForm({
     adapter,
     branding,
     t('saved'),
-    IDENTITY_FIELDS,
+    NAME_FIELDS,
   );
 
   return (
@@ -39,40 +47,46 @@ export function BrandingForm({
       onFinish={onFinish}
       disabled={readOnly}
     >
-      <div className="flex flex-col gap-4">
-        <WrapperCard title={t('organization.title')}>
-          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-            <Form.Item
-              name="displayName"
-              label={t('organization.displayName')}
-              className="sm:col-span-2"
-            >
-              <Input maxLength={BRAND_TEXT_MAX} placeholder={namePlaceholder} />
-            </Form.Item>
-            {DETAILS.map((name) => (
-              <Form.Item key={name} name={name} label={t(`organization.${name}`)}>
-                {name === 'phone' ? (
-                  <PhoneInput defaultCountry={defaultCountry} />
-                ) : (
-                  <Input maxLength={BRAND_TEXT_MAX} />
-                )}
-              </Form.Item>
-            ))}
-          </div>
-        </WrapperCard>
-
-        {!readOnly && (
-          <Button
-            type="primary"
-            htmlType="submit"
-            loading={isPending}
-            disabled={unchanged}
-            className="w-full sm:w-auto sm:self-start"
+      <WrapperCard title={t('organization.title')} caption={t('organization.caption')}>
+        {identifier && (
+          <Row
+            label={
+              <FieldLabel
+                title={t('organization.identifier')}
+                caption={t('organization.identifierCaption')}
+              />
+            }
           >
-            {t('save')}
-          </Button>
+            <Typography.Text className="block sm:text-right">{identifier}</Typography.Text>
+          </Row>
         )}
-      </div>
+        <Row
+          label={
+            <FieldLabel
+              title={t('organization.displayName')}
+              caption={t('organization.displayNameCaption')}
+            />
+          }
+        >
+          <Form.Item name="displayName" className="mb-0">
+            <Input maxLength={BRAND_TEXT_MAX} placeholder={namePlaceholder} />
+          </Form.Item>
+        </Row>
+        <div className="flex items-center justify-between gap-4 pt-3">
+          {readOnly ? (
+            <Typography.Text type="secondary" className="text-sm">
+              {t('organization.readOnlyNote')}
+            </Typography.Text>
+          ) : (
+            <>
+              <span />
+              <Button type="primary" htmlType="submit" loading={isPending} disabled={unchanged}>
+                {t('save')}
+              </Button>
+            </>
+          )}
+        </div>
+      </WrapperCard>
     </Form>
   );
 }

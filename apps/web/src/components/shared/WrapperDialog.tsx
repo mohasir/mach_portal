@@ -32,7 +32,13 @@ export function WrapperDialog({
   }
 
   return (
-    <WrapperModal open={open} onCancel={onClose} title={title} footer={footer} destroyOnHidden>
+    <WrapperModal
+      open={open}
+      onCancel={onClose}
+      title={title}
+      footer={footer ?? null}
+      destroyOnHidden
+    >
       {children}
     </WrapperModal>
   );

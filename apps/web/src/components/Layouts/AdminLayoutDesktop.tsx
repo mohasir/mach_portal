@@ -9,7 +9,6 @@ import { useLayoutStore } from '@/lib/stores/layout.store';
 export function AdminLayoutDesktop({ children }: { children: React.ReactNode }) {
   const layoutMode = useLayoutMode();
   const fillViewport = useLayoutStore((s) => s.fillViewport);
-  const toggleSidebarCollapsed = useLayoutStore((s) => s.toggleSidebarCollapsed);
 
   const content =
     layoutMode === 'bare' ? (
@@ -31,7 +30,7 @@ export function AdminLayoutDesktop({ children }: { children: React.ReactNode }) 
       <AppSidebar />
       <Layout className="h-full overflow-hidden bg-white">
         <Layout.Header className="border-line flex h-16 items-center border-b px-8">
-          <Topbar onToggleSidebar={toggleSidebarCollapsed} />
+          <Topbar />
         </Layout.Header>
 
         <Layout.Content className="min-h-0 flex-1 overflow-hidden">

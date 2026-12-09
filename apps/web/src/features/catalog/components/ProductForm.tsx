@@ -1,9 +1,10 @@
 'use client';
 import { useState, type ComponentProps } from 'react';
-import { Collapse, Form, Input, InputNumber, Switch, type FormInstance } from 'antd';
+import { Collapse, Form, Input, InputNumber, Select, Switch, type FormInstance } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
 import { ACTIONS, RESOURCES } from '@repo/guards';
+import { BILLING_PERIODS } from '@repo/schemas';
 import {
   LONG_DESCRIPTION_MAX,
   SHORT_DESCRIPTION_MAX,
@@ -24,6 +25,7 @@ import {
   buildProductPayload,
   costFieldMode,
   hasAdvancedFieldError,
+  ONE_OFF,
   taxFormValues,
   type ProductFormValues,
   type ProductPayload,
@@ -55,6 +57,7 @@ export function ProductForm({
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const priceTiersEnabled = useFeature('priceTiers');
   const unitsEnabled = useFeature('unitsOfMeasure');
+  const recurringEnabled = useFeature('recurringServices');
   const can = useCan();
   const costMode = costFieldMode({
     canRead: can({ [RESOURCES.PRODUCT_COST]: [ACTIONS.READ] }),
@@ -68,7 +71,15 @@ export function ProductForm({
     units.find((u) => u.id === uomId) ?? (currentUnit?.id === uomId ? currentUnit : undefined);
 
   const handleFinish = (values: ProductFormValues) =>
-    onSubmit(buildProductPayload(values, { tiers, priceTiersEnabled, unitsEnabled, costMode }));
+    onSubmit(
+      buildProductPayload(values, {
+        tiers,
+        priceTiersEnabled,
+        unitsEnabled,
+        costMode,
+        recurringEnabled,
+      }),
+    );
 
   return (
     <Form
@@ -79,6 +90,7 @@ export function ProductForm({
       initialValues={{
         isPremium: false,
         minQuantity: 1,
+        billingPeriod: ONE_OFF,
         ...taxFormValues(undefined, config?.appSettings.defaultTaxRate),
         ...initialValues,
       }}
@@ -130,6 +142,21 @@ export function ProductForm({
           rules={[{ required: true, message: t('validation.unitRequired') }]}
         >
           <UnitSelect current={currentUnit} placeholder={t('product.form.unitPlaceholder')} />
+        </Form.Item>
+      )}
+
+      {recurringEnabled && (
+        <Form.Item
+          name="billingPeriod"
+          label={<FieldLabel title={t('product.form.billingPeriod')} />}
+          extra={t('product.form.billingPeriodCaption', vocabulary)}
+        >
+          <Select
+            options={[ONE_OFF, ...BILLING_PERIODS].map((value) => ({
+              value,
+              label: t(`product.billingPeriods.${value}`),
+            }))}
+          />
         </Form.Item>
       )}
 
@@ -212,25 +239,6 @@ export function ProductForm({
                   </Form.Item>
                 )}
 
-                <Form.Item
-                  name="taxRatePercent"
-                  label={<FieldLabel title={t('product.form.taxRate')} />}
-                  extra={t('product.form.taxRateCaption', vocabulary)}
-                  rules={[
-                    { type: 'number', min: 0, max: 100, message: t('validation.taxRateInvalid') },
-                  ]}
-                >
-                  <InputNumber
-                    min={0}
-                    max={100}
-                    step={0.001}
-                    precision={3}
-                    suffix="%"
-                    disabled={taxExempt}
-                    className="w-full"
-                  />
-                </Form.Item>
-
                 <SwitchRow
                   className="mb-4"
                   title={t('product.form.taxExempt')}
@@ -241,6 +249,26 @@ export function ProductForm({
                     </Form.Item>
                   }
                 />
+
+                {!taxExempt && (
+                  <Form.Item
+                    name="taxRatePercent"
+                    label={<FieldLabel title={t('product.form.taxRate')} />}
+                    extra={t('product.form.taxRateCaption', vocabulary)}
+                    rules={[
+                      { type: 'number', min: 0, max: 100, message: t('validation.taxRateInvalid') },
+                    ]}
+                  >
+                    <InputNumber
+                      min={0}
+                      max={100}
+                      step={0.001}
+                      precision={3}
+                      suffix="%"
+                      className="w-full"
+                    />
+                  </Form.Item>
+                )}
 
                 <SwitchRow
                   title={t('product.form.isPremium')}

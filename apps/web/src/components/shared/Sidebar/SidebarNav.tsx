@@ -1,20 +1,13 @@
 'use client';
-import { ConfigProvider, Menu, Skeleton, type ThemeConfig } from 'antd';
+import { ConfigProvider, Menu, Skeleton } from 'antd';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
 import { useCan } from '@/lib/auth/useCan';
 import { useNavigation } from '@/lib/navigation';
-import { BRAND } from '@/theme/antd';
 import { buildMenuItems, findActiveKey } from './helpers';
 import { NewQuoteButton } from './NewQuoteButton';
-
-// Denser than the app's other menus, with item text in the primary color.
-const SIDEBAR_THEME: ThemeConfig = {
-  components: {
-    Menu: { fontSize: 13, groupTitleFontSize: 13, itemHeight: 36, itemColor: BRAND.navy },
-  },
-};
+import { SIDEBAR_MENU_PROPS, SIDEBAR_THEME } from './sidebarMenu';
 
 interface SidebarNavProps {
   collapsed?: boolean;
@@ -47,18 +40,15 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
     onNavigate?.();
   };
   const menuProps = {
-    mode: 'inline' as const,
-    inlineIndent: 12,
-    theme: 'light' as const,
+    ...SIDEBAR_MENU_PROPS,
     selectedKeys: activeKey ? [activeKey] : [],
     onClick,
-    className: 'oravi-sidebar-menu border-none! bg-transparent!',
   };
 
   return (
     <ConfigProvider theme={SIDEBAR_THEME}>
-      <Menu {...menuProps} items={items.slice(0, 1)} />
       <NewQuoteButton collapsed={collapsed} onNavigate={onNavigate} />
+      <Menu {...menuProps} items={items.slice(0, 1)} />
       <Menu {...menuProps} items={items.slice(1)} />
     </ConfigProvider>
   );

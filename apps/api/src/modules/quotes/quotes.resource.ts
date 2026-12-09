@@ -1,4 +1,4 @@
-import { summarizeLineTaxes } from '@repo/schemas';
+import { summarizeLineTaxes, type BillingPeriod } from '@repo/schemas';
 import { quotes, quoteCharges, quoteLines, quoteLineOptions } from '../../db/schema';
 import type { LocationSettingsResource } from '../locationSettings/locationSettings.resource';
 import { unitRefColumns, unitRefResource, type UnitRef } from '../products/products.resource';
@@ -48,6 +48,8 @@ export const publicQuoteLineColumns = {
   subtotal: quoteLines.subtotal,
   taxRate: quoteLines.taxRate,
   taxAmount: quoteLines.taxAmount,
+  periodType: quoteLines.periodType,
+  periodStart: quoteLines.periodStart,
   sortOrder: quoteLines.sortOrder,
 } as const;
 
@@ -214,6 +216,8 @@ export type QuoteLineDetail = {
   subtotal: number;
   taxRate: number;
   taxAmount: number;
+  periodType: BillingPeriod | null;
+  periodStart: string | null;
   sortOrder: number;
   selections: QuoteLineSelection[];
 };
@@ -256,6 +260,8 @@ export const buildQuoteLineDetails = (
         subtotal: line.subtotal,
         taxRate: line.taxRate,
         taxAmount: line.taxAmount,
+        periodType: line.periodType,
+        periodStart: line.periodStart,
         sortOrder: line.sortOrder,
         selections: groupIds.map((optionGroupId) => ({
           optionGroupId,

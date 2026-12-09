@@ -1,5 +1,7 @@
 'use client';
-import { Switch } from 'antd';
+import { Button, Switch } from 'antd';
+import { Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useCatalogVocabulary } from '@/features/tenant/hooks/useCatalogVocabulary';
 import { ACTIONS, RESOURCES } from '@repo/guards';
@@ -29,13 +31,29 @@ export function LinesBuilderSection({ catalog, readOnly }: LinesBuilderSectionPr
   const { state, setFields } = useQuoteBuilder();
   const { data: config } = useConfig();
   const can = useCan();
+  const router = useRouter();
+  const canCreateProduct = can({ [RESOURCES.PRODUCT]: [ACTIONS.CREATE] });
   const canEditPricing = can({ [RESOURCES.QUOTE]: [ACTIONS.MANAGE_LINE_PRICING] });
   const configurableOptions = useFeature('configurableOptions');
   const allowToggle = configurableOptions && !!config?.appSettings.allowSelectOptionsAtQuote;
   const title = `${t('builder.lines.title', vocabulary)}${state.lines.length > 0 ? ` (${state.lines.length})` : ''}`;
 
   return (
-    <WrapperCard title={title}>
+    <WrapperCard
+      title={title}
+      extra={
+        canCreateProduct && !readOnly ? (
+          <Button
+            type="link"
+            size="small"
+            icon={<Plus size={14} />}
+            onClick={() => router.push('/admin/products/new')}
+          >
+            {t('builder.lines.createItem', vocabulary)}
+          </Button>
+        ) : undefined
+      }
+    >
       <div className="flex flex-col gap-3">
         {allowToggle && (
           <SwitchRow

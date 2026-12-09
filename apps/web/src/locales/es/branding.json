@@ -43,12 +43,22 @@
   "organization": {
     "title": "Datos de la organización",
     "displayName": "Nombre visible",
+    "caption": "Información básica de tu organización.",
+    "identifier": "Nombre (identificador único)",
+    "identifierCaption": "No se puede cambiar.",
+    "displayNameCaption": "Un nombre legible, que puede repetirse.",
+    "readOnlyNote": "Cambiar el nombre visible requiere permiso para editar la organización."
+  },
+  "legal": {
+    "title": "Datos legales",
+    "saved": "Datos legales guardados",
     "legalName": "Razón social",
     "taxId": "Identificación fiscal",
+    "address": "Dirección",
     "email": "Correo",
     "phone": "Teléfono",
-    "address": "Dirección",
-    "social": "Red social"
+    "social": "Red social",
+    "description": "Datos que identifican a la organización en facturas y cotizaciones."
   },
   "footer": {
     "title": "Pie de página",

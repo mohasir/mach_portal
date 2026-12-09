@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { ProductThumb, productForLine, type Product } from '@/features/catalog';
 import { WrapperCard } from '@/components/shared/WrapperCard';
+import { usePeriodLabel } from '../../hooks/usePeriodLabel';
 import type { QuoteDetail } from '../../types';
 import { QuoteLineItem } from '../QuoteLineItem';
 
@@ -12,6 +13,7 @@ interface QuoteIncludedServicesCardProps {
 
 export function QuoteIncludedServicesCard({ detail, catalog }: QuoteIncludedServicesCardProps) {
   const { t } = useTranslation('quotes');
+  const periodLabel = usePeriodLabel();
 
   return (
     <WrapperCard title={t('detail.includedServices')} showDivider dividerClassName="mt-3 mb-3">
@@ -41,6 +43,11 @@ export function QuoteIncludedServicesCard({ detail, catalog }: QuoteIncludedServ
               key={line.id}
               media={<ProductThumb product={product} size="xs" />}
               name={product.name}
+              period={
+                line.periodType && line.periodStart
+                  ? periodLabel(line.periodType, line.periodStart)
+                  : undefined
+              }
               groups={groups}
             />
           );

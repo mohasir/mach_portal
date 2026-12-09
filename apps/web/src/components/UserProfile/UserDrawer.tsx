@@ -1,10 +1,11 @@
 'use client';
 import { Button, Divider, Drawer } from 'antd';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftRight, LayoutDashboard, LogOut, Settings } from 'lucide-react';
+import { ArrowLeftRight, Building2, LayoutDashboard, LogOut, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AvatarUser } from '@/components/shared/AvatarUser';
 import { RoleTag } from '@/components/shared/RoleTag';
+import { useOrganizationMenu } from '@/features/organization';
 import { useCanSwitchTenant, useIsPlatformAdmin, useSignOut } from '@/features/tenant';
 import { useSession } from '@/lib/auth/client';
 import { CONSOLE_ROUTE, SELECT_ORGANIZATION_ROUTE } from '@/lib/auth/navigation';
@@ -17,6 +18,7 @@ export function UserDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const { t: tk } = useTranslation('console');
   const isPlatformAdmin = useIsPlatformAdmin();
   const canSwitchTenant = useCanSwitchTenant();
+  const showOrganization = useOrganizationMenu().length > 0;
   const router = useRouter();
   const { data } = useSession();
   const user = data?.user;
@@ -27,6 +29,11 @@ export function UserDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const onSettings = () => {
     onClose();
     router.push('/admin/settings');
+  };
+
+  const onOrganization = () => {
+    onClose();
+    router.push('/admin/organization');
   };
 
   const onBackToConsole = () => {
@@ -66,6 +73,17 @@ export function UserDrawer({ open, onClose }: { open: boolean; onClose: () => vo
           >
             {t('nav.settings')}
           </Button>
+          {showOrganization && (
+            <Button
+              type="text"
+              block
+              icon={<Building2 size={16} />}
+              onClick={onOrganization}
+              className="justify-start"
+            >
+              {t('nav.organizationSettings')}
+            </Button>
+          )}
           {isPlatformAdmin && (
             <Button
               type="text"

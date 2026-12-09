@@ -7,6 +7,7 @@ import type {
   UpdateTaxPreferencesInput,
 } from '@repo/schemas';
 import { fromPercent, toDisplayPercent, toPercent } from '@/lib/utils/percent';
+import { SETTINGS_PAGES, type SettingsPageKey } from './contants';
 import type { Config } from './types';
 
 export interface DefaultTaxFormValues {
@@ -25,6 +26,7 @@ export const toDefaultTaxUpdateInput = (
 });
 
 export interface QuoteDefaultsFormValues {
+  requireDeposit: boolean;
   depositRatePercent: number;
   quoteValidityMonths: number;
   quoteSeqStart: number;
@@ -34,6 +36,7 @@ export interface QuoteDefaultsFormValues {
 
 export function toQuoteDefaultsFormValues(config: Config): QuoteDefaultsFormValues {
   return {
+    requireDeposit: config.appSettings.requireDeposit,
     depositRatePercent: toPercent(config.appSettings.depositRate),
     quoteValidityMonths: config.appSettings.quoteValidityMonths,
     quoteSeqStart: Math.max(config.appSettings.quoteSeqStart, config.lastUsedSeq + 1),
@@ -46,6 +49,7 @@ export function toQuoteDefaultsUpdateInput(
   values: QuoteDefaultsFormValues,
 ): UpdateQuoteDefaultsInput {
   return {
+    requireDeposit: values.requireDeposit,
     depositRate: fromPercent(values.depositRatePercent),
     quoteValidityMonths: values.quoteValidityMonths,
     quoteSeqStart: values.quoteSeqStart,
@@ -92,7 +96,6 @@ export interface SettingsSectionGateInput {
   canLocationSettings: boolean;
   canCatalogPreferences: boolean;
   canQuotePdfTemplate: boolean;
-  canOrganizationProfile: boolean;
 }
 
 // The quote-related cards disappear without the `quotes` module, so a section is shown only while
@@ -105,7 +108,6 @@ export function visibleSettingsSections(input: SettingsSectionGateInput) {
         (input.canQuoteDefaults || input.canQuoteStages || input.canLocationSettings)),
     preferences: input.canCatalogPreferences,
     quotePdfTemplate: input.quotesActive && input.canQuotePdfTemplate,
-    organizationProfile: input.canOrganizationProfile,
   };
 }
 
@@ -140,3 +142,18 @@ export async function changePreferences(
   if (change.timeFormat) applyTimeFormat(change.timeFormat);
   if (change.locale && change.locale !== currentLocale) await applyLocale(change.locale);
 }
+
+// Longest paths first so a nested route never loses to a shorter prefix.
+const PAGE_ENTRIES = (Object.entries(SETTINGS_PAGES) as [SettingsPageKey, string][]).sort(
+  (a, b) => b[1].length - a[1].length,
+);
+
+export const settingsKeyFromPathname = (pathname: string): SettingsPageKey | undefined =>
+  PAGE_ENTRIES.find(([, href]) => pathname === href || pathname.startsWith(`${href}/`))?.[0];
+
+// Support is a full-screen page of its own, so the main sidebar stays for it.
+export const usesSettingsSidebar = (pathname: string): boolean => {
+  if (pathname === '/admin/settings') return true;
+  const key = settingsKeyFromPathname(pathname);
+  return key !== undefined && key !== 'support';
+};
