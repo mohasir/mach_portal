@@ -23,7 +23,7 @@ export function QuoteClientCard({ detail, variant }: QuoteClientCardProps) {
       <button
         type="button"
         onClick={() => router.push(`/admin/clients/${detail.clientId}`)}
-        className="block w-full text-left"
+        className="block max-w-full text-left"
       >
         <AvatarUser
           name={detail.clientName}
