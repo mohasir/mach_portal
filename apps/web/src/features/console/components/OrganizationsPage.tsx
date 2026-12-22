@@ -6,8 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { CreateOrganizationModal } from './CreateOrganizationModal';
 import { OrganizationsTable } from './OrganizationsTable';
 
-// The console has no topbar, so the shared PageHeader (which hands its mobile title to it)
-// would render nothing on small screens.
 export function OrganizationsPage() {
   const { t } = useTranslation('console');
   const [isCreateOpen, setCreateOpen] = useState(false);

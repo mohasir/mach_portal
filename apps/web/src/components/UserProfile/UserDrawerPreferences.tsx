@@ -7,9 +7,9 @@ import { useChangePreferences } from '@/features/settings';
 import { useLocaleStore } from '@/lib/stores/locale.store';
 import { useTimeFormatStore } from '@/lib/stores/timeFormat.store';
 
-export function UserDrawerPreferences() {
+export function UserDrawerPreferences({ persist }: { persist?: boolean }) {
   const { t } = useTranslation('settings');
-  const { change, switchingLocale } = useChangePreferences();
+  const { change, switchingLocale } = useChangePreferences({ persist });
   const locale = useLocaleStore((s) => s.locale);
   const timeFormat = useTimeFormatStore((s) => s.timeFormat);
 

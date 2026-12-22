@@ -1,57 +1,49 @@
 'use client';
-import { Button, Layout, Menu, type MenuProps } from 'antd';
-import { Building2, LayoutDashboard, LogIn } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
-import { Logo } from '@/components/shared/Logo';
-import { UserMenu } from '@/components/UserProfile';
-import { CONSOLE_ROUTE, SELECT_ORGANIZATION_ROUTE } from '@/lib/auth/navigation';
-
-const ORGANIZATIONS_ROUTE = `${CONSOLE_ROUTE}/organizations`;
+import { Layout } from 'antd';
+import { OverlayScrollbarsComponent } from 'overlayscrollbars-react';
+import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
+import { ConsoleBottomNav } from './ConsoleBottomNav';
+import { ConsoleMobileTopbar } from './ConsoleMobileTopbar';
+import { ConsoleSidebar } from './ConsoleSidebar';
+import { ConsoleTopbar } from './ConsoleTopbar';
 
 export function ConsoleLayout({ children }: { children: React.ReactNode }) {
-  const { t } = useTranslation('console');
-  const router = useRouter();
-  const pathname = usePathname() ?? '';
+  const isDesktop = useIsDesktop();
 
-  const items: MenuProps['items'] = [
-    { key: CONSOLE_ROUTE, icon: <LayoutDashboard size={16} />, label: t('nav.home') },
-    { key: ORGANIZATIONS_ROUTE, icon: <Building2 size={16} />, label: t('nav.organizations') },
-  ];
-  const selected = pathname.startsWith(ORGANIZATIONS_ROUTE) ? ORGANIZATIONS_ROUTE : CONSOLE_ROUTE;
+  if (!isDesktop) {
+    return (
+      <Layout className="h-full overflow-hidden bg-background">
+        <Layout.Header className="relative z-10 flex h-auto min-h-16 items-center bg-background px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 leading-normal shadow-xs">
+          <ConsoleMobileTopbar />
+        </Layout.Header>
+        <Layout.Content className="flex-1 overflow-y-auto px-4 pt-4 pb-6">
+          {children}
+        </Layout.Content>
+        <ConsoleBottomNav />
+      </Layout>
+    );
+  }
 
   return (
-    <Layout className="bg-background h-full overflow-y-auto">
-      <Layout.Header className="bg-surface border-line sticky top-0 z-10 flex h-auto flex-col gap-1 border-b px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-0 leading-normal">
-        <div className="flex w-full items-center justify-between gap-4">
-          <Link href={CONSOLE_ROUTE} className="block h-8 w-36 shrink-0">
-            <Logo />
-          </Link>
-          <UserMenu />
-        </div>
-        <div className="flex w-full items-center justify-between gap-2">
-          <Menu
-            mode="horizontal"
-            items={items}
-            selectedKeys={[selected]}
-            onClick={({ key }) => router.push(key)}
-            aria-label={t('nav.label')}
-            className="min-w-0 flex-1 border-b-0 bg-transparent"
-          />
-          <Button
-            type="text"
-            icon={<LogIn size={16} />}
-            aria-label={t('nav.enterOrganization')}
-            onClick={() => router.push(SELECT_ORGANIZATION_ROUTE)}
+    <Layout hasSider className="h-full overflow-hidden bg-background">
+      <ConsoleSidebar />
+      <Layout className="h-full overflow-hidden bg-background">
+        <Layout.Header className="border-line flex h-16 items-center border-b px-8">
+          <ConsoleTopbar />
+        </Layout.Header>
+        <Layout.Content className="min-h-0 flex-1 overflow-hidden">
+          <OverlayScrollbarsComponent
+            className="h-full"
+            options={{
+              overflow: { x: 'hidden' },
+              scrollbars: { autoHide: 'leave', theme: 'os-theme-dark' },
+            }}
+            defer
           >
-            <span className="hidden sm:inline">{t('nav.enterOrganization')}</span>
-          </Button>
-        </div>
-      </Layout.Header>
-      <Layout.Content className="mx-auto w-full max-w-6xl shrink-0 px-4 py-4 md:py-6">
-        {children}
-      </Layout.Content>
+            <div className="px-8 py-8">{children}</div>
+          </OverlayScrollbarsComponent>
+        </Layout.Content>
+      </Layout>
     </Layout>
   );
 }

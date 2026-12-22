@@ -26,9 +26,9 @@ export function AdminLayoutDesktop({ children }: { children: React.ReactNode }) 
     );
 
   return (
-    <Layout hasSider className="h-full overflow-hidden bg-white">
+    <Layout hasSider className="h-full overflow-hidden bg-background">
       <AppSidebar />
-      <Layout className="h-full overflow-hidden bg-white">
+      <Layout className="h-full overflow-hidden bg-background">
         <Layout.Header className="border-line flex h-16 items-center border-b px-8">
           <Topbar />
         </Layout.Header>

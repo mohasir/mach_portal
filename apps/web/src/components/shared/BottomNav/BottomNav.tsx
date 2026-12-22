@@ -46,7 +46,7 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="flex items-center gap-3 bg-white px-4 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+    <nav className="flex items-center gap-3 bg-background px-4 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
       <div className="bg-surface border-line flex min-w-0 flex-1 items-center justify-between gap-1 rounded-full border p-1.5">
         {[...NAV_BOTTOM_MENU.leftItems, ...NAV_BOTTOM_MENU.rightItems].map(renderTab)}
       </div>

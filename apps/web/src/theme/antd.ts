@@ -11,6 +11,7 @@ export const BRAND = {
   sandDark: '#DCDDD3',
   red: '#E13348',
   bg: '#EDEEE8',
+  canvas: '#FBFBFB',
   text: '#14243E',
   muted: '#5B6678',
   border: 'rgba(20,36,62,0.25)',
@@ -33,6 +34,7 @@ export const oraviCloudTheme: ThemeConfig = {
 
     // Backgrounds & surface
     colorBgBase: BRAND.bg,
+    colorBgLayout: BRAND.canvas,
     colorBgContainer: '#ffffff',
     colorBgElevated: '#ffffff',
     // Derived from colorTextBase otherwise, which tints tooltips navy instead of AntD's neutral dark.
@@ -148,7 +150,7 @@ export const oraviCloudTheme: ThemeConfig = {
       siderBg: '#ffffff',
       headerBg: 'transparent',
       headerPadding: '0 24px',
-      bodyBg: BRAND.sand,
+      bodyBg: BRAND.canvas,
     },
     Tabs: {
       inkBarColor: BRAND.navy,

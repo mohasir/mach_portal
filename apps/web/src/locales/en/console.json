@@ -2,7 +2,6 @@
   "nav": {
     "home": "Home",
     "organizations": "Organizations",
-    "enterOrganization": "Enter an organization",
     "label": "Console navigation"
   },
   "menu": {

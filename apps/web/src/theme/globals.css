@@ -73,13 +73,11 @@
 
   /* Card's ComponentToken (AntD v6) has no border-color or shadow slot: bordered
      Cards (the default, used everywhere in this app) get colorBorderSecondary
-     (barely visible) and no shadow at all. Bump the border to the app's regular
-     colorBorder token so every Card reads as a raised surface. The shadow is a
-     brand-tinted navy instead of AntD's flat gray tertiary shadow, and softer
-     (single layer, wide blur) than AntD's default triple-layer shadow. */
+     (barely visible) and no shadow at all. A slightly stronger border plus a single
+     soft shadow make every Card read as a raised surface. */
   .ant-card {
-    border-color: var(--ant-color-border);
-    box-shadow: 3px 6px 30px -15px color-mix(in oklab, black 20%, transparent);
+    border-color: color-mix(in srgb, var(--color-navy) 15%, transparent);
+    box-shadow: 2px 4px 20px -12px color-mix(in oklab, black 14%, transparent);
   }
 
   /* AntD's Tabs theme tokens (theme/antd.ts) only cover color, not weight —
