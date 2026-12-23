@@ -69,6 +69,10 @@ function pricingNotAllowed() {
   });
 }
 
+export interface TaskArchiver {
+  archiveBySubject(type: string, id: string, actorId: string): Promise<void>;
+}
+
 export class QuotesService {
   constructor(
     private repo: QuotesRepository,
@@ -76,6 +80,7 @@ export class QuotesService {
     private productsRepo: ProductsRepository,
     private templatesRepo: TemplatesRepository,
     private notificationsRepo: NotificationsRepository,
+    private taskArchiver?: TaskArchiver,
   ) {}
 
   // `hideStale` is a per-user view option, but it only applies while the app allows hiding stale
@@ -419,6 +424,16 @@ export class QuotesService {
     this.assertTransition(fromStageId, QUOTE_STAGE.CANCELLED);
     const updated = await this.repo.updateStage(id, fromStageId, QUOTE_STAGE.CANCELLED, userId);
     if (!updated) throw notFound();
+    // Cancellation is final, so the event's tasks are archived right away. This is a second
+    // repository call, not part of the stage transaction; archiving is idempotent.
+    try {
+      const eventId = await this.repo.findEventIdByQuoteId(id);
+      if (eventId) await this.taskArchiver?.archiveBySubject('event', eventId, userId);
+    } catch (error) {
+      // The cancellation already happened and cannot be retried: report the failure but let the
+      // notification go out; the leftover tasks can still be archived by hand.
+      console.error('[quotes] archiving the tasks of a cancelled quote failed', error);
+    }
     await this.notificationsRepo.create({
       type: 'quote_cancelled',
       data: { quoteNumber: updated.number, source: 'user', actor },

@@ -13,6 +13,7 @@ import { eventsRouter } from '../../modules/events/events.router';
 import { paymentsRouter } from '../../modules/payments/payments.router';
 import { templatesRouter } from '../../modules/templates/templates.router';
 import { notificationsRouter } from '../../modules/notifications/notifications.router';
+import { tasksRouter } from '../../modules/tasks/tasks.router';
 
 export const appRouter = router({
   dashboard: dashboardRouter,
@@ -29,6 +30,7 @@ export const appRouter = router({
   payments: paymentsRouter,
   templates: templatesRouter,
   notifications: notificationsRouter,
+  tasks: tasksRouter,
 });
 
 export type AppRouter = typeof appRouter;

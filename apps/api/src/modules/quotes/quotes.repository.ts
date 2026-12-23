@@ -262,6 +262,15 @@ export class QuotesRepository {
       .then((r) => r[0]);
   }
 
+  async findEventIdByQuoteId(quoteId: string): Promise<string | undefined> {
+    const [row] = await this.db
+      .select({ id: events.id })
+      .from(events)
+      .where(eq(events.quoteId, quoteId))
+      .limit(1);
+    return row?.id;
+  }
+
   findQuoteRow(id: string, ownerId?: string) {
     return this.db
       .select(publicQuoteColumns)

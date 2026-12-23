@@ -19,6 +19,8 @@ export const ACTIONS = {
   VIEW_TOP_PRODUCTS: 'view_top_products',
   RESCHEDULE: 'reschedule',
   VIEW_RESCHEDULES: 'view_reschedules',
+  COMMENT: 'comment',
+  VIEW_HISTORY: 'view_history',
 } as const;
 
 export type ActionType = (typeof ACTIONS)[keyof typeof ACTIONS];

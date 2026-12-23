@@ -7,6 +7,7 @@ import { appRouter } from './core/trpc/router';
 import { createContext } from './core/trpc/context';
 import { env } from './env';
 import { eventAttachmentsRouter } from './modules/events/events.express';
+import { taskImagesRouter } from './modules/tasks/tasks.express';
 import { registerCrons } from './crons';
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(['/api/auth', '/trpc'], (_req, res, next) => {
 app.all('/api/auth/*path', toNodeHandler(auth));
 
 app.use('/api/uploads/event-payments', eventAttachmentsRouter);
+app.use('/api/uploads/task-images', taskImagesRouter);
 
 // 2) JSON parser for everything else
 app.use(express.json());

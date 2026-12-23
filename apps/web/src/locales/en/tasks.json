@@ -1,0 +1,147 @@
+{
+  "title": "Tasks",
+  "index": {
+    "add": "New task",
+    "empty": "No tasks yet"
+  },
+  "status": {
+    "todo": "To do",
+    "in_progress": "In progress",
+    "in_review": "In review",
+    "done": "Done"
+  },
+  "priority": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "board": {
+    "emptyColumn": "No tasks",
+    "moveTo": "Move to",
+    "dragHint": "Drag to move"
+  },
+  "filters": {
+    "assignee": "Assigned to",
+    "event": "Event",
+    "showArchived": "Show archived",
+    "unassigned": "Unassigned",
+    "all": "All"
+  },
+  "card": {
+    "assignedTo": "Assigned to {{name}}",
+    "overdue": "Overdue",
+    "unassigned": "Unassigned"
+  },
+  "assign": {
+    "title": "Assign task",
+    "userPlaceholder": "Search user...",
+    "empty": "No users found",
+    "remove": "Remove assignment",
+    "currentLabel": "Currently selected",
+    "otherLabel": "Select another"
+  },
+  "eventPicker": {
+    "title": "Link event",
+    "placeholder": "Search event...",
+    "empty": "No events found",
+    "remove": "Remove event"
+  },
+  "form": {
+    "title": "Title",
+    "titlePlaceholder": "Add task title",
+    "descriptionPlaceholder": "Add a description",
+    "description": "Description",
+    "priority": "Priority",
+    "dueDate": "Due date",
+    "assignee": "Assigned to",
+    "status": "Status",
+    "clear": "Clear",
+    "attributes": "Details",
+    "event": "Event",
+    "save": "Save",
+    "create": "Create task",
+    "noAssignee": "Unassigned",
+    "noDueDate": "No due date",
+    "noEvent": "No event"
+  },
+  "validation": {
+    "titleRequired": "Title is required",
+    "invalidDocument": "The content is not valid",
+    "documentTooLarge": "The content is too large",
+    "subjectIncomplete": "The linked item is missing"
+  },
+  "create": {
+    "title": "New task",
+    "success": "Task created"
+  },
+  "detail": {
+    "notFound": "Task not found",
+    "pageTitle": "Task",
+    "delete": "Delete task",
+    "deleteConfirm": "Delete this task? Its comments and history will be removed.",
+    "saved": "Changes saved",
+    "editDescription": "Edit description",
+    "noDescription": "No description",
+    "createdBy": "Created by {{name}}",
+    "activity": "Activity",
+    "linkedEvent": "Linked event"
+  },
+  "activity": {
+    "comments": "Comments",
+    "history": "History",
+    "noComments": "No comments yet",
+    "noHistory": "No history",
+    "collapse": "Collapse activity",
+    "expand": "Expand activity"
+  },
+  "archive": {
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archived": "Task archived",
+    "unarchived": "Task unarchived",
+    "banner": "This task is archived and read-only. You can still comment."
+  },
+  "comments": {
+    "add": "Comment",
+    "placeholder": "Write a comment…",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "actions": "Comment actions",
+    "editedTag": "(edited)",
+    "edited": "edited by {{name}} on {{date}}",
+    "deleteConfirm": "Delete this comment?"
+  },
+  "editor": {
+    "placeholder": "Write here. You can paste images.",
+    "uploading": "Uploading image…",
+    "bold": "Bold",
+    "italic": "Italic",
+    "bulletList": "List",
+    "orderedList": "Numbered list",
+    "taskList": "Checklist",
+    "link": "Link",
+    "code": "Code"
+  },
+  "history": {
+    "created": "{{actor}} created the task",
+    "status_changed": "{{actor}} moved the task from {{from}} to {{to}}",
+    "assigned": "{{actor}} changed the assignee from {{from}} to {{to}}",
+    "due_date_changed": "{{actor}} changed the due date from {{from}} to {{to}}",
+    "priority_changed": "{{actor}} changed the priority from {{from}} to {{to}}",
+    "title_edited": "{{actor}} changed the title from “{{from}}” to “{{to}}”",
+    "description_edited": "{{actor}} edited the description",
+    "comment_added": "{{actor}} added a comment",
+    "comment_edited": "{{actor}} edited a comment",
+    "comment_deleted": "{{actor}} deleted a comment",
+    "archived": "{{actor}} archived the task",
+    "archived_subject_cancelled": "The task was archived because the event was cancelled",
+    "unarchived": "{{actor}} unarchived the task",
+    "none": "none",
+    "someone": "Someone"
+  },
+  "tabs": {
+    "eventTasks": "Tasks"
+  }
+}

@@ -177,9 +177,19 @@
     font-weight: 600;
   }
 
+  /* Shared kanban column: --kanban-color (set per column, defaults to the theme
+     primary) drives the tint and the drop highlight. */
+  .kanban-column {
+    background-color: color-mix(in srgb, var(--kanban-color, var(--color-primary)) 8%, transparent);
+  }
+  .kanban-column-over {
+    outline: 2px solid var(--kanban-color, var(--color-primary));
+    outline-offset: -2px;
+  }
+
   /* Kanban column scrollbar (OverlayScrollbars): keep the handle translucent
      so the tinted column background still shows through it. */
-  .pipeline-column-scrollbar .os-theme-dark {
+  .kanban-column-scrollbar .os-theme-dark {
     --os-handle-bg: rgba(0, 0, 0, 0.35);
     --os-handle-bg-hover: rgba(0, 0, 0, 0.5);
     --os-handle-bg-active: rgba(0, 0, 0, 0.65);
@@ -330,5 +340,66 @@
   .mach-picked-calendar .ant-picker-cell-selected .ant-picker-cell-inner {
     background: transparent;
     color: inherit;
+  }
+
+  /* TipTap renders bare HTML and Tailwind's preflight strips list markers, margins and image
+     sizing from it. Scoped to the task editor/viewer so nothing else is affected. */
+  .rich-text .ProseMirror {
+    outline: none;
+    word-break: break-word;
+  }
+  .rich-text .ProseMirror > * + * {
+    margin-top: 0.5rem;
+  }
+  .rich-text ul:not([data-type='taskList']) {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .rich-text ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  .rich-text ul[data-type='taskList'] {
+    list-style: none;
+    padding-left: 0;
+  }
+  .rich-text li[data-type='taskItem'] {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  .rich-text li[data-type='taskItem'] > label {
+    margin-top: 0.2rem;
+  }
+  .rich-text img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+  }
+  .rich-text a {
+    color: var(--ant-color-primary);
+    text-decoration: underline;
+  }
+  .rich-text code,
+  .rich-text pre {
+    background: var(--ant-color-fill-tertiary);
+    border-radius: 0.375rem;
+    padding: 0.1rem 0.35rem;
+  }
+  .rich-text pre {
+    padding: 0.5rem 0.75rem;
+    overflow-x: auto;
+  }
+  .rich-text blockquote {
+    border-left: 3px solid var(--ant-color-border);
+    padding-left: 0.75rem;
+    color: var(--ant-color-text-secondary);
+  }
+  .rich-text p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--ant-color-text-placeholder);
   }
 }

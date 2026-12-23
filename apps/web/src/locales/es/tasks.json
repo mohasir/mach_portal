@@ -1,0 +1,147 @@
+{
+  "title": "Tareas",
+  "index": {
+    "add": "Nueva tarea",
+    "empty": "No hay tareas todavía"
+  },
+  "status": {
+    "todo": "Por hacer",
+    "in_progress": "En curso",
+    "in_review": "En revisión",
+    "done": "Hecha"
+  },
+  "priority": {
+    "low": "Baja",
+    "medium": "Media",
+    "high": "Alta"
+  },
+  "board": {
+    "emptyColumn": "Sin tareas",
+    "moveTo": "Mover a",
+    "dragHint": "Arrastrar para mover"
+  },
+  "filters": {
+    "assignee": "Asignado a",
+    "event": "Evento",
+    "showArchived": "Ver archivadas",
+    "unassigned": "Sin asignar",
+    "all": "Todos"
+  },
+  "card": {
+    "assignedTo": "Asignada a {{name}}",
+    "overdue": "Vencida",
+    "unassigned": "Sin asignar"
+  },
+  "assign": {
+    "title": "Asignar tarea",
+    "userPlaceholder": "Buscar usuario...",
+    "empty": "No se encontraron usuarios",
+    "remove": "Quitar asignación",
+    "currentLabel": "Actualmente seleccionado",
+    "otherLabel": "Seleccionar otro"
+  },
+  "eventPicker": {
+    "title": "Vincular evento",
+    "placeholder": "Buscar evento...",
+    "empty": "No se encontraron eventos",
+    "remove": "Quitar evento"
+  },
+  "form": {
+    "title": "Título",
+    "titlePlaceholder": "Añadir título de la tarea",
+    "descriptionPlaceholder": "Añade una descripción",
+    "description": "Descripción",
+    "priority": "Prioridad",
+    "dueDate": "Fecha límite",
+    "assignee": "Asignado a",
+    "status": "Estado",
+    "clear": "Quitar",
+    "attributes": "Detalles",
+    "event": "Evento",
+    "save": "Guardar",
+    "create": "Crear tarea",
+    "noAssignee": "Sin asignar",
+    "noDueDate": "Sin fecha límite",
+    "noEvent": "Sin evento"
+  },
+  "validation": {
+    "titleRequired": "El título es obligatorio",
+    "invalidDocument": "El contenido no es válido",
+    "documentTooLarge": "El contenido es demasiado grande",
+    "subjectIncomplete": "Falta el elemento vinculado"
+  },
+  "create": {
+    "title": "Nueva tarea",
+    "success": "Tarea creada"
+  },
+  "detail": {
+    "notFound": "No se encontró la tarea",
+    "pageTitle": "Tarea",
+    "delete": "Eliminar tarea",
+    "deleteConfirm": "¿Eliminar esta tarea? Se borrarán sus comentarios e historial.",
+    "saved": "Cambios guardados",
+    "editDescription": "Editar descripción",
+    "noDescription": "Sin descripción",
+    "createdBy": "Creada por {{name}}",
+    "activity": "Actividad",
+    "linkedEvent": "Evento vinculado"
+  },
+  "activity": {
+    "comments": "Comentarios",
+    "history": "Historial",
+    "noComments": "Aún no hay comentarios",
+    "noHistory": "Sin historial",
+    "collapse": "Contraer actividad",
+    "expand": "Expandir actividad"
+  },
+  "archive": {
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "archived": "Tarea archivada",
+    "unarchived": "Tarea desarchivada",
+    "banner": "Esta tarea está archivada y es de solo lectura. Puedes seguir comentando."
+  },
+  "comments": {
+    "add": "Comentar",
+    "placeholder": "Escribe un comentario…",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "actions": "Acciones del comentario",
+    "editedTag": "(editado)",
+    "edited": "editado por {{name}} el {{date}}",
+    "deleteConfirm": "¿Eliminar este comentario?"
+  },
+  "editor": {
+    "placeholder": "Escribe aquí. Puedes pegar imágenes.",
+    "uploading": "Subiendo imagen…",
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "bulletList": "Lista",
+    "orderedList": "Lista numerada",
+    "taskList": "Checklist",
+    "link": "Enlace",
+    "code": "Código"
+  },
+  "history": {
+    "created": "{{actor}} creó la tarea",
+    "status_changed": "{{actor}} movió la tarea de {{from}} a {{to}}",
+    "assigned": "{{actor}} cambió la asignación de {{from}} a {{to}}",
+    "due_date_changed": "{{actor}} cambió la fecha límite de {{from}} a {{to}}",
+    "priority_changed": "{{actor}} cambió la prioridad de {{from}} a {{to}}",
+    "title_edited": "{{actor}} cambió el título de «{{from}}» a «{{to}}»",
+    "description_edited": "{{actor}} editó la descripción",
+    "comment_added": "{{actor}} añadió un comentario",
+    "comment_edited": "{{actor}} editó un comentario",
+    "comment_deleted": "{{actor}} eliminó un comentario",
+    "archived": "{{actor}} archivó la tarea",
+    "archived_subject_cancelled": "La tarea se archivó porque el evento fue cancelado",
+    "unarchived": "{{actor}} desarchivó la tarea",
+    "none": "ninguna",
+    "someone": "Alguien"
+  },
+  "tabs": {
+    "eventTasks": "Tareas"
+  }
+}

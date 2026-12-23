@@ -10,6 +10,7 @@ export const ADMIN_MENU: NavGroup[] = [
     items: [
       NAV_ITEMS.QUOTES,
       NAV_ITEMS.EVENTS,
+      NAV_ITEMS.TASKS,
       NAV_ITEMS.PAYMENTS,
       NAV_ITEMS.CLIENTS,
       NAV_ITEMS.STAFF,
