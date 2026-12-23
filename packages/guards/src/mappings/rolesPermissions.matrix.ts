@@ -53,6 +53,8 @@ const {
   VIEW_TOP_PRODUCTS,
   RESCHEDULE,
   VIEW_RESCHEDULES,
+  COMMENT,
+  VIEW_HISTORY,
 } = ACTIONS;
 
 const CRUD = [CREATE, READ, UPDATE, DELETE];
@@ -71,6 +73,9 @@ const EVENT_FULL = [
   RESCHEDULE,
   VIEW_RESCHEDULES,
 ];
+const TASK_FULL = [...CRUD, COMMENT];
+// Listing archived tasks and reading a task's change history are superadmin-only.
+const TASK_SUPERADMIN = [...TASK_FULL, VIEW_ARCHIVED, VIEW_HISTORY];
 const DASHBOARD_FULL = [READ, VIEW_SUMMARY, VIEW_QUOTES_CHART, VIEW_TOP_PRODUCTS];
 // Only admin/superadmin can override a quote line's numPersons/price away from the
 // catalog's price tiers, or reassign a quote to another user — operator (scope 'own')
@@ -86,6 +91,7 @@ export const rolesPermissionsMatrix = [
     permissions: {
       [RESOURCES.DASHBOARD]: DASHBOARD_FULL,
       [RESOURCES.EVENT]: EVENT_FULL,
+      [RESOURCES.TASK]: TASK_SUPERADMIN,
       [RESOURCES.PAYMENT]: PAYMENT_FULL,
       [RESOURCES.CLIENT]: CRUD,
       [RESOURCES.QUOTE]: QUOTE_SUPERADMIN,
@@ -114,6 +120,7 @@ export const rolesPermissionsMatrix = [
       user: ['list'],
       [RESOURCES.DASHBOARD]: DASHBOARD_FULL,
       [RESOURCES.EVENT]: EVENT_FULL,
+      [RESOURCES.TASK]: TASK_FULL,
       [RESOURCES.PAYMENT]: PAYMENT_FULL,
       [RESOURCES.CLIENT]: CRUD,
       [RESOURCES.QUOTE]: QUOTE_FULL,
@@ -141,6 +148,7 @@ export const rolesPermissionsMatrix = [
         actions: [READ, MANAGE_STAFF_ASSIGNMENTS, VIEW_RESCHEDULES],
         scope: 'own',
       },
+      [RESOURCES.TASK]: [READ, CREATE, UPDATE, COMMENT],
       [RESOURCES.CLIENT]: CRUD,
       [RESOURCES.QUOTE]: { actions: CRUD, scope: 'own' },
       [RESOURCES.PIPELINE]: CRUD,

@@ -4,6 +4,7 @@ dist
 .next-prepush
 .env
 .env.local
+.env.mach
 .turbo
 drizzle
 *.tsbuildinfo

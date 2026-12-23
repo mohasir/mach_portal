@@ -25,6 +25,8 @@ const {
   VIEW_TOP_PRODUCTS,
   RESCHEDULE,
   VIEW_RESCHEDULES,
+  COMMENT,
+  VIEW_HISTORY,
 } = ACTIONS;
 const CRUD = [CREATE, READ, UPDATE, DELETE] as const;
 // Settings resources are singleton rows or fixed catalogs — no create/delete.
@@ -43,6 +45,7 @@ export const permissionsMatrix = [
     resource: RESOURCES.EVENT,
     actions: [...CRUD, MANAGE_SELECTIONS, MANAGE_STAFF_ASSIGNMENTS, RESCHEDULE, VIEW_RESCHEDULES],
   },
+  { resource: RESOURCES.TASK, actions: [...CRUD, COMMENT, VIEW_ARCHIVED, VIEW_HISTORY] },
   { resource: RESOURCES.PAYMENT, actions: [CREATE, READ, DELETE, ACTIONS.UPLOAD_ATTACHMENT] },
   { resource: RESOURCES.CLIENT, actions: CRUD },
   {

@@ -26,6 +26,13 @@ export const EVENTS_ITEM: NavItem = {
   guard: { [RESOURCES.EVENT]: [READ] },
 };
 
+export const TASKS_ITEM: NavItem = {
+  label: 'nav.tasks',
+  href: '/admin/tasks',
+  icon: 'tasks',
+  guard: { [RESOURCES.TASK]: [READ] },
+};
+
 export const CLIENTS_ITEM: NavItem = {
   label: 'nav.clients',
   href: '/admin/clients',
@@ -126,6 +133,7 @@ export const NAV_ITEMS = {
   DASHBOARD: DASHBOARD_ITEM,
   CALENDAR: CALENDAR_ITEM,
   EVENTS: EVENTS_ITEM,
+  TASKS: TASKS_ITEM,
   CLIENTS: CLIENTS_ITEM,
   PAYMENTS: PAYMENTS_ITEM,
   QUOTES: QUOTES_ITEM,

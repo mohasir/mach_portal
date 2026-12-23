@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
 import { Dropdown, Tag } from 'antd';
-import { Check, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ACTIONS, RESOURCES } from '@repo/guards';
 import { QUOTE_STAGE, QUOTE_STAGE_TRANSITIONS, type QuoteStageId } from '@repo/schemas';
+import { StatusMenuPanel } from '@/components/shared/StatusMenu';
 import { useQuoteStages } from '@/features/settings';
 import { useCan } from '@/lib/auth/useCan';
 import { hexToRgba } from '@/lib/utils/color';
@@ -72,36 +73,14 @@ export function QuoteStageTagDropdown({
         open={open}
         onOpenChange={setOpen}
         popupRender={() => (
-          <div className="border-line-strong w-56 rounded-2xl border bg-white p-1.5 shadow-lg">
-            <div className="flex items-center justify-between gap-2.5 rounded-xl bg-gray-100 px-3 py-2.5">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: currentStage.color }}
-                />
-                <span className="text-base">{currentStage.label}</span>
-              </div>
-              <Check size={16} className="text-gray-400" />
-            </div>
-            {moveOptions.map((to) => {
+          <StatusMenuPanel
+            current={{ value: stageId, label: currentStage.label, color: currentStage.color }}
+            options={moveOptions.flatMap((to) => {
               const stage = stageMap.get(to);
-              if (!stage) return null;
-              return (
-                <button
-                  key={to}
-                  type="button"
-                  onClick={() => selectStage(to)}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left hover:bg-gray-50"
-                >
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: stage.color }}
-                  />
-                  <span className="text-base">{stage.label}</span>
-                </button>
-              );
+              return stage ? [{ value: to, label: stage.label, color: stage.color }] : [];
             })}
-          </div>
+            onSelect={selectStage}
+          />
         )}
       >
         <button

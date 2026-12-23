@@ -1,20 +1,21 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import { Skeleton } from 'antd';
+import type { DragEndEvent } from '@dnd-kit/core';
 import {
   QUOTE_STAGE,
   type QuoteStageId,
   type QuotesFilters,
   type QuotesViewOptions,
 } from '@repo/schemas';
-import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
+import { KanbanBoard, KanbanSkeleton } from '@/components/shared/Kanban';
 import { useQuoteStages } from '@/features/settings';
 import { usePipelineBoard, usePipelineTransitions } from '../../hooks/usePipelineBoard';
 import { useQuoteStageGuard } from '../../hooks/useQuoteStageGuard';
+import { usePipelineMobileScroll } from '../../hooks/usePipelineMobileScroll';
 import { countActiveFilters } from '../../helpers';
-import type { PipelineColumnKey } from '../../types';
-import { PipelineBoardDesktop } from './PipelineBoardDesktop';
-import { PipelineBoardMobile } from './PipelineBoardMobile';
+import type { PipelineColumnKey, QuoteCard as QuoteCardType } from '../../types';
+import { PipelineColumn } from './PipelineColumn';
+import { QuoteCardPreview } from './QuoteCardPreview';
 
 interface PipelineBoardProps {
   filters: QuotesFilters;
@@ -34,7 +35,6 @@ export function PipelineBoard({
   onSearchingChange,
   onTotalChange,
 }: PipelineBoardProps) {
-  const isDesktop = useIsDesktop();
   const { guardTransition, confirmContextHolder } = useQuoteStageGuard();
   const { orderedIds } = useQuoteStages();
   const boardQuery = { ...filters, ...viewOptions };
@@ -81,28 +81,44 @@ export function PipelineBoard({
     guardTransition(id, from, to, isDraft, () => latestCommit.current(id, to));
   };
 
+  const mobileScroll = usePipelineMobileScroll(
+    data,
+    columns,
+    isPlaceholderData ? undefined : JSON.stringify(boardQuery),
+  );
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    const dragged = active.data.current as { card: QuoteCardType } | undefined;
+    if (!over || !dragged) return;
+    const toStage = over.id as QuoteStageId;
+    const fromStage = dragged.card.stageId as QuoteStageId;
+    if (fromStage === toStage) return;
+    runTransition(dragged.card.id, fromStage, toStage, dragged.card.isDraft);
+  };
+
   return (
     <div className="h-full min-h-0">
       {isLoading || !data ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
-          {orderedIds.map((stageId) => (
-            <Skeleton key={stageId} active paragraph={{ rows: 4 }} />
-          ))}
-        </div>
-      ) : isDesktop ? (
-        <PipelineBoardDesktop
-          data={data}
-          columns={columns}
-          highlightedId={highlightedId}
-          onMove={runTransition}
-        />
+        <KanbanSkeleton columns={orderedIds.length} />
       ) : (
-        <PipelineBoardMobile
-          data={data}
-          columns={columns}
-          highlightedId={highlightedId}
-          resultsKey={isPlaceholderData ? undefined : JSON.stringify(boardQuery)}
-        />
+        <KanbanBoard
+          canDrag
+          onDragEnd={handleDragEnd}
+          renderOverlay={(active) => {
+            const dragged = active.data.current as { card: QuoteCardType } | undefined;
+            return dragged ? <QuoteCardPreview card={dragged.card} /> : null;
+          }}
+          {...mobileScroll}
+        >
+          {columns.map((column) => (
+            <PipelineColumn
+              key={column}
+              column={column}
+              cards={data[column]}
+              highlightedId={highlightedId}
+            />
+          ))}
+        </KanbanBoard>
       )}
       {confirmContextHolder}
     </div>
