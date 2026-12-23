@@ -463,7 +463,9 @@ export class EventsRepository {
         .where(eq(events.id, id))
         .returning(publicEventColumns);
       if (!updated) return undefined;
-      await tx.insert(eventHistory).values({ eventId: id, type: 'completed', data: {}, changedById });
+      await tx
+        .insert(eventHistory)
+        .values({ eventId: id, type: 'completed', data: {}, changedById });
       return updated;
     });
   }
@@ -529,6 +531,23 @@ export class EventsRepository {
       });
       return deleted;
     });
+  }
+
+  // Unlike findForReschedule this ignores whether the quote is archived: a cancelled quote is
+  // usually archived afterwards, and its event must keep resolving for tasks.
+  async findTaskSubject(eventId: string) {
+    const [row] = await this.db
+      .select({
+        clientName: clients.name,
+        eventDate: events.eventDate,
+        quoteCancelled: sql<boolean>`${quotes.stageId} = ${QUOTE_STAGE.CANCELLED}`,
+      })
+      .from(events)
+      .innerJoin(quotes, eq(events.quoteId, quotes.id))
+      .innerJoin(clients, eq(events.clientId, clients.id))
+      .where(eq(events.id, eventId))
+      .limit(1);
+    return row;
   }
 
   async findForReschedule(eventId: string) {

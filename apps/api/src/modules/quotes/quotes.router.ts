@@ -17,6 +17,7 @@ import { NotificationsRepository } from '../notifications/notifications.reposito
 import { ProductsRepository } from '../products/products.repository';
 import { TemplatesRepository } from '../templates/templates.repository';
 import { QuotesRepository } from './quotes.repository';
+import { tasksService } from '../tasks/tasks.container';
 import { QuotesService } from './quotes.service';
 
 const service = new QuotesService(
@@ -25,6 +26,7 @@ const service = new QuotesService(
   new ProductsRepository(db),
   new TemplatesRepository(db),
   new NotificationsRepository(db),
+  tasksService,
 );
 
 const read = guardedProcedure({ [RESOURCES.QUOTE]: [ACTIONS.READ] });
