@@ -15,12 +15,17 @@ export function WrapperModal({ classNames, closeIcon, ...props }: ModalProps) {
             icon={TbX}
             shape="square"
             badgeSize="sm"
-            className="bg-primary/10 text-primary"
+            className="bg-primary/10 text-primary transition-colors group-hover/close:bg-primary/20"
             rounded="rounded-lg"
           />
         )
       }
-      classNames={{ container: 'rounded-3xl!', header: 'mb-4', ...classNames }}
+      classNames={{
+        container: 'rounded-3xl!',
+        header: 'mb-4',
+        close: 'group/close bg-transparent hover:bg-transparent active:bg-transparent',
+        ...classNames,
+      }}
       {...props}
     />
   );
